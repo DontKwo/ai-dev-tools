@@ -72,7 +72,7 @@ class TestSyncRules(unittest.TestCase):
         self.assertNotIn("{{PYTHON_RULES_PATH}}", expanded)
         self.assertNotIn("<project_root>", expanded)
         self.assertIn(".", expanded)
-        self.assertTrue("claudemd_linter.py" in expanded)
+        self.assertTrue("ai_linter.py" in expanded)
 
     @patch("sync_rules.get_rule_targets")
     def test_sync_rules_dry_run(self, mock_targets: MagicMock) -> None:

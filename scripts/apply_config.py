@@ -334,9 +334,9 @@ def build_plan_from_config(
         else bool(hooks_section.get("git_pre_commit", True) if isinstance(hooks_section, dict) else hooks_section)
     )
     hook_cmd = (
-        str(hooks_section.get("command", "uv run --no-project python scripts/claudemd_linter.py . --diff"))
+        str(hooks_section.get("command", "uv run --no-project python scripts/ai_linter.py . --diff"))
         if isinstance(hooks_section, dict)
-        else "uv run --no-project python scripts/claudemd_linter.py . --diff"
+        else "uv run --no-project python scripts/ai_linter.py . --diff"
     )
 
     return ConfigExecutionPlan(

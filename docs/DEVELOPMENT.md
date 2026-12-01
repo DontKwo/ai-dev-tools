@@ -42,7 +42,7 @@ chmod +x setup.sh && ./setup.sh
 
 ```bash
 uv run --no-project python -m unittest discover tests
-uv run --no-project python scripts/claudemd_linter.py . --level strict --full
+uv run --no-project python scripts/ai_linter.py . --level strict --full
 uv run --no-project python scripts/link_checker.py .
 uv run --no-project python scripts/setup_gui.py --self-test
 ```

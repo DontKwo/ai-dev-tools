@@ -16,6 +16,11 @@ import re
 import sys
 from pathlib import Path
 
+try:
+    import tomllib  # noqa: 22
+except ImportError:
+    tomllib = None  # type: ignore[assignment]
+
 # Built-in fallback stdlib modules for robust cross-version compatibility
 FALLBACK_STDLIB = {
     "__future__", "_thread", "abc", "argparse", "array", "ast", "asyncio", "atexit",
@@ -84,16 +89,14 @@ def find_local_modules(project_root: Path) -> set[str]:
     local_names: set[str] = set()
 
     try:
-        for item in project_root.iterdir():
-            try:
-                if item.is_file() and item.suffix == ".py":
-                    local_names.add(item.stem)
-                elif item.is_dir() and not item.name.startswith((".", "__")):
-                    # If directory has .py files or __init__.py, it's a local package/namespace
-                    if (item / "__init__.py").exists() or any(item.glob("*.py")):
-                        local_names.add(item.name)
-            except PermissionError:
+        for item in project_root.rglob("*.py"):
+            parts = item.parts
+            if any(part in (".git", ".venv", "venv", "__pycache__", "build", "dist", ".pytest_cache", ".ruff_cache") for part in parts):
                 continue
+            local_names.add(item.stem)
+            for parent in item.parents:
+                if parent == project_root or project_root in parent.parents:
+                    local_names.add(parent.name)
     except PermissionError:
         return local_names
 
@@ -159,30 +162,43 @@ def parse_pyproject_toml(pyproject_file: Path) -> set[str]:
         return set()
 
     declared: set[str] = set()
-    content = pyproject_file.read_text(encoding="utf-8", errors="replace")
+    if tomllib is not None:
+        try:
+            parsed = tomllib.loads(pyproject_file.read_text(encoding="utf-8"))
+            project_data = parsed.get("project", {})
+            for raw_dep in project_data.get("dependencies", []):
+                cleaned = clean_package_name(raw_dep)
+                if cleaned:
+                    declared.add(cleaned)
+            for extra_list in project_data.get("optional-dependencies", {}).values():
+                for raw_dep in extra_list:
+                    cleaned = clean_package_name(raw_dep)
+                    if cleaned:
+                        declared.add(cleaned)
+            poetry_deps = parsed.get("tool", {}).get("poetry", {}).get("dependencies", {})
+            for pkg_name in poetry_deps:
+                if pkg_name.lower() != "python":
+                    cleaned = clean_package_name(pkg_name)
+                    if cleaned:
+                        declared.add(cleaned)
+            return declared
+        except Exception as parse_err:
+            del parse_err
 
-    # Simple regex parsing for standard [project.dependencies] and [tool.poetry.dependencies]
+    content = pyproject_file.read_text(encoding="utf-8", errors="replace")
     in_deps_section = False
     for line in content.splitlines():
         trimmed = line.strip()
         if trimmed.startswith("[") and trimmed.endswith("]"):
             section = trimmed.lower()
-            in_deps_section = any(
-                k in section
-                for k in (
-                    "dependencies",
-                    "dev-dependencies",
-                    "optional-dependencies",
-                )
-            )
+            in_deps_section = any(k in section for k in ("dependencies", "dev-dependencies", "optional-dependencies"))
             continue
 
         if in_deps_section and trimmed and not trimmed.startswith("#"):
-            # Format: "package>=1.0" or package = "^1.0"
-            m = re.match(r'^["\']?([a-zA-Z0-9_\-\.]+)', trimmed)
-            if m:
-                pkg = m.group(1).lower().replace("-", "_")
-                if pkg != "python":
+            match = re.match(r'^["\']?([a-zA-Z0-9_\-\.]+)', trimmed)
+            if match:
+                pkg = match.group(1).lower().replace("-", "_")
+                if pkg not in ("python", "dependencies"):
                     declared.add(pkg)
 
     return declared

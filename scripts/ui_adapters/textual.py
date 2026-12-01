@@ -86,3 +86,12 @@ class TextualAdapter:
             if "width: " in line and "w" in line and "min-width" not in line:
                 sites.append(Site(file=path, line=idx, code=54, message="Layout hazard: fixed cell width without min-width constraint"))
         return sites
+
+    def color_literal_sites(self, path: Path, source: str) -> list[Site]:
+        if "theme" in path.name.lower():
+            return []
+        sites: list[Site] = []
+        for idx, line in enumerate(source.splitlines(), 1):
+            if re.search(r"#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})\b", line):
+                sites.append(Site(file=path, line=idx, code=28, message="Hardcoded hex color outside theme"))
+        return sites

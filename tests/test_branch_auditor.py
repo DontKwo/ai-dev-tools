@@ -2,7 +2,7 @@ import sys
 import unittest
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Any, List
+from typing import List
 from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))

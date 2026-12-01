@@ -178,7 +178,7 @@ def generate_default_config() -> str:
         "# skip = [1, 5, 38]",
         "",
         "[ui]",
-        "# Framework hints: pyqt, web, android, flutter, ios, tkinter, wxpython, kivy, textual, dotnet",
+        "# Framework hints: pyqt, web, android, flutter, ios, tkinter, wxpython, kivy, textual, dotnet, cpp_gui, rust_gui",
         "frameworks = []",
         "",
     ]

@@ -1,6 +1,6 @@
 # UI Quality Rules Reference
 
-Multi-framework UI quality rules extending claudemd_linter.py.
+Multi-framework UI quality rules extending ai_linter.py across web, desktop, mobile, native C++/Rust, and terminal frameworks.
 Covers static source analysis, runtime interaction evidence, and layout verification.
 
 ## Baseline Status (Phase 0)
@@ -22,7 +22,7 @@ The UI validation pipeline operates across three tiers:
 
 1. Static Layer: Toolkit adapters inspect source code and markup to extract declared controls, screens, tooltips, and layout hazards into ui_manifest.json.
 2. Runtime Layer: Framework-specific drivers execute real user inputs, record interaction traces with trusted flags, and output ui_evidence.json.
-3. Join Layer: Claudemd linter compares manifest expectations against runtime evidence, enforcing coverage, combination depth, and layout integrity.
+3. Join Layer: The AI linter compares manifest expectations against runtime evidence, enforcing coverage, combination depth, and layout integrity.
 
 
 ---

@@ -66,6 +66,20 @@ class TestLinkChecker(unittest.TestCase):
             errors = validate_markdown_file(source, temp_dir_path)
             self.assertEqual(errors, [])
 
+    def test_find_workflow_artifact_names_and_run_link_check(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            temp_dir_path = Path(tmp_dir)
+            wf_dir = temp_dir_path / ".github" / "workflows"
+            wf_dir.mkdir(parents=True)
+            (wf_dir / "ci.yml").write_text("build/MyApp-x64.zip\n", encoding="utf-8")
+            names = find_workflow_artifact_names(temp_dir_path)
+            self.assertIn("MyApp-x64.zip", names)
+
+            doc_path = temp_dir_path / "guide.md"
+            doc_path.write_text("# Guide\nValid guide text.\n", encoding="utf-8")
+            exit_code = run_link_check(temp_dir_path)
+            self.assertEqual(exit_code, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

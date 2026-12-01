@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import os
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -15,7 +13,7 @@ from tools_config import generate_default_config, resolve_linter_profile  # noqa
 
 COMMAND_MAP: dict[str, str] = {
     "doctor": "doctor.py",
-    "lint": "claudemd_linter.py",
+    "lint": "ai_linter.py",
     "fix": "lint_fixer.py",
     "ui": "aiui.py",
     "skills": "skills_manager.py",
@@ -70,6 +68,11 @@ COMMAND_MAP: dict[str, str] = {
     "status-all": "repo_standardizer.py",
     "screenshots": "capture_screenshots.py",
     "crop-icons": "crop_icons.py",
+    "scrape": "scrapling_tool.py",
+    "diagram": "diagram_generator.py",
+    "humanize": "humanizer_tool.py",
+    "memory": "memory_tool.py",
+    "design": "ui_ux_search.py",
 }
 
 COMMAND_ALIASES: dict[str, str] = {
@@ -84,6 +87,12 @@ COMMAND_ALIASES: dict[str, str] = {
     "types-coverage": "type-coverage",
     "init": "config",
     "wizard": "config",
+    "scrapling": "scrape",
+    "diagrams": "diagram",
+    "svg": "diagram",
+    "human": "humanize",
+    "mem": "memory",
+    "ui-search": "design",
 }
 
 
@@ -119,7 +128,12 @@ def print_usage() -> None:
     print("  diff          Compress git diffs for prompt context")
     print("  search        Fast regex search with context lines and file filters")
     print("  links         Audit markdown links, anchors, and release download targets")
-    print("  md            Convert documents (PDF, DOCX, XLSX, HTML) to Markdown\n")
+    print("  md            Convert documents (PDF, DOCX, XLSX, HTML) to Markdown")
+    print("  scrape        Extract clean markdown and tables from web pages (Scrapling)")
+    print("  diagram       Generate self-contained SVG/HTML architecture & flow diagrams")
+    print("  humanize      Audit and clean AI writing tells from documentation")
+    print("  design        Search UI/UX Pro Max catalogs, styles, and Impeccable verbs")
+    print("  memory        Search and record two-tier persistent memory and preferences\n")
     print("Configuration & Setup:")
     print("  apply         Apply declarative YAML configuration to workspace")
     print("  detect        Detect existing AI tools and recommended settings in workspace")
@@ -225,11 +239,11 @@ def run_target_script(script_name: str, args: list[str]) -> int:
     return result.returncode
 
 
-def main() -> None:
-    raw_args = sys.argv[1:]
+def main(argv: list[str] | None = None) -> int:
+    raw_args = sys.argv[1:] if argv is None else argv
     if not raw_args or raw_args[0] in ("-h", "--help", "help"):
         print_usage()
-        return
+        return 0
 
     subcmd = raw_args[0].lower()
     subcmd = COMMAND_ALIASES.get(subcmd, subcmd)
@@ -239,14 +253,14 @@ def main() -> None:
         target = Path.cwd() / ".aitools.toml"
         if target.exists():
             print(f"[!] Target file already exists: {target}")
-            return
+            return 0
         target.write_text(generate_default_config(), encoding="utf-8")
         print(f"[OK] Generated configuration template at: {target}")
-        return
+        return 0
 
     if subcmd not in COMMAND_MAP:
         print(f"Unknown command: '{subcmd}'. Run 'adt --help' for available commands.", file=sys.stderr)
-        sys.exit(1)
+        return 1
 
     if subcmd == "lint":
         rest = handle_lint_args(rest)
@@ -262,7 +276,9 @@ def main() -> None:
         rest = ["status-all"] + rest
 
     code = run_target_script(COMMAND_MAP[subcmd], rest)
-    sys.exit(code)
+    if argv is None:
+        sys.exit(code)
+    return code
 
 
 if __name__ == "__main__":

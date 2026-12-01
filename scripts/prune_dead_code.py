@@ -116,6 +116,10 @@ def find_unused_imports(file_path: Path, preserve_init: bool = True) -> list[Unu
     unused: list[UnusedImport] = []
 
     for stmt, aliases, is_from, mod in imports:
+        # Never flag __future__ imports (compiler directives)
+        if is_from and mod == "__future__":
+            continue
+
         # Check noqa / pragma on the import line
         line_idx = getattr(stmt, "lineno", 1) - 1
         stmt_lines = lines[line_idx : getattr(stmt, "end_lineno", line_idx + 1)]
@@ -130,7 +134,7 @@ def find_unused_imports(file_path: Path, preserve_init: bool = True) -> list[Unu
             if alias.name == "*":
                 continue
 
-            bound_name = alias.asname or alias.name
+            bound_name = alias.asname or (alias.name.split(".")[0] if not is_from else alias.name)
 
             # Check if used anywhere in AST (excluding import definition itself)
             # Count occurrences in collector

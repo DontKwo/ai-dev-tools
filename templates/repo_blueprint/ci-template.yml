@@ -42,7 +42,7 @@ jobs:
 
       - name: Run strict linter audit
         run: |
-          uv run --no-project python .toolchain/ai-dev-tools/scripts/claudemd_linter.py . --level strict --full
+          uv run --no-project python .toolchain/ai-dev-tools/scripts/ai_linter.py . --level strict --full
 
       - name: Run documentation link audit
         run: |

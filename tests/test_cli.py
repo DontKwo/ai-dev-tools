@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from scripts.cli import COMMAND_MAP, print_usage, run_target_script
+from scripts.cli import COMMAND_ALIASES, COMMAND_MAP, main as cli_main, print_usage, run_target_script
 
 
 class TestCLI(unittest.TestCase):
@@ -27,10 +27,31 @@ class TestCLI(unittest.TestCase):
         self.assertIn("tokens", COMMAND_MAP)
         self.assertIn("search", COMMAND_MAP)
 
+    def test_all_command_map_scripts_exist_and_aliases_resolve(self) -> None:
+        scripts_dir = Path(__file__).resolve().parent.parent / "scripts"
+        for cmd, script_name in COMMAND_MAP.items():
+            self.assertTrue(
+                (scripts_dir / script_name).is_file(),
+                f"Script '{script_name}' for command '{cmd}' does not exist",
+            )
+        for alias, target_cmd in COMMAND_ALIASES.items():
+            self.assertIn(
+                target_cmd,
+                COMMAND_MAP,
+                f"Alias '{alias}' points to non-existent command '{target_cmd}'",
+            )
+
+    @patch("scripts.cli.run_target_script")
+    def test_cli_main_resolves_aliases_and_commands(self, mock_run: MagicMock) -> None:
+        mock_run.return_value = 0
+        code = cli_main(["repo", "--max-depth=2"])
+        self.assertEqual(code, 0)
+        mock_run.assert_called_with("repo_map.py", ["--max-depth=2"])
+
     @patch("scripts.cli.subprocess.run")
     def test_run_target_script_invocation(self, mock_run: MagicMock) -> None:
         mock_run.return_value = MagicMock(returncode=0)
-        code = run_target_script("claudemd_linter.py", ["--level", "strict"])
+        code = run_target_script("ai_linter.py", ["--level", "strict"])
         self.assertEqual(code, 0)
         self.assertTrue(mock_run.called)
 

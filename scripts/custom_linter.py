@@ -729,6 +729,30 @@ def filter_overridden_violations(
     return filtered
 
 
+_POLYGLOT_IMPORT_PATTERNS: tuple[re.Pattern[str], ...] = (
+    re.compile(r"""^\s*(?:import|export)\b.*?\bfrom\s+["']([^"']+)["']"""),
+    re.compile(r"""^\s*import\s+["']([^"']+)["']"""),
+    re.compile(r"""\brequire\s*\(\s*["']([^"']+)["']\s*\)"""),
+    re.compile(r"""^\s*#include\s*[<"]([^>"]+)[>"]"""),
+    re.compile(r"""^\s*(?:use|extern\s+crate)\s+([A-Za-z_][\w:]*)\s*[;{]"""),
+    re.compile(r"""^\s*(?:import|using)\s+(?:static\s+)?([A-Za-z_][\w.]*)\s*;?"""),
+    re.compile(r"""^\s*import\s+(?:[A-Za-z_]\w*\s+)?["']([^"']+)["']"""),
+    re.compile(r"""^\s*@(?:import|use)\s+["']([^"']+)["']"""),
+    re.compile(r"""^\s*(?:require|require_relative)\s+["']([^"']+)["']"""),
+)
+
+
+def _matches_banned_module(imported: str, banned_mods: list[str]) -> bool:
+    clean_imp = imported.strip().replace("::", ".").replace("/", ".")
+    for mod in banned_mods:
+        clean_mod = mod.replace("::", ".").replace("/", ".")
+        if imported == mod or imported.startswith(mod + ".") or imported.startswith(mod + "/"):
+            return True
+        if clean_imp == clean_mod or clean_imp.startswith(clean_mod + "."):
+            return True
+    return False
+
+
 def _scan_banned_imports(
     path: Path,
     source: str,
@@ -737,14 +761,26 @@ def _scan_banned_imports(
     suppressed_fn: Callable[[str, int | None], bool],
     violations: list[tuple[Path, int, int]],
 ) -> None:
-    if path.suffix != ".py" or not banned:
-        return
-    try:
-        tree = ast.parse(source)
-    except SyntaxError:
+    if not banned:
         return
     banned_mods = [rule.module.strip() for rule in banned if rule.module.strip()]
     if not banned_mods:
+        return
+
+    if path.suffix != ".py":
+        for lineno, line in enumerate(lines, 1):
+            if suppressed_fn(line, 91):
+                continue
+            for pat in _POLYGLOT_IMPORT_PATTERNS:
+                match = pat.search(line)
+                if match and _matches_banned_module(match.group(1), banned_mods):
+                    violations.append((path, lineno, 91))
+                    break
+        return
+
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
         return
 
     for node in ast.walk(tree):

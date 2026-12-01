@@ -255,7 +255,7 @@ def _check_rule_108_ci(root: Path, no_qa: Callable[[Path, int, int], bool], viol
         violations.append((ci_path, 1, 108))
     if "paths-ignore:" in content:
         violations.append((ci_path, _line_of_offset(content, content.index("paths-ignore:")), 108))
-    if "claudemd_linter.py" not in content or "link_checker.py" not in content:
+    if "ai_linter.py" not in content or "link_checker.py" not in content:
         violations.append((ci_path, 1, 108))
     if "action-gh-release" in content:
         if "prerelease: true" in content or "make_latest: true" not in content and 'make_latest: "true"' not in content:
@@ -300,7 +300,7 @@ def _check_rule_111_and_112_gui(
     for py_file in files:
         if py_file.suffix != ".py":
             continue
-        if any(part in ("tests", "ui_adapters") for part in py_file.parts) or py_file.name == "claudemd_linter.py":
+        if any(part in ("tests", "ui_adapters") for part in py_file.parts) or py_file.name in ("ai_linter.py", "polyglot_rules.py"):
             continue
         try:
             source = py_file.read_text(encoding="utf-8")

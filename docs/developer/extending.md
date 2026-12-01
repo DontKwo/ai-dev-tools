@@ -51,7 +51,7 @@ rules:
 ```
 Run verification:
 ```bash
-uv run --no-project python scripts/claudemd_linter.py . --level strict
+uv run --no-project python scripts/ai_linter.py . --level strict
 ```
 
 

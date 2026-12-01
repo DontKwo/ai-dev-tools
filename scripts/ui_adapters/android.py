@@ -119,9 +119,55 @@ class AndroidAdapter:
 
     def color_literal_sites(self, path: Path, source: str) -> list[Site]:
         sites: list[Site] = []
-        if "color" in path.name.lower():
+        if "color" in path.name.lower() or "theme" in path.name.lower():
             return sites
         for idx, line in enumerate(source.splitlines(), 1):
-            if COLOR_LITERAL_RE.search(line):
-                sites.append(Site(file=path, line=idx, code=28, message="Hardcoded hex color outside colors.xml"))
+            if COLOR_LITERAL_RE.search(line) or re.search(r"Color\s*\(\s*0x[0-9A-Fa-f]{6,8}\s*\)", line):
+                sites.append(Site(file=path, line=idx, code=28, message="Hardcoded hex color outside colors.xml/Theme.kt"))
+        return sites
+
+    def selectable_text_hazards(self, path: Path, source: str) -> list[Site]:
+        sites: list[Site] = []
+        for idx, line in enumerate(source.splitlines(), 1):
+            if 'textIsSelectable="false"' in line:
+                sites.append(Site(file=path, line=idx, code=33, message="TextView explicitly disables text selection"))
+        return sites
+
+    def missing_tooltip_sites(self, path: Path, source: str) -> list[Site]:
+        sites: list[Site] = []
+        for idx, line in enumerate(source.splitlines(), 1):
+            if "<ImageButton" in line and "contentDescription" not in line and "tooltipText" not in line:
+                sites.append(Site(file=path, line=idx, code=35, message="ImageButton missing contentDescription or tooltipText"))
+            elif "IconButton(" in line and "contentDescription" not in source[max(0, source.find(line) - 10):source.find(line) + 250]:
+                sites.append(Site(file=path, line=idx, code=35, message="Compose IconButton missing tooltip or contentDescription"))
+        return sites
+
+    def design_token_sites(self, path: Path, source: str) -> list[Site]:
+        if "dimen" in path.name.lower() or "theme" in path.name.lower():
+            return []
+        sites: list[Site] = []
+        for idx, line in enumerate(source.splitlines(), 1):
+            if re.search(r'"\d+(?:dp|sp)"|\b\d+\.(?:dp|sp)\b', line):
+                sites.append(Site(file=path, line=idx, code=58, message="Hardcoded dp/sp dimension literal outside dimens/theme"))
+        return sites
+
+    def keyboard_operability_sites(self, path: Path, source: str) -> list[Site]:
+        sites: list[Site] = []
+        for idx, line in enumerate(source.splitlines(), 1):
+            if 'android:focusable="false"' in line and ("clickable" in line or "Button" in line):
+                sites.append(Site(file=path, line=idx, code=64, message="Interactive Android view disables keyboard focus"))
+        return sites
+
+    def micro_typography_sites(self, path: Path, source: str) -> list[Site]:
+        sites: list[Site] = []
+        for idx, line in enumerate(source.splitlines(), 1):
+            if re.search(r'textSize="(?:[1-9]|10)sp"|fontSize\s*=\s*(?:[1-9]|10)\.sp\b', line):
+                sites.append(Site(file=path, line=idx, code=85, message="Sub-legible micro-typography (< 11sp)"))
+        return sites
+
+    def ambiguous_unit_sites(self, path: Path, source: str) -> list[Site]:
+        sites: list[Site] = []
+        for idx, line in enumerate(source.splitlines(), 1):
+            if re.search(r'["\'][^"\']*\btons?\b[^"\']*["\']', line, re.IGNORECASE):
+                sites.append(Site(file=path, line=idx, code=90, message="Ambiguous mass unit ('tons') in UI"))
         return sites

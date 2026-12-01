@@ -33,7 +33,7 @@ jobs:
         uses: astral-sh/setup-uv@v5
 
       - name: Run strict linter audit
-        run: uv run --no-project python scripts/claudemd_linter.py . --level strict --full
+        run: uv run --no-project python scripts/ai_linter.py . --level strict --full
 
       - name: Run documentation link audit
         run: uv run --no-project python scripts/link_checker.py .

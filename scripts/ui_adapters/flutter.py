@@ -93,9 +93,61 @@ class FlutterAdapter:
 
     def color_literal_sites(self, path: Path, source: str) -> list[Site]:
         sites: list[Site] = []
-        if "theme" in path.name.lower():
+        if "theme" in path.name.lower() or "color" in path.name.lower():
             return sites
         for idx, line in enumerate(source.splitlines(), 1):
             if COLOR_LITERAL_RE.search(line):
                 sites.append(Site(file=path, line=idx, code=28, message="Color literal outside theme class"))
+        return sites
+
+    def selectable_text_hazards(self, path: Path, source: str) -> list[Site]:
+        sites: list[Site] = []
+        if "AlertDialog" in source or "SimpleDialog" in source:
+            for idx, line in enumerate(source.splitlines(), 1):
+                if re.search(r"\bText\s*\(", line) and "SelectableText" not in line:
+                    sites.append(Site(file=path, line=idx, code=33, message="Dialog Text() should use SelectableText"))
+        return sites
+
+    def precision_hazards(self, path: Path, source: str) -> list[Site]:
+        sites: list[Site] = []
+        for idx, line in enumerate(source.splitlines(), 1):
+            if re.search(r"\.toStringAsFixed\(\s*[0-2]\s*\)", line):
+                sites.append(Site(file=path, line=idx, code=34, message="Low literal decimal truncation via toStringAsFixed"))
+        return sites
+
+    def missing_tooltip_sites(self, path: Path, source: str) -> list[Site]:
+        sites: list[Site] = []
+        for idx, line in enumerate(source.splitlines(), 1):
+            if "IconButton(" in line and "tooltip:" not in line:
+                sites.append(Site(file=path, line=idx, code=35, message="Flutter IconButton missing tooltip parameter"))
+        return sites
+
+    def design_token_sites(self, path: Path, source: str) -> list[Site]:
+        if "theme" in path.name.lower() or "token" in path.name.lower():
+            return []
+        sites: list[Site] = []
+        for idx, line in enumerate(source.splitlines(), 1):
+            if re.search(r"EdgeInsets\.(?:all|symmetric|only)\([^)]*\b\d+\b", line):
+                sites.append(Site(file=path, line=idx, code=58, message="Hardcoded spacing literal outside theme tokens"))
+        return sites
+
+    def keyboard_operability_sites(self, path: Path, source: str) -> list[Site]:
+        sites: list[Site] = []
+        for idx, line in enumerate(source.splitlines(), 1):
+            if "ExcludeFocus" in line or "canRequestFocus: false" in line:
+                sites.append(Site(file=path, line=idx, code=64, message="Control excludes keyboard focus"))
+        return sites
+
+    def micro_typography_sites(self, path: Path, source: str) -> list[Site]:
+        sites: list[Site] = []
+        for idx, line in enumerate(source.splitlines(), 1):
+            if re.search(r"fontSize:\s*(?:[1-9]|10)(?:\.0)?\b", line):
+                sites.append(Site(file=path, line=idx, code=85, message="Sub-legible micro-typography (< 11px)"))
+        return sites
+
+    def ambiguous_unit_sites(self, path: Path, source: str) -> list[Site]:
+        sites: list[Site] = []
+        for idx, line in enumerate(source.splitlines(), 1):
+            if re.search(r"""["'][^"']*\btons?\b[^"']*["']""", line, re.IGNORECASE):
+                sites.append(Site(file=path, line=idx, code=90, message="Ambiguous mass unit ('tons') in UI"))
         return sites

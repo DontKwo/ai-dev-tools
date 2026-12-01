@@ -23,7 +23,7 @@ from tools_config import load_tools_config
 from utils import IS_WINDOWS, detect_android_release_issues, format_command_path, get_user_home
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-LINTER_SCRIPT = REPO_ROOT / "scripts" / "claudemd_linter.py"
+LINTER_SCRIPT = REPO_ROOT / "scripts" / "ai_linter.py"
 ENGINEERING_PATH = REPO_ROOT / "templates" / "ENGINEERING_RULES.md"
 PYTHON_RULES_PATH = REPO_ROOT / "templates" / "PYTHON_RULES.md"
 
@@ -297,7 +297,7 @@ def inspect_config_file(name: str, path: Path) -> dict:
         if "<project_root>" in content or "lint_report.txt" in content:
             info["has_stale_ref"] = True
 
-        pattern = r'(?:uv\s+run\s+--no-project\s+python|python(?:3)?)\s+["\']?([^"\'\n]+claudemd_linter\.py)["\']?'
+        pattern = r'(?:uv\s+run\s+--no-project\s+python|python(?:3)?)\s+["\']?([^"\'\n]+(?:ai_linter|claudemd_linter)\.py)["\']?'
         match = re.search(pattern, content, re.IGNORECASE)
         if match:
             info["has_linter_ref"] = True
@@ -337,10 +337,10 @@ def heal_config_file(info: dict) -> bool:
             new_cmd = f"{py_bin} {target_linter_str}"
 
         pattern = re.compile(
-            r'(?:uv\s+run\s+--no-project\s+python|python(?:3)?)\s+["\']?[^"\'\n]+claudemd_linter\.py["\']?',
+            r'(?:uv\s+run\s+--no-project\s+python|python(?:3)?)\s+["\']?[^"\'\n]+(?:ai_linter|claudemd_linter)\.py["\']?',
             re.IGNORECASE,
         )
-        new_content = pattern.sub(new_cmd, content)
+        new_content = pattern.sub(lambda _match: new_cmd, content)
         new_content = new_content.replace("{{LINTER_COMMAND}}", new_cmd)
         new_content = new_content.replace("{{ENGINEERING_RULES_PATH}}", eng_str)
         new_content = new_content.replace("{{PYTHON_RULES_PATH}}", py_str)
@@ -444,7 +444,7 @@ def run_diagnostics(auto_heal: bool = False, clean_cache: bool = False, repair: 
         if not info["exists"]:
             print(f"  [-] {name:20}: Not installed ({path.name} not found)")
         elif not info["has_linter_ref"] and not info["has_unexpanded_tokens"]:
-            print(f"  [WARN] {name:20}: Installed, but has no claudemd_linter.py instruction")
+            print(f"  [WARN] {name:20}: Installed, but has no ai_linter.py instruction")
         elif info["linter_path_valid"]:
             print(f"  [OK] {name:20}: Healthy (points to {info['extracted_path']})")
         else:

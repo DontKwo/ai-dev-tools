@@ -3,16 +3,17 @@
 import re
 from pathlib import Path
 from scripts.ui_models import BypassPattern, Site, UiFileFacts
-from scripts.ui_adapters.web import WebAdapter
+from scripts.ui_adapters.web import WebAdapter, WebWrapperMixin
 
 PYWEBVIEW_API_CALL_RE = re.compile(r"window\.pywebview\.api\.([a-zA-Z0-9_]+)\(")
 PY_EXPOSE_RE = re.compile(r"(?:window\.expose|js_api\s*=)\s*([a-zA-Z0-9_]+)")
+_FRONTEND_EXTS = ("*.js", "*.ts", "*.tsx", "*.jsx", "*.vue", "*.svelte")
 
 
-class PywebviewAdapter:
+class PywebviewAdapter(WebWrapperMixin):
     name: str = "pywebview"
-    extensions: tuple[str, ...] = (".py", ".html", ".js", ".ts")
-    _web = WebAdapter()
+    extensions: tuple[str, ...] = (".py",) + WebAdapter.extensions
+    _host_suffixes: tuple[str, ...] = (".py",)
 
     def detect(self, root: Path) -> bool:
         for py_path in root.rglob("*.py"):
@@ -38,16 +39,6 @@ class PywebviewAdapter:
             BypassPattern(pattern=r"evaluate_js\(.*\.click\(", description="evaluate_js click bypasses native window")
         ]
 
-    def tooltip_literal_sites(self, path: Path, source: str) -> list[Site]:
-        if path.suffix == ".py":
-            return []
-        return self._web.tooltip_literal_sites(path, source)
-
-    def layout_hazards(self, path: Path, source: str) -> list[Site]:
-        if path.suffix == ".py":
-            return []
-        return self._web.layout_hazards(path, source)
-
     def bridge_mismatch_sites(self, root: Path) -> list[Site]:
         sites: list[Site] = []
         exposed_methods: set[str] = set()
@@ -59,14 +50,15 @@ class PywebviewAdapter:
             except OSError:
                 continue
 
-        for js_file in root.rglob("*.js"):
-            try:
-                txt = js_file.read_text(encoding="utf-8", errors="ignore")
-                for idx, line in enumerate(txt.splitlines(), 1):
-                    for match in PYWEBVIEW_API_CALL_RE.finditer(line):
-                        method = match.group(1)
-                        if exposed_methods and method not in exposed_methods:
-                            sites.append(Site(file=js_file, line=idx, code=78, message=f"Bridge mismatch: {method} not exposed"))
-            except OSError:
-                continue
+        for pat in _FRONTEND_EXTS:
+            for js_file in root.rglob(pat):
+                try:
+                    txt = js_file.read_text(encoding="utf-8", errors="ignore")
+                    for idx, line in enumerate(txt.splitlines(), 1):
+                        for match in PYWEBVIEW_API_CALL_RE.finditer(line):
+                            method = match.group(1)
+                            if exposed_methods and method not in exposed_methods:
+                                sites.append(Site(file=js_file, line=idx, code=78, message=f"Bridge mismatch: {method} not exposed"))
+                except OSError:
+                    continue
         return sites

@@ -1,6 +1,7 @@
 """wxPython desktop UI adapter."""
 
 import ast
+import re
 from pathlib import Path
 from scripts.ui_models import (
     BypassPattern,
@@ -81,4 +82,22 @@ class WxPythonAdapter:
         for idx, line in enumerate(source.splitlines(), 1):
             if "SetSize(" in line and "Sizer" not in line:
                 sites.append(Site(file=path, line=idx, code=54, message="Layout hazard: fixed SetSize coordinate bypasses sizer"))
+        return sites
+
+    def wheel_hazards(self, path: Path, source: str) -> list[Site]:
+        if "wx" not in source:
+            return []
+        sites: list[Site] = []
+        for idx, line in enumerate(source.splitlines(), 1):
+            if re.search(r"\bwx\.SpinCtrl(?:Double)?\b", line):
+                sites.append(Site(file=path, line=idx, code=31, message="wx.SpinCtrl vulnerable to wheel scroll"))
+        return sites
+
+    def color_literal_sites(self, path: Path, source: str) -> list[Site]:
+        if "theme" in path.name.lower() or "wx" not in source:
+            return []
+        sites: list[Site] = []
+        for idx, line in enumerate(source.splitlines(), 1):
+            if re.search(r"wx\.Colour\(|#(?:[0-9A-Fa-f]{6})\b", line):
+                sites.append(Site(file=path, line=idx, code=28, message="Hardcoded color outside theme module"))
         return sites

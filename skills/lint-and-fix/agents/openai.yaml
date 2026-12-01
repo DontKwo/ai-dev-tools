@@ -1,3 +1,3 @@
 interface:
   display_name: "Lint And Fix"
-  short_description: "Run the 91-rule code quality, AST safety, multi-framework UI quality, custom..."
+  short_description: "Run the 112-rule universal multi-language and multi-framework code quality, A..."

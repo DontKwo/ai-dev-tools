@@ -3,6 +3,7 @@
 from pathlib import Path
 from scripts.ui_adapters.android import AndroidAdapter
 from scripts.ui_adapters.base import UiAdapter
+from scripts.ui_adapters.cpp_gui import CppGuiAdapter
 from scripts.ui_adapters.dotnet import DotNetAdapter
 from scripts.ui_adapters.electron import ElectronAdapter
 from scripts.ui_adapters.flutter import FlutterAdapter
@@ -10,6 +11,7 @@ from scripts.ui_adapters.ios import IosAdapter
 from scripts.ui_adapters.kivy import KivyAdapter
 from scripts.ui_adapters.pyqt import PyQtAdapter
 from scripts.ui_adapters.pywebview import PywebviewAdapter
+from scripts.ui_adapters.rust_gui import RustGuiAdapter
 from scripts.ui_adapters.tauri import TauriAdapter
 from scripts.ui_adapters.textual import TextualAdapter
 from scripts.ui_adapters.tkinter_adapter import TkinterAdapter
@@ -30,6 +32,8 @@ ADAPTERS: list[UiAdapter] = [
     KivyAdapter(),
     TextualAdapter(),
     DotNetAdapter(),
+    CppGuiAdapter(),
+    RustGuiAdapter(),
 ]
 
 

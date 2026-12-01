@@ -42,7 +42,8 @@ grill-user -> prototype -> to-spec -> to-tickets -> implement (drives tdd) -> li
 
 ## Specialist model-invoked capabilities
 
-- **Domain and design**: `domain-modeling` (`GLOSSARY.md` and `docs/adr/`), `codebase-design` (deep modules and seams), `implicit-requirements`.
-- **Verification and UI**: `exhaustive-testing`, `smart-test` (`aitools test`), `ux-audit` (`aitools ui audit`), `code-review`.
-- **Codebase hygiene and context**: `lint-and-fix` (`aitools lint` / `aitools fix`), `codebase-health` (`aiprune`, `aiboost`, `aivars`, `aispell`), `codebase-context` (`airepo`, `aitree`, `aicontext`), `clean-encoding`, `dependency-guard` (`aideps`), `secret-sanitizer` (`aisec`), `doc-to-markdown` (`aimd`), `workspace-checkpoint`.
+- **Domain and design**: `domain-modeling` (`GLOSSARY.md` and `docs/adr/`), `codebase-design` (deep modules and seams), `implicit-requirements`, `ui-ux-pro-max` (`adt design` / MCP `lookup_ui_ux_design`), `impeccable` (steering verbs `polish`, `bolder`, `quieter`, `typeset`).
+- **Visuals and extraction**: `diagram-design` (`adt diagram` / `aidiagram` / MCP `generate_diagram`), `scrapling` (`adt scrape` / `aiscrape` / MCP `extract_web_content`), `doc-to-markdown` (`aimd` / MCP `convert_to_markdown`).
+- **Verification and UI**: `exhaustive-testing`, `smart-test` (`adt test`), `ux-audit` (`adt ui audit` / MCP `ui_lint`), `code-review`, `executing-plans`.
+- **Codebase hygiene and context**: `lint-and-fix` (`adt lint` / `adt fix`), `humanizer` (`adt humanize` / MCP `humanize_text`), `codebase-health` (`aiprune`, `aiboost`, `aivars`, `aispell`), `codebase-context` (`airepo`, `aitree`, `aicontext`), `caveman` (`adt compress --caveman`), `clean-encoding`, `dependency-guard` (`aideps`), `secret-sanitizer` (`aisec`), `ponytail` (minimalist decision ladder), `workspace-checkpoint` (`adt checkpoint`), `session-wrap-up` (`adt memory` / MCP `manage_memory`).
 - **Agent authoring**: `writing-for-agents`, `research`.

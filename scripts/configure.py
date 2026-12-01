@@ -22,7 +22,7 @@ from utils import IS_WINDOWS, format_command_path, get_user_home
 TEMPLATE_PATH = REPO_ROOT / "templates" / "INSTRUCTIONS_TEMPLATE.md"
 ENGINEERING_PATH = REPO_ROOT / "templates" / "ENGINEERING_RULES.md"
 PYTHON_RULES_PATH = REPO_ROOT / "templates" / "PYTHON_RULES.md"
-LINTER_SCRIPT = REPO_ROOT / "scripts" / "claudemd_linter.py"
+LINTER_SCRIPT = REPO_ROOT / "scripts" / "ai_linter.py"
 
 
 # Registry of supported AI tools and target paths
@@ -195,7 +195,7 @@ def detect_installed_tools(workspace: Path | None = None) -> list[str]:
 
 def calc_linter_command(workspace: Path | None = None) -> str:
     if workspace is not None and workspace.resolve() == REPO_ROOT.resolve():
-        return "uv run --no-project python scripts/claudemd_linter.py"
+        return "uv run --no-project python scripts/ai_linter.py"
     if shutil.which("adt"):
         return "adt lint"
     if shutil.which("ailint"):
@@ -335,7 +335,7 @@ def remove_tool_targets(selected_tools: list[str], scope: str, workspace: Path, 
                 else:
                     target.write_text(cleaned.strip("\n") + "\n", encoding="utf-8")
                     print(f"[OK] Removed ai-dev-tools block from: {target}")
-            elif "claudemd_linter" in text or "ai-dev-tools" in text:
+            elif "ai_linter" in text or "claudemd_linter" in text or "ai-dev-tools" in text:
                 if dry_run:
                     print(f"[DRY-RUN] Would delete: {target}")
                 else:

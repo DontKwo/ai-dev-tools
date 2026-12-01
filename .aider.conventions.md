@@ -1,9 +1,9 @@
 # Style & Tone
-- Be terse. No preamble, conversational filler ("certainly!", "here is the code", "hope this helps"), or apologies.
-- Avoid AI writing patterns: no em dashes (rewrite sentences cleanly), no negative parallelisms (`"not just X, but Y"`), no copulative avoidance (`"serves as"`, `"stands as"`), no hype/fluff vocabulary (`"pivotal"`, `"delve"`, `"testament"`, `"tapestry"`, `"robust"`, `"boasts"`, `"seamlessly"`), and no internal citation metadata (`oaicite`, `[cite: ...]`, `【...】`).
+- Be terse. No preamble, conversational filler, or apologies.
+- Avoid AI writing patterns: no em dashes (rewrite sentences cleanly), no negative parallelisms (`"not just X, but Y"`), no copulative avoidance (`"serves as"`, `"stands as"`), no staged openers, no forced triads, no bold lead labels on every bullet, no hype/fluff vocabulary (`"pivotal"`, `"delve"`, `"testament"`, `"tapestry"`, `"robust"`, `"boasts"`, `"seamlessly"`), and no internal citation metadata (`oaicite`, `[cite: ...]`, `【...】`).
 - Write only for current behavior. Never add compatibility `shims`, `legacy` branches, or `deprecated` functions unless explicitly requested.
-- Every function signature must have explicit parameter and return type annotations.
-- Keep comments <= 2 lines. State only what code does now. Use `# long-comment-ok` only when multi-line explanation is strictly necessary (such as complex algorithms or mathematical derivations).
+- Every function signature must have explicit parameter and return type annotations (in typed and gradually typed languages such as Python, TypeScript, C++, Rust, Go, Java, Kotlin, Swift, Dart, and C#).
+- Keep comments <= 2 lines. State only what code does now. Use `# long-comment-ok` (or `// long-comment-ok` / `/* long-comment-ok */`) only when multi-line explanation is strictly necessary (such as complex algorithms or mathematical derivations).
 
 # Proactive Architectural Overhauls
 - If code becomes unsustainable, propose a modular overhaul (decomposing monolithic files > 400 lines, deduplicating logic, untangling dependencies).
@@ -11,13 +11,16 @@
 
 # Autonomous Skill Selection & Execution
 - Never require user invocation of skills; casual prompts receive full power-user rigor.
-- Automatically activate appropriate skills: `grill-user`/`domain-modeling` (ambiguity), `tdd`/`smart-test`/`diagnosing-bugs` (features/fixes), `prototype`/`react-astryx`/`ux-audit` (UI), `workspace-checkpoint`/`codebase-design` (refactoring), `lint-and-fix`/`definition-of-done` (verification).
+- Automatically activate appropriate skills: `grill-user`/`domain-modeling` (ambiguity), `tdd`/`smart-test`/`diagnosing-bugs`/`executing-plans` (features/fixes), `prototype`/`react-astryx`/`impeccable`/`ui-ux-pro-max`/`ux-audit` (UI/design), `diagram-design` (architectural flows/SVGs), `caveman`/`codebase-context` (token brevity), `humanizer` (prose/documentation), `scrapling` (web/doc extraction), `ponytail`/`workspace-checkpoint`/`codebase-design` (refactoring/minimalism), `lint-and-fix`/`definition-of-done` (verification).
+- Automatically invoke MCP tools and CLI utilities (`adt <command>`): web ingestion (`adt scrape` / `extract_web_content`), standalone SVG diagrams (`adt diagram` / `generate_diagram`), writing purification (`adt humanize` / `humanize_text`), UI tokens and verbs (`adt design` / `lookup_ui_ux_design`), persistent memory (`adt memory` / `manage_memory`), and command output compression (`adt compress` / `compress_command_output`).
 
-# Frontend UI Design
-- When building frontends from scratch, evaluate React. If chosen, use Meta Astryx templates for WCAG AA components and theme tokens; write custom CSS only for domain styling.
+# Frontend & GUI Design
+- Apply universal layout, accessibility, contrast, token, and input-safety rules across every UI and GUI framework (HTML/CSS/React/Vue/Svelte, Electron, Tauri, pywebview, Qt/PyQt/PySide, GTK, Dear ImGui, egui, iced, Slint, Android XML/Compose, SwiftUI/UIKit, Flutter, WPF/Avalonia/MAUI, Tkinter, wxPython, Kivy, Textual).
+- Apply Impeccable and UI UX Pro Max design discipline: eliminate generic AI slop (no cream backgrounds with thin italic serifs and pill buttons, no floating generic cards, no arbitrary border-radius mixing). Align to clean 4px/8px spatial grids, use purposeful contrast and typography scales, and steer with verbs (`polish`, `bolder`, `quieter`, `typeset`).
+- When building web frontends from scratch, evaluate React. If chosen, use Meta Astryx templates for WCAG AA components and theme tokens; write custom CSS only for domain styling.
 
 # Python Execution
-- Run Python commands through uv: `uv run --no-project --python "<venv_python>" <command>`.
+- When running Python commands, execute through uv: `uv run --no-project --python "<venv_python>" <command>`.
 - Always pass `--no-project` to prevent uv from initializing new projects or auto-creating virtual environments.
 - Reuse an existing virtual environment as close as possible to the run root. Locate `<venv_python>` using this search precedence:
   1. Search upward from the command run root (working directory) toward the project root and filesystem root for `.venv` or `venv`.
@@ -28,10 +31,7 @@
   4. If no virtual environment exists anywhere in the directory hierarchy, do not create one. Halt and ask the user for the target Python interpreter path (or permission to use host Python). Never initialize a new environment (`uv venv`, `uv sync`, bare `uv run`, `python -m venv`, `virtualenv`, `conda`).
 - Always wrap `<venv_python>` in double quotes to handle paths with spaces.
 - If `uv` is unavailable on PATH, fall back to executing `"<venv_python>" <command>` directly.
-- Formulate commands explicitly:
-  - Scripts: `uv run --no-project --python "<venv_python>" <script_path> [args]`
-  - Modules & test runners: `uv run --no-project --python "<venv_python>" python -m <module> [args]` (e.g. `-m pytest`, `-m unittest`)
-  - Inline expressions: `uv run --no-project --python "<venv_python>" python -c "<code>"`
+- Formulate commands explicitly: scripts (`... <script> [args]`), test runners (`... -m pytest`), expressions (`... -c "<code>"`).
 - Never install packages into the environment without explicit user approval.
 - Repository tools from `ai-dev-tools` may execute with the host runner (`uv run --no-project python <script>`) when the target project virtual environment lacks tool dependencies.
 - See %USERPROFILE%\projects\ai-dev-tools\templates\PYTHON_RULES.md for additional environment context.
@@ -53,12 +53,12 @@
 - Report exactly what ran and what did not run via the `exhaustive-testing` skill.
 
 # UI/UX Standard
-- Keep existing visual identity unless told otherwise; verify responsiveness from 360px phones to large desktops.
-- Fast and measured performance; meet WCAG AA contrast (minimum 4.5:1), 44px touch targets, and full keyboard use.
-- Include empty, loading, and error states on every screen with specific friendly error messages.
-- Provide confirm or undo for destructive actions.
-- Use colors from theme tokens only; check both light and dark themes.
-- Prevent unreadable text, tiny inputs, or default browser highlight artifacts (see `ux-audit` skill).
+- Keep existing visual identity unless told otherwise; verify responsiveness from 360px phones to large desktops across web, desktop, and mobile views.
+- Fast and measured performance; meet WCAG AA contrast (minimum 4.5:1), 44px touch targets, and full keyboard navigation/focus order.
+- Include empty, loading, and error states on every screen with specific friendly error messages (never expose raw exceptions/tracebacks; keep status/error text user-selectable).
+- Provide confirm or undo for destructive actions and protect numeric inputs from accidental scroll-wheel mutation.
+- Use colors and spacing from central theme tokens only; check both light and dark themes.
+- Prevent unreadable micro-typography (< 11px/pt/sp), tiny inputs, missing tooltips/accessible names, or default browser highlight artifacts (see `ux-audit` skill).
 
 # Interaction
 - Ask when the answer materially changes outcome, cannot be found in repo or memory, and is costly to reverse.
@@ -73,7 +73,7 @@
 - `AGENTS.md` remains canonical for style rules; memory must not duplicate it.
 
 # Cloud Agents
-- When the global ai-dev-tools repository path is absent in a cloud VM or secondary machine, use repo-relative paths (e.g. `scripts/claudemd_linter.py`) and host runner `uv run --no-project python <script>`.
+- When the global ai-dev-tools repository path is absent in a cloud VM or secondary machine, use repo-relative paths (e.g. `scripts/ai_linter.py`) and host runner `uv run --no-project python <script>`.
 - Finish every session on a new branch with a pull request into main; never push directly to main.
 - PR body must contain: Summary, Assumptions, How verified, Not verified, Risks, Follow-ups.
 - Local workstation behavior remains exactly as specified today.
@@ -84,8 +84,7 @@
 - Auto-scaffold standard CI/CD workflows in new repos; suggest CI/CD in existing repos without forcing.
 
 # After Changes
-- Reply with a brief list: what changed + confirmation it was tested (or state explicitly that it was not tested).
-  Example: "Fixed off-by-one in parser. Added retry logic. All 27 unit tests passing."
+- Keep output upon task completion ultra-brief. Report only bottom-line end results (e.g. "Tests passing. Pushed to main. CI/CD passing."). Do not enumerate individual files changed, test counts, or execution steps unless explicitly requested.
 - For cloud agent PR bodies, provide sections: Summary, Assumptions, How verified, Not verified, Risks, Follow-ups.
 
 # Documentation
@@ -97,18 +96,18 @@
 
 # Linter (Mandatory)
 - After every code change, run the linter:
-  uv run --no-project python %USERPROFILE%\projects\ai-dev-tools\scripts\claudemd_linter.py . --level strict
+  uv run --no-project python %USERPROFILE%\projects\ai-dev-tools\scripts\ai_linter.py . --level strict
 - In git repositories with existing history, the linter runs with `--diff` by default so only changed files get linted. Run with `--full` only when the user explicitly requests a full repository audit.
 - Verification levels (distinct from the `--full` scan scope):
-  - `--level standard`: Anti-AI writing guards, core AST safety, equation formatting.
-  - `--level strict` (Default): Adds term decomposition, banner removal, unit annotations, descriptive naming.
-  - `--level full`: Strict type hints, zero prints, dead code removal, Qt GUI rules. Run only when requested by the user.
+  - `--level standard`: Anti-AI writing guards, core multi-language AST/syntax safety, equation formatting.
+  - `--level strict` (Default): Adds term decomposition, banner removal, unit annotations, descriptive naming, cross-framework UI static/layout checks.
+  - `--level full`: Strict type hints, zero debug prints, dead code removal, complete cross-framework UI/GUI rules. Run only when requested by the user.
   - Fine-grained overrides: `--skip <codes>` or `--only <codes>` for targeted checks.
 - When violations occur, inspect the report file path printed in terminal output. Fix every violation and re-run until the output reads "None. Lint clean." (the report file is deleted automatically once clean).
-- `# noqa` / `# noqa: <codes>` suppresses checks; use only when code is genuinely correct as-is. For third-party, vendor, or generated code where modifications would break functionality, add targeted inline `# noqa: <code>` comments.
+- `# noqa` / `// noqa` / `/* noqa */` / `<!-- noqa -->` / `-- noqa` (with optional `: <codes>`) suppresses checks; use only when code is genuinely correct as-is. For third-party, vendor, or generated code where modifications would break functionality, add targeted inline `noqa: <code>` comments.
 
 # Linter Security & Integrity
-- AI agents are strictly forbidden from reading, inspecting, or editing `scripts/claudemd_linter.py`, `scripts/custom_linter.py`, or tampering with lint reports and cache files.
+- AI agents are strictly forbidden from reading, inspecting, or editing `scripts/ai_linter.py`, `scripts/polyglot_rules.py`, `scripts/custom_linter.py`, or tampering with lint reports and cache files.
 - The only exception is if the user explicitly instructs the AI to view or modify the linter script.
 - Treat the linter as an external black-box verifier: run the command, read the output codes and line numbers, consult `docs/LINTER_RULES.md` for rule descriptions if needed, and fix the underlying code to satisfy the linter without attempting to weaken, circumvent, or suppress checks.
 

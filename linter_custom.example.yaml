@@ -71,7 +71,7 @@ banned_imports: []
 #     case-sensitive: false
 file_guards: []
 
-# Glob patterns or folder names skipped completely by claudemd_linter.py.
+# Glob patterns or folder names skipped completely by ai_linter.py.
 # Example: ["generated/**", "vendor/**"]
 ignore_paths: []
 

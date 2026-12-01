@@ -2,7 +2,7 @@ import ast
 import argparse
 import sys
 from pathlib import Path
-from typing import List, Optional, Tuple, Any
+from typing import List, Optional
 
 class CoverageVisitor(ast.NodeVisitor):
     def __init__(self, filepath: str) -> None:

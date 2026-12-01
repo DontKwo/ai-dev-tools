@@ -2,12 +2,10 @@
 from __future__ import annotations
 
 import json
-import shutil
 import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
@@ -24,7 +22,6 @@ from apply_config import (
     validate_workspace_path,
 )
 from lint_fixer import fix_file, rollback_backups
-from smart_test_runner import find_matching_tests, get_all_tests
 from yaml_utils import validate_config_schema
 
 

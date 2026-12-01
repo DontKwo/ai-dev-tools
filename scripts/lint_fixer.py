@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Safe Auto-Fixer for claudemd_linter mechanical violations.
+"""Safe Auto-Fixer for ai-linter mechanical violations.
 Strictly limited to 100% deterministic, low-risk, formulaic fixes:
 - Code 15: '== None' -> 'is None' and '!= None' -> 'is not None'
 - Code 2: Non-standard unicode (curly quotes -> ASCII quotes, ellipsis -> ..., nbsp -> space, BOM -> stripped)
@@ -59,10 +59,10 @@ NE_NONE_RE = re.compile(r"!=\s*None\b")
 
 
 # Rule 41 pattern
-AI_BANNER_RE = re.compile(r"^(?:#+|//|\*+)\s*([#=]{5,})\s*(?:#+|\*+)?$|^([#=]{5,})\s*$")
+AI_BANNER_RE = re.compile(r"^(?:#+|//+|/\*|\*+|<!--|--)\s*([#=*\-]{5,})\s*(?:#+|\*+|\*/|-->)?$|^([#=]{5,})\s*$")
 
 # Rule 80 patterns (raw JSX/HTML unicode escapes)
-JSX_FILE_SUFFIXES = {".jsx", ".tsx", ".html", ".vue", ".svelte"}
+JSX_FILE_SUFFIXES = {".jsx", ".tsx", ".html", ".htm", ".vue", ".svelte", ".astro", ".mdx"}
 JSX_UNICODE_REPLACEMENTS: tuple[tuple[str, str], ...] = (
     ("\\u00D7", "×"),
     ("\\u00d7", "×"),
@@ -117,11 +117,23 @@ def fix_line(
             changes.append("Rule 15 ('!= None' -> 'is not None')")
 
     # 4. Rule 41: Heavy divider banners
-    if fix_banners and path.suffix in (".py", ".js", ".ts", ".c", ".cpp", ".rs", ".go", ".sh"):
+    banner_suffixes = {
+        ".py", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".c", ".cpp", ".cc", ".cxx",
+        ".h", ".hpp", ".hh", ".rs", ".go", ".java", ".kt", ".cs", ".swift", ".dart",
+        ".php", ".rb", ".sh", ".bash", ".zsh", ".ps1", ".css", ".scss", ".less", ".sql", ".lua",
+    }
+    if fix_banners and path.suffix.lower() in banner_suffixes:
         if AI_BANNER_RE.match(new_line.strip()):
             indent = line[: len(line) - len(line.lstrip())]
-            prefix = "//" if path.suffix in (".js", ".ts", ".c", ".cpp", ".rs", ".go") else "#"
-            new_line = f"{indent}{prefix} ---\n"
+            if path.suffix.lower() in (".css", ".scss", ".less"):
+                banner_comment = "/* --- */"
+            elif path.suffix.lower() in (".sql", ".lua"):
+                banner_comment = "-- ---"
+            elif path.suffix.lower() in (".py", ".rb", ".sh", ".bash", ".zsh", ".ps1"):
+                banner_comment = "# ---"
+            else:
+                banner_comment = "// ---"
+            new_line = f"{indent}{banner_comment}\n"
             changes.append("Rule 41 (condensed heavy divider banner)")
 
     # 5. Rule 80: Raw unicode escapes rendered literally in JSX/HTML markup
@@ -249,7 +261,7 @@ process_file = fix_file
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Apply guaranteed safe fixes for claudemd_linter.")
+    parser = argparse.ArgumentParser(description="Apply guaranteed safe fixes for ai-linter.")
     parser.add_argument("target", help="File or directory to fix")
     parser.add_argument("--dry-run", action="store_true", help="Preview fixes without modifying files")
     parser.add_argument("--diff", action="store_true", help="Display unified diff of proposed changes")
@@ -270,7 +282,12 @@ def main() -> None:
         print(f"Rollback complete: {restored} backup file(s) restored.")  # noqa: 25
         return
 
-    scan_suffixes = {".py", ".md", ".txt", ".js", ".ts", ".jsx", ".tsx", ".html", ".vue", ".svelte"}
+    scan_suffixes = {
+        ".py", ".md", ".txt", ".rst", ".js", ".ts", ".jsx", ".tsx", ".mjs", ".cjs",
+        ".html", ".htm", ".css", ".scss", ".sass", ".less", ".pcss", ".vue", ".svelte", ".astro",
+        ".c", ".cpp", ".cc", ".cxx", ".h", ".hpp", ".hh", ".rs", ".go", ".java", ".kt", ".cs",
+        ".dart", ".swift", ".rb", ".php", ".lua", ".sql", ".sh", ".bash", ".zsh", ".ps1",
+    }
     files = [target] if target.is_file() else [
         candidate for candidate in target.rglob("*") if candidate.is_file() and candidate.suffix.lower() in scan_suffixes
     ]

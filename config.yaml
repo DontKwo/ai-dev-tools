@@ -67,4 +67,4 @@ skills:
 # Runs fast diff-scoped linter verification on staged files before git commits.
 hooks:
   git_pre_commit: true
-  command: "uv run --no-project python scripts/claudemd_linter.py . --diff"
+  command: "uv run --no-project python scripts/ai_linter.py . --diff"

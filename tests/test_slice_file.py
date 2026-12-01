@@ -1,7 +1,6 @@
 import unittest
 from pathlib import Path
 import tempfile
-import os
 import shutil
 
 from scripts.slice_file import get_file_slice

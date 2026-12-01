@@ -72,3 +72,19 @@ class KivyAdapter:
             if "pos_hint:" not in line and re.search(r"size:\s*\d+,\s*\d+", line):
                 sites.append(Site(file=path, line=idx, code=54, message="Layout hazard: fixed pixel size without pos_hint"))
         return sites
+
+    def color_literal_sites(self, path: Path, source: str) -> list[Site]:
+        if "theme" in path.name.lower():
+            return []
+        sites: list[Site] = []
+        for idx, line in enumerate(source.splitlines(), 1):
+            if re.search(r"#(?:[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})\b", line):
+                sites.append(Site(file=path, line=idx, code=28, message="Hardcoded hex color outside theme"))
+        return sites
+
+    def micro_typography_sites(self, path: Path, source: str) -> list[Site]:
+        sites: list[Site] = []
+        for idx, line in enumerate(source.splitlines(), 1):
+            if re.search(r"font_size:\s*(?:[1-9]|10)(?:sp|dp)?\b", line):
+                sites.append(Site(file=path, line=idx, code=85, message="Sub-legible micro-typography (< 11sp)"))
+        return sites

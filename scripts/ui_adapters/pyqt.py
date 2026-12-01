@@ -9,7 +9,6 @@ from scripts.ui_models import (
     ControlRecord,
     ScreenRecord,
     Site,
-    TooltipRecord,
     UiFileFacts,
 )
 from scripts.ui_adapters.base import compute_source_hash
@@ -231,4 +230,25 @@ class PyQtAdapter:
         for idx, line in enumerate(source.splitlines(), 1):
             if PX_STYLE_RE.search(line):
                 sites.append(Site(file=path, line=idx, code=58, message="Hardcoded pixel literal outside theme"))
+        return sites
+
+    def keyboard_operability_sites(self, path: Path, source: str) -> list[Site]:
+        sites: list[Site] = []
+        for idx, line in enumerate(source.splitlines(), 1):
+            if "Qt.NoFocus" in line or "FocusPolicy.NoFocus" in line:
+                sites.append(Site(file=path, line=idx, code=64, message="Interactive widget disables keyboard focus"))
+        return sites
+
+    def micro_typography_sites(self, path: Path, source: str) -> list[Site]:
+        sites: list[Site] = []
+        for idx, line in enumerate(source.splitlines(), 1):
+            if re.search(r"(?:setPointSize|setPixelSize)\(\s*(?:[1-9]|10)\s*\)|font-size\s*:\s*(?:[1-9]|10)px\b", line):
+                sites.append(Site(file=path, line=idx, code=85, message="Sub-legible micro-typography (< 11px/pt)"))
+        return sites
+
+    def ambiguous_unit_sites(self, path: Path, source: str) -> list[Site]:
+        sites: list[Site] = []
+        for idx, line in enumerate(source.splitlines(), 1):
+            if re.search(r'["\'][^"\']*\btons?\b[^"\']*["\']', line, re.IGNORECASE):
+                sites.append(Site(file=path, line=idx, code=90, message="Ambiguous mass unit ('tons') in UI"))
         return sites

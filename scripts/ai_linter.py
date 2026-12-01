@@ -1,4 +1,4 @@
-"""Lint Python, Web, Systems code, and Markdown files for AI-writing signs and code standards.
+"""Universal multi-language and multi-framework AI code, UI, and documentation linter.
 Includes git diff-scoped linting, incremental caching, parallel processing, and 300+ AI guards.
 """
 
@@ -27,11 +27,18 @@ from scripts.custom_linter import (  # noqa: 12
     load_custom_linter_config,
     scan_custom_rules_for_file,
 )
+from scripts.polyglot_rules import (  # noqa: 12
+    DOC_EXTENSIONS,
+    detect_polyglot_module_graph_issues,
+    detect_polyglot_unused_imports,
+    extract_brace_function_bodies,
+    scan_polyglot_file,
+)
 from scripts.repo_standards_rules import detect_repo_standard_issues  # noqa: 12
 from scripts.tools_config import load_tools_config  # noqa: 12
 from scripts.ui_adapters import get_all_adapters  # noqa: 12
 from scripts.ui_config import load_ui_config  # noqa: 12
-from scripts.ui_engine import build_manifest, evaluate_evidence_rules, evaluate_static_rules  # noqa: 12
+from scripts.ui_engine import _adapters_for_file, build_manifest, evaluate_evidence_rules, evaluate_static_rules  # noqa: 12
 from scripts.ui_evidence import load_ui_evidence  # noqa: 12
 from scripts.utils import detect_android_release_issues  # noqa: 12
 
@@ -48,33 +55,33 @@ LEGEND = {
     6: "Vague/unsupported attribution ('some argue', 'studies show'). Replace with a specific, sourced statement or delete.",
     7: "Reasoning/history comment (explains why or references old behavior). Rewrite to state only what the code does now.",
     8: "Backwards-compatibility / legacy / deprecated construct. Delete the shim; there is only one version.",
-    9: "Bare except clause. Specify the exception type(s).",
-    10: "Bare 'pass' as the entire body of a function/except block. Implement it or raise NotImplementedError.",
-    11: "Missing type hint(s) on function signature. Add parameter and return annotations.",
-    12: "Import not at top of file. Move it to the top-level import block.",
-    13: "Import performed inside a function body. Move to top unless justified with # noqa.",
-    14: "Mutable default argument. Use None as the sentinel and assign inside the function.",
-    15: "Uses '== None' / '!= None'. Use 'is None' / 'is not None'.",
-    16: "String formatting via .format() or % where an f-string would work. Convert to an f-string.",
-    17: "Comment block longer than 2 lines without a long-comment marker. Condense to <= 2 lines.",
+    9: "Bare except or empty catch-all clause (except:, catch {}, Err(_) => {}). Specify explicit error handling.",
+    10: "Empty stub function or except/catch block (pass or {}). Implement logic or raise NotImplementedError.",
+    11: "Missing type annotation or explicit 'any' on function signature. Add parameter and return annotations.",
+    12: "Import or include not at top of file. Move it to the top-level import block.",
+    13: "Import or include performed inside a function body. Move to top unless justified with noqa.",
+    14: "Mutable default argument. Use None/sentinel as default and assign inside the function.",
+    15: "Loose or legacy null comparison ('== None', '== null', '== NULL'). Use 'is None', '=== null', or nullptr.",
+    16: "Legacy string formatting (.format(), %, sprintf, util.format). Use f-strings, template literals, or safe formatting.",
+    17: "Comment block longer than 2 lines without a long-comment-ok marker. Condense to <= 2 lines.",
     18: "Docstring excessively long. Shorten while keeping it clear.",
     19: "Excessive boldface/title-case heading pattern typical of AI-generated docs. Rewrite plainly.",
     20: "Duplicate/near-duplicate code block. Consolidate into a single reusable function.",
-    21: "Unused function, method, or import. Remove it or suppress with # noqa: 21.",
-    22: "Import performed inside try/except block. All dependencies should exist via uv; move import to top level.",
-    23: "Tooltip text passed as a literal string. Import it from a master tooltip list (or per-tool sub-list) instead of writing the string inline.",
+    21: "Unused function, method, or import. Remove it or suppress with noqa: 21.",
+    22: "Import performed inside try/catch block. Move dependencies to top-level imports.",
+    23: "Tooltip text passed as an inline literal string. Import it from a central tooltip or strings registry instead.",
     24: "TODO/FIXME/HACK/XXX comment left in code. Resolve it or file a tracked issue and remove the comment.",  # noqa: 91
-    25: "Leftover print() call. Use logging or remove the debug statement.",
+    25: "Leftover debug print/console call (print, console.log, fmt.Println, println!, std::cout, Debug.WriteLine). Use logging or remove.",
     26: "Hardcoded absolute filesystem path. Use a relative path or a configured constant.",
-    27: "Exception caught and replaced with a different, unrelated exception without 'raise ... from'. Chain it or preserve the original.",
-    28: "Hardcoded hex color literal outside the theme module. Use the theme palette instead.",
-    29: "Dead file: nothing in the scanned tree imports it. Delete it or suppress with # noqa: 29 (whole-folder scan only).",
+    27: "Exception caught and re-thrown without chaining the original error ('raise ... from' or '{ cause }').",
+    28: "Hardcoded color literal outside the theme/palette module. Use theme tokens instead.",
+    29: "Dead file: nothing in the scanned tree imports it. Delete it or suppress with noqa: 29 (whole-folder scan only).",
     30: "Circular import: this file participates in an import cycle. Break the cycle (whole-folder scan only).",
-    31: "Raw QSpinBox/QDoubleSpinBox usage. Use a no-scroll, no-arrows wrapper widget instead (accidental wheel-scroll changes the value).",
-    32: "OS-specific API/command used in a function not scoped to one platform by name. Add the other platforms' equivalent nearby, rename the function to flag it as platform-exclusive (e.g. _thing_windows), or suppress with # noqa: 32.",
-    33: "Word-wrapped QLabel inside a dialog/wizard shows instructional/status text but has no setTextInteractionFlags call anywhere in that class. Make it selectable (TextSelectableByMouse) or suppress with # noqa: 33.",
-    34: "setDecimals() called with a low literal on a spin box. This hardcodes precision and silently truncates whatever the user types. Remove the call (NoScrollDoubleSpinBox already defaults to its MAX_DECIMALS) or suppress with # noqa: 34 if the field is genuinely fixed-precision (e.g. currency).",
-    35: "Button/box widget (QPushButton, QToolButton, QCheckBox, QRadioButton, QComboBox, QAction, spin box) has no setToolTip call anywhere in its class. Add one (via get_tooltip_for) or suppress with # noqa: 35.",
+    31: "Unprotected numeric spin/number input (QSpinBox, <input type='number'>, GtkSpinButton, NumericUpDown) vulnerable to wheel scroll.",
+    32: "OS-specific API/command used in a function or file not scoped to one platform. Guard by platform or suppress with noqa: 32.",
+    33: "Instructional/status text or dialog label is non-selectable (missing TextSelectableByMouse, user-select, SelectableText, textIsSelectable).",
+    34: "Low literal precision truncation (setDecimals, step, toFixed, DecimalPlaces) on numeric input. Preserve precision or suppress with noqa: 34.",
+    35: "Interactive UI control (button, input, action, IconButton, ImageButton) lacks a tooltip or accessible hint.",
     36: "LLM internal metadata bug or citation artifact (oaicite, [cite: X], 【X】, turn0search0, utm_source=chatgpt). Remove artifact entirely.",
     37: "Conversational AI filler or salutation ('certainly!', 'here is the updated', 'hope this helps'). Remove conversational filler.",
     38: "Non-descriptive or generic variable name (single-letter or vague identifier). Use a descriptive identifier.",
@@ -82,7 +89,7 @@ LEGEND = {
     40: "AI docstring bloat on simple function (Args/Returns on short helpers) or standard linter violation (ruff).",
     41: "Heavy AI divider banners (######, ======). Remove or replace with simple comment.",
     42: "Cryptic micro-optimization in loop or comprehension (nested walrus / multi-conditional generator).",
-    43: "Duplicate string or integer keys in dictionary literals.",
+    43: "Duplicate literal keys in dict/object literal or duplicate CSS properties in rule block.",
     44: "Artificial equation line break (splitting expression across lines unnecessarily when under 140 chars).",
     45: "Over-engineered OOP in numerical code (unnecessary ABC/metaclass for simple mathematical POD).",
     46: "Control without stable ID matching id_pattern. Assign a unique stable ID (screen.action format).",
@@ -99,11 +106,11 @@ LEGEND = {
     57: "Contrast failure in theme tokens: foreground/background pair fails WCAG minimum ratio.",
     58: "Design token literal: hardcoded pixel, dp, sp, or dimension literal outside theme module.",
     59: "User-visible string literal: label, title, or message hardcoded inline outside strings module.",
-    60: "Sentence built by string concatenation or f-string assembly. Use translation templates.",
-    61: "Raw exception text or traceback shown directly to user in dialog or alert.",
-    62: "Blocking call in UI handler: time.sleep, synchronous HTTP, or subprocess execution on UI thread.",
-    63: "Missing global exception hook or visible error surface (sys.excepthook, qInstallMessageHandler).",
-    64: "Keyboard operability failure: positive tabindex, NoFocus on interactive control, or unhandled click.",
+    60: "Sentence built by string concatenation or template assembly. Use translation templates.",
+    61: "Raw exception text or traceback shown directly to user in dialog, toast, or alert.",
+    62: "Blocking call in UI handler: sleep, synchronous I/O, or subprocess execution on UI thread.",
+    63: "Missing global exception hook or visible error surface (sys.excepthook, window.onerror, ErrorBoundary, UnhandledException).",
+    64: "Keyboard operability failure: positive tabindex, NoFocus/focusable=false, or non-keyboard clickable element.",
     65: "Shortcut conflict: duplicate keyboard shortcut bound in same scope or system shortcut shadowed.",
     66: "Dialog defaults: dialog missing default button, enter submission, or escape cancellation.",
     67: "Destructive action without confirmation or undo capability.",
@@ -119,27 +126,27 @@ LEGEND = {
     77: "Locale and scale matrix not run: missing pseudo-locale, right-to-left, or font scale test cells.",
     78: "Bridge mismatch: exposed backend method uncalled or frontend calls undefined bridge channel.",
     79: "Label style inconsistency: mixed casing, trailing periods, or inconsistent action verbs.",
-    80: "Literal Unicode escape sequence (e.g. \\u00D7) rendered literally in JSX/HTML text. Use the actual UTF-8 character (×) or a JS string expression.",
+    80: "Literal Unicode escape sequence (e.g. \\u00D7) rendered literally in UI markup text. Use UTF-8 character or expression.",
     81: "Unguarded mutating click handler in view-only component. Gate with an explicit edit mode state or confirmation.",
     82: "Silent fallback pass-through in domain transformer. Fallback to parsing raw text rather than returning unparsed strings silently.",
-    83: "Unbounded option chip collection. Map over dynamic collections using <select>, pagination, or search instead of raw buttons.",
+    83: "Unbounded option chip collection. Map over dynamic collections using select, pagination, or search instead of raw buttons.",
     84: "Unreset browser control styling or missing dark color-scheme in root CSS. Declare color-scheme: dark and button background reset.",
-    85: "Sub-legible micro-typography (< 11px) in UI or SVG. Use >= 12px (text-xs) for readable UI text.",
+    85: "Sub-legible micro-typography (< 11px/pt/sp) in UI or SVG. Use >= 12px/pt/sp for readable UI text.",
     86: "Unchecked SVG text map collision. Guard mapped <text> nodes inside <svg> against bounding-box overlap.",
     87: "Stale embedded frontend bundle or release binary. Rebuild dist/ assets and executable after source edits.",
     88: "Desktop local-server entrypoint missing lifecycle handlers (shutdown/heartbeat, console close, or --self-test).",
     89: "Release workflow triggers only on tags without push/pull_request coverage, uses a static 'latest' tag_name, signs Android release with debug key or allows cleartext traffic, or leaves superseded root scripts.",
     90: "Ambiguous mass unit ('tons', 'ton', or bare 't') in UI display. Use explicit 'lbs' or 'kg'.",
     91: "Custom user linter rule violation (banned term/pattern in linter_custom.yaml). Remove or replace the flagged pattern.",
-    92: "Unsafe dynamic code execution (eval, exec, or shell=True with formatted string). Use safe AST evaluation or shlex quoting.",
-    93: "Insecure deserialization or YAML loading (yaml.load without SafeLoader or pickle.loads). Use yaml.safe_load or safe formats.",
-    94: "SQL injection hazard (raw string interpolation or f-string in SQL query). Use parameterized query execution.",
+    92: "Unsafe dynamic code execution (eval, exec, new Function, innerHTML, system(), popen(), shell=True). Use safe parsers or structured arguments.",
+    93: "Insecure deserialization or YAML loading (yaml.load without SafeLoader, pickle.loads, ObjectInputStream, unserialize). Use safe loaders.",
+    94: "SQL injection hazard (raw string interpolation or concatenation in SQL query). Use parameterized query execution.",
     95: "Hardcoded secret or credential token (API key, token, or private key). Load credentials from environment variables.",
-    96: "Phantom or tautological test assertion (assert True, assert 1 == 1, or empty test body). Write verifiable assertions.",
+    96: "Phantom or tautological test assertion (assert True, expect(true).toBe(true), or empty test body). Write verifiable assertions.",
     97: "AI hallucinated placeholder token (your_api_key_here, todo_insert_key, fake_token). Replace with genuine config.",
-    98: "Accessibility or UI structure hazard in web component (img without alt, button without type, map without key).",
+    98: "Accessibility or UI structure hazard in markup component (img without alt, button without type, map without key).",
     99: "AI deferred stub in production code (TODO: implement, AI placeholder, or incomplete implementation).",
-    100: "Hallucinated or invalid standard library import (non-existent module or incorrect type import).",
+    100: "Hallucinated or invalid standard library/framework import (non-existent module or incorrect type import).",
     101: "Missing required repo standard file (README.md, LICENSE, SECURITY.md, THIRD_PARTY_NOTICES.md, AGENTS.md, docs/USER_GUIDE.md, docs/DEVELOPMENT.md, ci.yml) or banned root clutter present.",
     102: "README.md violates canonical user-first layout (<=120 lines, assets/logo.png, ## Download, ## Screenshots with real local images, ## Documentation ordered User -> Developer -> Legal, and trailing ## Safety & Disclaimers).",
     103: "README.md leaks internal engineering details (checksums/SHA256SUMS, CI/CD workflow prose, git clone, test runners, or build commands).",
@@ -177,16 +184,19 @@ OS_SPECIFIC_RE = re.compile(
 SUPPORTED_EXTENSIONS = {
     ".py", ".md", ".txt", ".rst",
     ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs",
-    ".html", ".htm", ".css", ".scss", ".vue", ".svelte",
-    ".rs", ".go", ".c", ".cpp", ".cc", ".cxx", ".h", ".hpp",
-    ".sh", ".bash", ".zsh",
-    ".ui", ".qml", ".xml", ".kt", ".dart", ".swift", ".kv", ".tcss", ".xaml", ".axaml",
+    ".html", ".htm", ".css", ".scss", ".sass", ".less", ".pcss",
+    ".vue", ".svelte", ".astro", ".mdx", ".razor", ".cshtml", ".svg",
+    ".rs", ".go", ".c", ".cpp", ".cc", ".cxx", ".h", ".hpp", ".hh", ".m", ".mm", ".cu", ".cuh",
+    ".java", ".kt", ".kts", ".cs", ".fs", ".dart", ".swift", ".rb", ".php", ".lua", ".zig",
+    ".scala", ".groovy", ".ex", ".exs", ".hs", ".jl", ".r", ".f90", ".f95", ".sql",
+    ".sh", ".bash", ".zsh", ".fish", ".ps1", ".psm1", ".bat", ".cmd",
+    ".ui", ".qml", ".xml", ".kv", ".tcss", ".xaml", ".axaml", ".slint", ".blp", ".glade", ".fxml",
 }
 
 EXCLUDED_DIRS = {
     ".venv", "venv", ".toolchain", "node_modules", ".git", "__pycache__",
     ".pytest_cache", ".mypy_cache", "dist", "build", ".next", ".nuxt",
-    ".cache", "target", "vendor", ".ai_checkpoints",
+    ".cache", "target", "vendor", ".ai_checkpoints", "references", "reference",
 }
 
 # Section 1: AI-writing signatures
@@ -288,6 +298,7 @@ AI_PHRASES = [
     "in the realm of", "in the world of", "when it comes to", "it remains to be seen",
     "only time will tell", "cannot be overstated", "cannot be overlooked",
     "stands out as a", "serves as a reminder", "a stark reminder",
+    "serves as a testament", "stands as a testament", "beacon of hope", "rich tapestry", "paradigm shift", "indelible mark",
     "furthermore,", "moreover,", "additionally,", "notably,", "crucially,",
     "future prospects", "looking ahead,", "challenges and opportunities",
     "as of my last update", "as of my knowledge cutoff",
@@ -330,12 +341,12 @@ AI_METADATA_RE = re.compile(
 
 # Rule 37: Conversational AI Salutations & Assistant Boilerplate
 CONVERSATIONAL_AI_PHRASES = [
-    "certainly! here", "certainly, here", "sure thing!", "hope this helps!", "hope this helps.",
+    "certainly! here", "certainly, here", "certainly!", "sure thing!", "sure thing", "hope this helps!", "hope this helps.",
     "feel free to ask", "feel free to reach out", "let me know if you have", "let me know if you need",
     "as an ai language model", "as a large language model", "as an ai,", "as an artificial intelligence",
-    "as requested, here", "here is the updated code", "here is the complete code",
+    "as requested, here", "as you requested", "here is the updated code", "here is the complete code", "here is the code",
     "let's explore", "let's take a closer look", "let's examine", "in the following sections,",
-    "in this article, we will", "in this guide, we will", "in this section, we will delve",
+    "in this article, we will", "in this guide, we will", "in this section, we will delve", "in this step, we will",
 ]
 
 VAGUE_ATTRIBUTION = [
@@ -388,7 +399,7 @@ TYPO_PATTERNS = {
 }
 
 # Rules 41 & 43 Engineering checks
-AI_BANNER_RE = re.compile(r"^(?:#|//|\*)\s*([#=]{5,})\s*$|^([#=]{5,})\s*$")
+AI_BANNER_RE = re.compile(r"^(?:#+|//+|/\*|\*+|<!--|--)\s*([#=*\-]{5,})\s*(?:\*/|-->)?$|^([#=]{5,})\s*$")
 CALC_NAME_KEYWORDS = (
     "thrust", "isp", "tsfc", "delta_v", "glow", "mach", "enthalpy",
     "entropy", "reynolds", "trajectory", "orbit", "stage_mass", "prop_mass",
@@ -435,20 +446,27 @@ HEADING_RE = re.compile(r"^#{1,6}\s+(.+)$")
 NOQA_RE = re.compile(
     r"#\s*noqa(?::\s*([\d,\s]+))?|"
     r"//\s*noqa(?::\s*([\d,\s]+))?|"
-    r"<!--\s*noqa(?::\s*([\d,\s]+))?\s*-->",
+    r"/\*\s*noqa(?::\s*([\d,\s]+))?\s*\*/|"
+    r"<!--\s*noqa(?::\s*([\d,\s]+))?\s*-->|"
+    r"--\s*noqa(?::\s*([\d,\s]+))?",
     re.IGNORECASE,
 )
-LONG_OK_RE = re.compile(r"(?:#|//)\s*long-comment-ok", re.IGNORECASE)
-TODO_RE = re.compile(r"(?:#|//|/\*)\s*(TODO|FIXME|HACK|XXX)\b", re.IGNORECASE)  # noqa: 91
+LONG_OK_RE = re.compile(r"(?:#|//|/\*|<!--|--)\s*long-comment-ok", re.IGNORECASE)
+TODO_RE = re.compile(r"(?:#|//|/\*|<!--|--)\s*(TODO|FIXME|HACK|XXX)\b", re.IGNORECASE)  # noqa: 91
 HARDCODED_PATH_RE = re.compile(r"^[A-Za-z]:[\\/]|^/(home|Users)/")
 HEX_COLOR_RE = re.compile(r"^#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$")
 
 # Multilingual debug prints / console output
 DEBUG_PATTERNS = [
-    re.compile(r"\bconsole\.(?:log|debug|info)\s*\("),      # JS/TS
-    re.compile(r"\bfmt\.Print(?:ln|f)?\s*\("),              # Go
-    re.compile(r"\b(?:println!|eprintln!|dbg!)\s*\("),       # Rust
-    re.compile(r"\bstd::cout\s*<<"),                        # C++
+    re.compile(r"\bconsole\.(?:log|debug|info)\s*\("),          # JS/TS
+    re.compile(r"\bfmt\.Print(?:ln|f)?\s*\("),                  # Go
+    re.compile(r"\b(?:println!|eprintln!|dbg!)\s*\("),           # Rust
+    re.compile(r"\bstd::cout\s*<<|\bprintf\s*\("),              # C/C++
+    re.compile(r"\bSystem\.(?:out|err)\.print(?:ln|f)?\s*\("),  # Java
+    re.compile(r"\b(?:Console|Debug)\.Write(?:Line)?\s*\("),    # C#
+    re.compile(r"\b(?:println|debugPrint)\s*\("),               # Kotlin/Dart
+    re.compile(r"\bvar_dump\s*\(|\bprint_r\s*\("),              # PHP
+    re.compile(r"(?:^|[;\s])puts\s*\("),                        # Ruby
 ]
 
 # Security credential patterns (Code 95)
@@ -466,7 +484,7 @@ AI_PLACEHOLDER_RE = re.compile(
     re.IGNORECASE,
 )
 AI_STUB_RE = re.compile(
-    r"(?:#|//)\s*(?:ai(?:\s+generated)?\s+placeholder|will\s+implement\s+later|"
+    r"(?:#|//|/\*|<!--|--)\s*(?:ai(?:\s+generated)?\s+placeholder|will\s+implement\s+later|"
     r"todo:?\s*implement\s+(?:this|later)|placeholder\s+for\s+future)\b",
     re.IGNORECASE,
 )
@@ -487,7 +505,7 @@ def noqa_codes(line: str) -> set[int] | str | None:
     m = NOQA_RE.search(line)
     if not m:
         return None
-    codes_str = m.group(1) or m.group(2) or m.group(3)
+    codes_str = next((grp for grp in m.groups() if grp), None)
     if not codes_str:
         return "ALL"
     return {int(code_num) for code_num in re.findall(r"\d+", codes_str)}
@@ -505,7 +523,7 @@ def scan_text_line(path: Path, lineno: int, line: str, violations: list[tuple[Pa
         return
 
     # Linter self-hosting: do not flag the linter's own pattern definitions
-    if path.name == "claudemd_linter.py" and lineno <= 500:
+    if path.name in ("ai_linter.py", "polyglot_rules.py") and lineno <= 550:
         return
 
     # Spell checker dictionary definitions legitimately define typo mappings
@@ -563,7 +581,7 @@ def scan_text_line(path: Path, lineno: int, line: str, violations: list[tuple[Pa
             violations.append((path, lineno, 41))
 
     # Multi-language leftover debug print check (Code 25)
-    if path.suffix not in (".py", ".md", ".txt"):
+    if path.suffix not in (".py", ".md", ".txt", ".rst"):
         for pattern in DEBUG_PATTERNS:
             if pattern.search(line) and not suppressed(line, 25):
                 violations.append((path, lineno, 25))
@@ -581,8 +599,8 @@ def scan_text_line(path: Path, lineno: int, line: str, violations: list[tuple[Pa
         if AI_PLACEHOLDER_RE.search(line) and not suppressed(line, 97):
             violations.append((path, lineno, 97))
 
-    # Rule 98: Web / JSX accessibility
-    if path.suffix in (".jsx", ".tsx", ".html", ".vue", ".svelte"):
+    # Rule 98: Web / Markup accessibility
+    if path.suffix in (".jsx", ".tsx", ".html", ".htm", ".vue", ".svelte", ".astro", ".razor", ".cshtml"):
         if IMG_MISSING_ALT_RE.search(line) and not suppressed(line, 98):
             violations.append((path, lineno, 98))
         if BUTTON_MISSING_TYPE_RE.search(line) and not suppressed(line, 98):
@@ -631,17 +649,49 @@ def scan_markdown_headings(path: Path, lines: list[str], violations: list[tuple[
 def scan_comment_blocks(path: Path, lines: list[str], violations: list[tuple[Path, int, int]]) -> None:
     i = 0
     n = len(lines)
-    comment_prefixes = ("#", "//") if path.suffix != ".py" else ("#",)
+    suffix = path.suffix.lower()
+    if suffix == ".py":
+        line_prefixes: tuple[str, ...] = ("#",)
+    elif suffix in (".sh", ".bash", ".zsh", ".fish", ".rb", ".r", ".jl", ".kv"):
+        line_prefixes = ("#",)
+    elif suffix in (".sql", ".lua", ".hs"):
+        line_prefixes = ("--",)
+    elif suffix in (".html", ".htm", ".xml", ".xaml", ".axaml", ".svg"):
+        line_prefixes = ()
+    else:
+        line_prefixes = ("//", "#")
 
     while i < n:
         line = lines[i]
         stripped = line.strip()
-        is_comment = any(stripped.startswith(p) for p in comment_prefixes) and not stripped.startswith("#!")
+        if stripped.startswith("/*") or stripped.startswith("<!--"):
+            is_doc_block = stripped.startswith("/**") or stripped.startswith("/*!")
+            end_tok = "*/" if stripped.startswith("/*") else "-->"
+            block_start = i
+            skip = LONG_OK_RE.search(line) is not None
+            j = i
+            while j < n:
+                if LONG_OK_RE.search(lines[j]):
+                    skip = True
+                if end_tok in lines[j] and (j > i or lines[j].find(end_tok) > lines[j].find(stripped[:2])):
+                    j += 1
+                    break
+                j += 1
+            block_len = j - block_start
+            if is_doc_block:
+                if block_len > 6 and not suppressed(lines[block_start], 18):
+                    violations.append((path, block_start + 1, 18))
+            elif block_len > 2 and not skip and not suppressed(lines[block_start], 17):
+                violations.append((path, block_start + 1, 17))
+            i = j
+            continue
+
+        is_comment = bool(line_prefixes) and any(stripped.startswith(p) for p in line_prefixes) and not stripped.startswith("#!")
         if is_comment:
             block_start = i
             skip = LONG_OK_RE.search(line) is not None
             j = i
-            while j < n and any(lines[j].strip().startswith(p) for p in comment_prefixes):
+            while j < n and any(lines[j].strip().startswith(p) for p in line_prefixes):
                 if LONG_OK_RE.search(lines[j]):
                     skip = True
                 j += 1
@@ -687,7 +737,7 @@ def _has_noqa(text: str, code: int) -> bool:
     match = NOQA_RE.search(text)
     if not match:
         return False
-    codes_str = match.group(1) or match.group(2)
+    codes_str = next((grp for grp in match.groups() if grp), None)
     if not codes_str:
         return True
     return code in {int(code_val) for code_val in re.findall(r"\d+", codes_str)}
@@ -1308,15 +1358,33 @@ def scan_single_file(path_str: str) -> tuple[str, list[tuple[str, int, int]], di
         scan_dialog_label_selectability(path, source, lines, violations)
         scan_missing_tooltips(path, source, lines, violations)
         funcs = extract_function_bodies(source)
-    elif path.suffix in (".md", ".txt", ".rst"):
+    elif path.suffix in DOC_EXTENSIONS:
         scan_markdown_headings(path, lines, violations)
-    elif path.suffix in (".js", ".jsx", ".ts", ".tsx", ".rs", ".go", ".c", ".cpp", ".h", ".sh", ".kt", ".dart", ".swift", ".cs"):
+    else:
         scan_comment_blocks(path, lines, violations)
+        scan_polyglot_file(
+            path,
+            source,
+            lines,
+            violations,
+            suppressed,
+            VAGUE_VAR_NAMES,
+            ALLOWED_SHORT_VARS,
+            custom_cfg=custom_cfg,
+        )
+        funcs = extract_brace_function_bodies(path, source)
 
     seen_sites: set[tuple[str, int, int]] = set()
     site_methods = (
         "tooltip_literal_sites",
+        "color_literal_sites",
+        "wheel_hazards",
+        "selectable_text_hazards",
+        "precision_hazards",
+        "missing_tooltip_sites",
         "layout_hazards",
+        "design_token_sites",
+        "keyboard_operability_sites",
         "raw_unicode_escape_sites",
         "unguarded_mutation_sites",
         "unbounded_collection_sites",
@@ -1325,20 +1393,24 @@ def scan_single_file(path_str: str) -> tuple[str, list[tuple[str, int, int]], di
         "svg_chart_sites",
         "ambiguous_unit_sites",
     )
-    for ad in get_all_adapters():
-        if path.suffix in ad.extensions:
-            for method_name in site_methods:
-                fn = getattr(ad, method_name, None)
-                if fn is None:
+    matching_adapters = (
+        []
+        if ("ui_adapters" in path.parts or path.name in ("ai_linter.py", "polyglot_rules.py", "repo_standards_rules.py"))
+        else _adapters_for_file(path, source, get_all_adapters())
+    )
+    for ad in matching_adapters:
+        for method_name in site_methods:
+            fn = getattr(ad, method_name, None)
+            if fn is None:
+                continue
+            for site in fn(path, source):
+                key = (str(site.file), site.line, site.code)
+                if key in seen_sites:
                     continue
-                for site in fn(path, source):
-                    key = (str(site.file), site.line, site.code)
-                    if key in seen_sites:
-                        continue
-                    seen_sites.add(key)
-                    line_text = lines[site.line - 1] if site.line - 1 < len(lines) else ""
-                    if not suppressed(line_text, site.code):
-                        violations.append((site.file, site.line, site.code))
+                seen_sites.add(key)
+                line_text = lines[site.line - 1] if site.line - 1 < len(lines) else ""
+                if not suppressed(line_text, site.code):
+                    violations.append((site.file, site.line, site.code))
 
     serializable_violations = [(str(v[0]), v[1], v[2]) for v in violations]
     return path_str, serializable_violations, funcs
@@ -1355,7 +1427,13 @@ def get_linter_hash() -> str:
     hasher = hashlib.md5()
     linter_file = Path(__file__).resolve()
     adapter_dir = linter_file.parent / "ui_adapters"
-    source_files = [linter_file, linter_file.parent / "custom_linter.py", linter_file.parent / "repo_standards_rules.py"]
+    source_files = [
+        linter_file,
+        linter_file.parent / "polyglot_rules.py",
+        linter_file.parent / "custom_linter.py",
+        linter_file.parent / "repo_standards_rules.py",
+        linter_file.parent / "ui_engine.py",
+    ]
     if adapter_dir.is_dir():
         source_files.extend(sorted(adapter_dir.glob("*.py")))
     source_files.extend(load_custom_linter_config().loaded_files)
@@ -1490,9 +1568,9 @@ def audit_suppressions(target: str) -> str:
     findings = defaultdict(list)
     suppression_markers = [
         ("noqa", NOQA_RE),
-        ("type: ignore", re.compile(r"#\s*type:\s*ignore", re.IGNORECASE)),
+        ("type: ignore", re.compile(r"(?:#|//)\s*(?:type:\s*ignore|@ts-ignore|@ts-expect-error)", re.IGNORECASE)),
         ("pragma: no cover", re.compile(r"#\s*pragma:\s*no\s*cover", re.IGNORECASE)),
-        ("pylint: disable", re.compile(r"#\s*pylint:\s*disable", re.IGNORECASE)),
+        ("lint: disable", re.compile(r"(?:#\s*pylint:\s*disable|(?://|/\*)\s*eslint-disable|#\[allow\(|//\s*NOLINT)", re.IGNORECASE)),
         ("nosec", re.compile(r"#\s*nosec\b", re.IGNORECASE)),
         ("TODO/FIXME/HACK/XXX", TODO_RE),  # noqa: 91
     ]
@@ -1572,8 +1650,8 @@ def calc_report_path(root: Path, custom_path: Path | None = None) -> Path:
 
 
 def print_linter_usage() -> None:
-    print("Usage: ailint [target] [options...]\n")
-    print("79-rule AST, multi-framework UI, and code quality linter.\n")
+    print("Usage: ailint / ai-linter [target] [options...]\n")
+    print("112-rule universal multi-language and multi-framework AI linter.\n")
     print("Options:")
     print("  --level LEVEL        Verification level: standard, strict (default), full")
     print("  --diff               Lint only modified and untracked git files (default in git repos)")
@@ -1757,7 +1835,7 @@ def main() -> int:
             if cached_entry and cached_entry.get("hash") == f_hash:
                 for v in cached_entry.get("violations", []):
                     violations.append((Path(v[0]), v[1], v[2]))
-                if f.suffix == ".py" and "funcs" in cached_entry:
+                if "funcs" in cached_entry and cached_entry["funcs"]:
                     all_files_funcs[f] = cached_entry["funcs"]
             else:
                 files_to_scan.append((f, f_hash))
@@ -1793,8 +1871,10 @@ def main() -> int:
             detect_duplicate_code(all_files_funcs, violations)
         if 21 in active_codes:
             detect_unused_code(files, violations)
+            detect_polyglot_unused_imports(files, _check_noqa_in_file, violations)
         if p.is_dir() and not (flags["diff"] or flags["staged"]) and flags["full"] and any(rule_code in active_codes for rule_code in (29, 30)):
             detect_module_graph_issues(files, root, violations)
+            detect_polyglot_module_graph_issues(files, _check_noqa_in_file, violations)
         if 40 in active_codes and not flags["no_ruff"]:
             ruff_violations = run_standard_linter(root)
             violations.extend(ruff_violations)

@@ -3,7 +3,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from typing import Dict, List, Any
+from typing import Dict, List
 
 # Ensure proper module resolution by dynamically appending the scripts/ directory
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))

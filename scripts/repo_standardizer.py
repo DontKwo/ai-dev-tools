@@ -13,7 +13,7 @@ from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 BLUEPRINT_DIR = REPO_ROOT / "templates" / "repo_blueprint"
-LINTER_SCRIPT = REPO_ROOT / "scripts" / "claudemd_linter.py"
+LINTER_SCRIPT = REPO_ROOT / "scripts" / "ai_linter.py"
 LINK_CHECKER_SCRIPT = REPO_ROOT / "scripts" / "link_checker.py"
 
 IGNORED_OWNED_REPOS = {"portfolio", "corpus", "lastbook", "stabileo"}

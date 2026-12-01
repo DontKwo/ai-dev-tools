@@ -101,3 +101,65 @@ class DotNetAdapter:
             if LAYOUT_HAZARD_RE.search(line):
                 sites.append(Site(file=path, line=idx, code=54, message="Layout hazard: Canvas absolute coordinates or fixed width trimming"))
         return sites
+
+    def color_literal_sites(self, path: Path, source: str) -> list[Site]:
+        if "theme" in path.name.lower() or "resource" in path.name.lower() or "color" in path.name.lower():
+            return []
+        sites: list[Site] = []
+        for idx, line in enumerate(source.splitlines(), 1):
+            if re.search(r"#(?:[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})\b", line):
+                sites.append(Site(file=path, line=idx, code=28, message="Hardcoded hex color outside ResourceDictionary/theme"))
+        return sites
+
+    def wheel_hazards(self, path: Path, source: str) -> list[Site]:
+        sites: list[Site] = []
+        for idx, line in enumerate(source.splitlines(), 1):
+            if "<NumericUpDown" in line or "new NumericUpDown" in line:
+                sites.append(Site(file=path, line=idx, code=31, message="NumericUpDown vulnerable to wheel scroll"))
+        return sites
+
+    def precision_hazards(self, path: Path, source: str) -> list[Site]:
+        sites: list[Site] = []
+        for idx, line in enumerate(source.splitlines(), 1):
+            if re.search(r'FormatString="F[0-2]"|DecimalPlaces="[0-2]"', line):
+                sites.append(Site(file=path, line=idx, code=34, message="Low literal decimal precision truncation"))
+        return sites
+
+    def missing_tooltip_sites(self, path: Path, source: str) -> list[Site]:
+        if path.suffix.lower() not in (".xaml", ".axaml"):
+            return []
+        sites: list[Site] = []
+        for idx, line in enumerate(source.splitlines(), 1):
+            if "<Button" in line and "ToolTip" not in line and "AutomationProperties.Name" not in line:
+                sites.append(Site(file=path, line=idx, code=35, message="XAML Button missing ToolTip or AutomationProperties.Name"))
+        return sites
+
+    def design_token_sites(self, path: Path, source: str) -> list[Site]:
+        if "theme" in path.name.lower() or "style" in path.name.lower():
+            return []
+        sites: list[Site] = []
+        for idx, line in enumerate(source.splitlines(), 1):
+            if re.search(r'(?:Margin|Padding)="\d+(?:,\d+){0,3}"', line):
+                sites.append(Site(file=path, line=idx, code=58, message="Hardcoded spacing literal outside theme resources"))
+        return sites
+
+    def keyboard_operability_sites(self, path: Path, source: str) -> list[Site]:
+        sites: list[Site] = []
+        for idx, line in enumerate(source.splitlines(), 1):
+            if 'Focusable="False"' in line and "Button" in line:
+                sites.append(Site(file=path, line=idx, code=64, message="Interactive Button disables keyboard focus"))
+        return sites
+
+    def micro_typography_sites(self, path: Path, source: str) -> list[Site]:
+        sites: list[Site] = []
+        for idx, line in enumerate(source.splitlines(), 1):
+            if re.search(r'FontSize="(?:[1-9]|10)"', line):
+                sites.append(Site(file=path, line=idx, code=85, message="Sub-legible micro-typography (< 11px)"))
+        return sites
+
+    def ambiguous_unit_sites(self, path: Path, source: str) -> list[Site]:
+        sites: list[Site] = []
+        for idx, line in enumerate(source.splitlines(), 1):
+            if re.search(r'["\'][^"\']*\btons?\b[^"\']*["\']', line, re.IGNORECASE):
+                sites.append(Site(file=path, line=idx, code=90, message="Ambiguous mass unit ('tons') in UI"))
+        return sites

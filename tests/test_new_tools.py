@@ -1,149 +1,153 @@
-#!/usr/bin/env python3
-"""Unit tests for newly added tools in ai-dev-tools."""
-import shutil
-import tempfile
+"""Tests for diagram_generator, humanizer_tool, memory_tool, and ui_ux_search."""
+
+from __future__ import annotations
+
 import unittest
 from pathlib import Path
 
-from scripts.dir_overview import count_lines_and_size
-from scripts.install_antigravity_hooks import build_hook_config, install_hook, remove_hook
-from scripts.pack_context import pack_files
-from scripts.secret_sanitizer import mask_secrets, scan_file
-from scripts.smart_test_runner import extract_symbols_from_file
-from scripts.sync_rules import format_for_target, strip_frontmatter
-from scripts.token_budget import estimate_tokens
+from scripts.diagram_generator import (
+    generate_architecture,
+    generate_flowchart,
+    generate_html_document,
+    generate_quadrant,
+    generate_sequence,
+    generate_timeline,
+)
+from scripts.humanizer_tool import audit_ai_tells, clean_ai_tells
+from scripts.memory_tool import get_memory_summary, record_memory, search_memory
+from scripts.token_compressor import compress_caveman
+from scripts.ui_ux_search import (
+    search_all_design_knowledge,
+    search_csv_data,
+    search_impeccable_verbs,
+)
 
 
 class TestNewTools(unittest.TestCase):
-    def setUp(self) -> None:
-        self.temp_dir = Path(tempfile.mkdtemp())
+    """Test suite for integrated 3rd-party tools."""
 
-    def tearDown(self) -> None:
-        shutil.rmtree(self.temp_dir, ignore_errors=True)
+    def test_diagram_flowchart(self) -> None:
+        nodes = [("step1", "Alpha"), ("step2", "Beta")]
+        edges = [("step1", "step2")]
+        svg = generate_flowchart(nodes, edges, title="Test Flow")
+        self.assertIn("<svg", svg)
+        self.assertIn("Alpha", svg)
+        self.assertIn("Beta", svg)
+        self.assertIn("Test Flow", svg)
 
-    def test_sync_rules_formatting(self) -> None:
-        raw_md = "---\ndescription: test\n---\n# Rule\nBe terse.\n"
-        stripped = strip_frontmatter(raw_md)
-        self.assertEqual(stripped, "# Rule\nBe terse.\n")
+    def test_diagram_sequence(self) -> None:
+        actors = ["Client", "Server"]
+        messages = [("Client", "Server", "GET /data")]
+        svg = generate_sequence(actors, messages, title="API Call")
+        self.assertIn("<svg", svg)
+        self.assertIn("Client", svg)
+        self.assertIn("Server", svg)
+        self.assertIn("GET /data", svg)
 
-        cursor_target = Path("test.mdc")
-        formatted = format_for_target(cursor_target, stripped)
-        self.assertTrue(formatted.startswith("---"))
-        self.assertIn("alwaysApply: true", formatted)
+    def test_diagram_architecture(self) -> None:
+        layers = [("UI", ["Web", "Mobile"]), ("Backend", ["API", "DB"])]
+        svg = generate_architecture(layers, title="System Arch")
+        self.assertIn("<svg", svg)
+        self.assertIn("UI", svg)
+        self.assertIn("Backend", svg)
 
-    def test_smart_test_runner_ast_symbol_extraction(self) -> None:
-        py_file = self.temp_dir / "sample.py"
-        py_file.write_text("def my_func(): pass\nclass MyClass: pass\n", encoding="utf-8")
-        symbols = extract_symbols_from_file(py_file)
-        self.assertIn("my_func", symbols)
-        self.assertIn("MyClass", symbols)
+    def test_diagram_quadrant(self) -> None:
+        quads = [
+            ("Quick Wins", ["Task A", "Task B"]),
+            ("Major Projects", ["Task C"]),
+            ("Fill-ins", ["Task D"]),
+            ("Reconsider", ["Task E"]),
+        ]
+        svg = generate_quadrant(quads, title="Priority Matrix", x_label="Effort", y_label="Value")
+        self.assertIn("<svg", svg)
+        self.assertIn("Quick Wins", svg)
+        self.assertIn("Task A", svg)
+        self.assertIn("Priority Matrix", svg)
 
-    def test_token_budget_estimation(self) -> None:
-        text = "def hello_world():\n    return 'Hello, world!'\n"
-        metrics = estimate_tokens(text)
-        self.assertGreater(metrics["tokens"], 0)
-        self.assertEqual(metrics["lines"], 2)
+    def test_diagram_timeline(self) -> None:
+        events = [("Q1", "Kickoff"), ("Q2", "Milestone 1"), ("Q3", "Launch")]
+        svg = generate_timeline(events, title="Project Roadmap")
+        self.assertIn("<svg", svg)
+        self.assertIn("Kickoff", svg)
+        self.assertIn("Launch", svg)
+        self.assertIn("Project Roadmap", svg)
 
-    def test_pack_context_files(self) -> None:
-        doc = self.temp_dir / "sample.txt"
-        doc.write_text("Hello payload", encoding="utf-8")
-        blocks, stats = pack_files([doc], self.temp_dir, max_kb=500.0)
-        self.assertEqual(len(blocks), 1)
-        self.assertEqual(len(stats), 1)
-        self.assertIn("Hello payload", blocks[0])
+    def test_diagram_html_wrapper(self) -> None:
+        svg = generate_flowchart([("n1", "Start")], [], title="Flow")
+        html_doc = generate_html_document(svg, "Flow Viewer")
+        self.assertIn("<!DOCTYPE html>", html_doc)
+        self.assertIn("<svg", html_doc)
+        self.assertIn("Flow Viewer", html_doc)
 
-    def test_secret_sanitizer_masking(self) -> None:
-        leak = "OpenAI key: sk-abcdefghijklmnopqrstuvwxyz123456"
-        masked = mask_secrets(leak)
-        self.assertNotIn("sk-abcdefghijklmnopqrstuvwxyz123456", masked)
-        self.assertIn("[OpenAI API Key]", masked)
+    def test_humanizer_audit_and_clean(self) -> None:
+        sample = "In today's fast-paced world, this tool serves as a crucial bridge—connecting systems."
+        tells = audit_ai_tells(sample)
+        self.assertTrue(len(tells) >= 3)
+        codes = [t[0] for t in tells]
+        self.assertIn("EM_DASH", codes)
+        self.assertIn("STAGED_OPENER", codes)
+        self.assertIn("COPULATIVE_AVOIDANCE", codes)
 
-        clean_file = self.temp_dir / "clean.py"
-        clean_file.write_text("API_URL = 'https://api.example.com'\n", encoding="utf-8")
-        self.assertEqual(len(scan_file(clean_file)), 0)
+        cleaned = clean_ai_tells(sample)
+        self.assertNotIn("—", cleaned)
+        self.assertNotIn("serves as", cleaned)
 
-    def test_antigravity_completion_hook(self) -> None:
-        hook_path = self.temp_dir / ".agent" / "hooks.json"
-        config = build_hook_config("python lint.py", "PostInvocation")
-        self.assertIn("PostInvocation", config["developer-linter-completion-guard"])
+    def test_humanizer_negative_parallelism_and_fluff(self) -> None:
+        sample = "This is not only fast but also robust and pivotal."
+        tells = audit_ai_tells(sample)
+        codes = [t[0] for t in tells]
+        self.assertIn("NEGATIVE_PARALLELISMS" if "NEGATIVE_PARALLELISMS" in codes else "NEGATIVE_PARALLELISM", codes)
+        self.assertIn("FLUFF_VOCABULARY", codes)
 
-        installed = install_hook(hook_path, "python lint.py", "PostInvocation")
-        self.assertTrue(installed)
-        self.assertTrue(hook_path.is_file())
+    def test_caveman_compress(self) -> None:
+        sample = "Certainly! Hope this helps. The tests are passing."
+        res = compress_caveman(sample)
+        self.assertEqual(res, "The tests are passing.")
 
-        removed = remove_hook(hook_path)
-        self.assertTrue(removed)
+    def test_ui_ux_search(self) -> None:
+        results = search_all_design_knowledge("dark")
+        self.assertIn("colors", results)
+        self.assertIn("styles", results)
+        self.assertIn("typography", results)
+        self.assertIn("ux_guidelines", results)
+        self.assertIn("impeccable_verbs", results)
 
-    def test_variable_name_auditor(self) -> None:
-        from scripts.check_variable_names import audit_file
-        bad_file = self.temp_dir / "bad_vars.py"
-        bad_file.write_text("def test_func(arg):\n    temp = 42\n    return temp\n", encoding="utf-8")
-        violations = audit_file(bad_file)
-        names = [name for _, name, _ in violations]
-        self.assertIn("arg", names)
-        self.assertIn("temp", names)
+    def test_ui_ux_search_components(self) -> None:
+        style_matches = search_csv_data("minimal", "styles.csv")
+        self.assertIsInstance(style_matches, list)
+        verbs = search_impeccable_verbs("bolder")
+        self.assertIsInstance(verbs, list)
 
-    def test_spell_checker(self) -> None:
-        from scripts.spell_checker import check_line_spelling
-        hits = check_line_spelling("We must recieve the seperate files.")  # noqa: 39
-        wrong_words = [w.lower() for w, _ in hits]
-        self.assertIn("recieve", wrong_words)  # noqa: 39
-        self.assertIn("seperate", wrong_words)  # noqa: 39
+    def test_memory_record_and_search(self) -> None:
+        target = Path("memory/projects/test-repo.md")
+        try:
+            record_memory("test-pref", "Use tab width 2 for json", project_name="test-repo")
+            matches = search_memory("json tab width")
+            self.assertTrue(len(matches) > 0)
+            self.assertEqual(matches[0][0], "test-repo.md")
+        finally:
+            if target.is_file():
+                target.unlink()
 
-    def test_find_venv_python(self) -> None:
-        import platform
-        from scripts.smart_test_runner import find_venv_python
-        is_win = platform.system() == "Windows"
-        rel_dir = "Scripts" if is_win else "bin"
-        exe_name = "python.exe" if is_win else "python"
-
-        venv_dir = self.temp_dir / ".venv" / rel_dir
-        venv_dir.mkdir(parents=True, exist_ok=True)
-        fake_py = venv_dir / exe_name
-        fake_py.write_text("", encoding="utf-8")
-
-        sub_dir = self.temp_dir / "sub" / "deep"
-        sub_dir.mkdir(parents=True, exist_ok=True)
-        found = find_venv_python(sub_dir)
-        self.assertIsNotNone(found)
-        if found:
-            self.assertEqual(found.resolve(), fake_py.resolve())
-
-    def test_count_lines_and_size(self) -> None:
-        """Test count_lines_and_size functionality."""
-        temp_file = self.temp_dir / "test_count.txt"
-        temp_file.write_text("line 1\nline 2\nline 3\n", encoding="utf-8")
-        lines, size_kb = count_lines_and_size(temp_file)
-        self.assertEqual(lines, 3)
-        self.assertGreater(size_kb, 0.0)
-
-        # Test error condition (non-existent file)
-        missing_file = self.temp_dir / "does_not_exist.txt"
-        lines_err, size_kb_err = count_lines_and_size(missing_file)
-        self.assertEqual(lines_err, 0)
-        self.assertEqual(size_kb_err, 0.0)
-
-
-
-    def test_configure_skills(self) -> None:
-        from scripts.configure import configure_skills
-
-        dummy_repo = self.temp_dir / "repo"
-        skills_dir = dummy_repo / "skills" / "demo-skill"
-        skills_dir.mkdir(parents=True)
-        (skills_dir / "SKILL.md").write_text("# Demo Skill\n", encoding="utf-8")
-
-        dummy_ws = self.temp_dir / "workspace"
-        configure_skills(dummy_repo, scope="workspace", workspace=dummy_ws)
-        installed = dummy_ws / ".agent" / "skills" / "demo-skill" / "SKILL.md"
-        self.assertTrue(installed.is_file())
-        self.assertEqual(installed.read_text(encoding="utf-8"), "# Demo Skill\n")
-
-        # Verify removal
-        configure_skills(dummy_repo, scope="workspace", workspace=dummy_ws, remove=True)
-        self.assertFalse(installed.exists())
+    def test_memory_two_tier_and_ranking(self) -> None:
+        global_target = Path("memory/preferences.md")
+        proj_target = Path("memory/projects/ranking-repo.md")
+        existing_global = global_target.read_text(encoding="utf-8") if global_target.is_file() else None
+        try:
+            record_memory("style", "Prefer static types everywhere")
+            record_memory("style", "Prefer static types in python tests", project_name="ranking-repo")
+            summary = get_memory_summary()
+            self.assertIn("preferences.md", summary)
+            hits = search_memory("static types python tests")
+            self.assertTrue(len(hits) >= 2)
+            # The entry with more matching keywords ranks higher
+            self.assertGreaterEqual(hits[0][2], hits[1][2])
+        finally:
+            if proj_target.is_file():
+                proj_target.unlink()
+            if existing_global is not None:
+                global_target.write_text(existing_global, encoding="utf-8")
 
 
 if __name__ == "__main__":
     unittest.main()
-

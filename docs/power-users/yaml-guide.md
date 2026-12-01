@@ -65,7 +65,7 @@ skills:
 # Git Hooks configuration
 hooks:
   git_pre_commit: true
-  command: "uv run --no-project python scripts/claudemd_linter.py . --diff"
+  command: "uv run --no-project python scripts/ai_linter.py . --diff"
 ```
 
 ---

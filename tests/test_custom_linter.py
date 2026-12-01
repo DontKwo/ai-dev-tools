@@ -12,7 +12,7 @@ _REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
-from scripts import claudemd_linter, custom_linter, lint_fixer
+from scripts import ai_linter, custom_linter, lint_fixer
 
 
 class TestCustomYamlParser(unittest.TestCase):
@@ -168,7 +168,7 @@ class TestCustomRuleMatching(unittest.TestCase):
             source,
             lines,
             cfg,
-            claudemd_linter.suppressed,
+            ai_linter.suppressed,
         )
         self.assertEqual([(v[1], v[2]) for v in test_violations], [(2, 91)])
 
@@ -177,7 +177,7 @@ class TestCustomRuleMatching(unittest.TestCase):
             source,
             lines,
             cfg,
-            claudemd_linter.suppressed,
+            ai_linter.suppressed,
         )
         self.assertEqual([(v[1], v[2]) for v in src_violations], [(1, 91), (2, 91)])
 
@@ -198,7 +198,7 @@ class TestCustomRuleMatching(unittest.TestCase):
                 sample.read_text(encoding="utf-8"),
                 sample.read_text(encoding="utf-8").splitlines(),
                 cfg,
-                claudemd_linter.suppressed,
+                ai_linter.suppressed,
                 root=workspace,
             )
             self.assertEqual(len(matches), 1)
@@ -234,7 +234,7 @@ class TestCustomRuleMatching(unittest.TestCase):
         sample_path = Path("solver.py")
 
         default_violations: list[tuple[Path, int, int]] = []
-        claudemd_linter.scan_python_ast(
+        ai_linter.scan_python_ast(
             sample_path,
             source,
             lines,
@@ -249,7 +249,7 @@ class TestCustomRuleMatching(unittest.TestCase):
             banned_vars={"cursed_arg"},
         )
         custom_violations: list[tuple[Path, int, int]] = []
-        claudemd_linter.scan_python_ast(
+        ai_linter.scan_python_ast(
             sample_path,
             source,
             lines,
@@ -290,7 +290,7 @@ class TestCustomRuleMatching(unittest.TestCase):
                 source,
                 source.splitlines(),
                 cfg,
-                claudemd_linter.suppressed,
+                ai_linter.suppressed,
                 root=workspace,
             )
             self.assertEqual([(v[1], v[2]) for v in violations], [(1, 91), (1, 91), (3, 91)])
@@ -350,7 +350,7 @@ class TestCustomLinterEndToEnd(unittest.TestCase):
             os.environ["AI_DEV_TOOLS_CUSTOM_CONFIG"] = str(cfg_file)
             try:
                 sys.argv = [
-                    "claudemd_linter.py",
+                    "ai_linter.py",
                     str(workspace),
                     "--full",
                     "--no-cache",
@@ -359,7 +359,7 @@ class TestCustomLinterEndToEnd(unittest.TestCase):
                     "--report",
                     str(report_path),
                 ]
-                exit_code = claudemd_linter.main()
+                exit_code = ai_linter.main()
                 self.assertEqual(exit_code, 1)
                 report_text = report_path.read_text(encoding="utf-8")
                 self.assertIn("code=91", report_text)
@@ -377,7 +377,7 @@ class TestCustomLinterEndToEnd(unittest.TestCase):
                     ]),
                     encoding="utf-8",
                 )
-                clean_exit = claudemd_linter.main()
+                clean_exit = ai_linter.main()
                 self.assertEqual(clean_exit, 0)
                 self.assertFalse(report_path.exists())
             finally:

@@ -2,7 +2,6 @@ import unittest
 import sys
 import tempfile
 from pathlib import Path
-from typing import List
 
 # Ensure scripts module is reachable
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))

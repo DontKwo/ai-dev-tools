@@ -1,0 +1,3 @@
+interface:
+  display_name: "Scrapling"
+  short_description: "Extract clean structured text, tables, and article content from web documenta..."

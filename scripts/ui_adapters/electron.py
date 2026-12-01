@@ -4,16 +4,16 @@ import json
 import re
 from pathlib import Path
 from scripts.ui_models import BypassPattern, Site, UiFileFacts
-from scripts.ui_adapters.web import WebAdapter
+from scripts.ui_adapters.web import WebAdapter, WebWrapperMixin
 
 IPC_MAIN_RE = re.compile(r"ipcMain\.handle\(\s*[\"']([^\"']+)[\"']")
 IPC_RENDERER_RE = re.compile(r"ipcRenderer\.invoke\(\s*[\"']([^\"']+)[\"']")
+_FRONTEND_EXTS = ("*.js", "*.ts", "*.tsx", "*.jsx", "*.vue", "*.svelte")
 
 
-class ElectronAdapter:
+class ElectronAdapter(WebWrapperMixin):
     name: str = "electron"
-    extensions: tuple[str, ...] = (".js", ".ts", ".html", ".tsx", ".jsx")
-    _web = WebAdapter()
+    extensions: tuple[str, ...] = WebAdapter.extensions
 
     def detect(self, root: Path) -> bool:
         pkg_json = root / "package.json"
@@ -38,17 +38,12 @@ class ElectronAdapter:
             BypassPattern(pattern=r"ipcRenderer\.send\(", description="Direct IPC send without UI event injection")
         ]
 
-    def tooltip_literal_sites(self, path: Path, source: str) -> list[Site]:
-        return self._web.tooltip_literal_sites(path, source)
-
-    def layout_hazards(self, path: Path, source: str) -> list[Site]:
-        return self._web.layout_hazards(path, source)
-
     def bridge_mismatch_sites(self, root: Path) -> list[Site]:
         sites: list[Site] = []
         main_channels: set[str] = set()
+        script_files = [f for pat in _FRONTEND_EXTS for f in root.rglob(pat)]
 
-        for f in root.rglob("*.js"):
+        for f in script_files:
             try:
                 src = f.read_text(encoding="utf-8", errors="ignore")
                 for m in IPC_MAIN_RE.finditer(src):
@@ -56,7 +51,7 @@ class ElectronAdapter:
             except OSError:
                 continue
 
-        for f in root.rglob("*.js"):
+        for f in script_files:
             try:
                 src = f.read_text(encoding="utf-8", errors="ignore")
                 for idx, line in enumerate(src.splitlines(), 1):

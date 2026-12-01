@@ -3,7 +3,7 @@ name: ponytail
 description: Enforce the minimalist senior developer decision ladder to prevent AI code bloat, avoid over-engineering, and prune unnecessary dependencies.
 ---
 
-# Ponytail Minimalist Engineering
+# Ponytail: Minimalist Senior Developer Decision Ladder
 
 Enforce the senior developer hierarchy: "The best code is the code you never wrote."
 
@@ -30,3 +30,9 @@ Before writing any new code, stepping through this ladder is mandatory:
 5. **Direct & Minimal Implementation**:
    - Favor straightforward functions over multi-layered class hierarchies.
    - Write only the code required to satisfy tests and requirements.
+
+## Audit & Review Pillars
+
+- **ponytail-audit**: Audit codebase for unused helper utilities, defensive duplicate checks, and redundant dependencies.
+- **ponytail-debt**: Measure the maintenance cost of introducing a new abstraction before approving it.
+- **ponytail-review**: Reject AI-generated boilerplate, premature generalization, and dead code branches.

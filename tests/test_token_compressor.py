@@ -8,11 +8,15 @@ import unittest
 from unittest.mock import patch
 
 from scripts.token_compressor import (
+    _compress_git_diff,
+    compress_caveman,
     compress_command_output,
     compress_compiler_warnings,
+    compress_git_log,
     compress_git_status,
     compress_test_output,
     main as compressor_main,
+    stdin_has_data,
 )
 
 
@@ -82,6 +86,71 @@ class TestTokenCompressor(unittest.TestCase):
             code = compressor_main(["--run", "--", sys.executable, "-c", "print('ok\\nok')"])
         self.assertEqual(code, 0)
         self.assertIn("RTK-Filter", out_buf.getvalue())
+
+    def test_compress_git_log(self) -> None:
+        raw_log = (
+            "commit 9f8e7d6c5b4a321\n"
+            "Author: Jane Doe <jane@example.com>\n"
+            "Date:   Mon Nov 30 11:00:00 2026\n"
+            "\n"
+            "    feat: add ultra-fast tokenizer\n"
+        )
+        res = compress_git_log(raw_log)
+        self.assertIn("9f8e7d6c", res)
+        self.assertIn("Jane Doe", res)
+        self.assertIn("feat: add ultra-fast tokenizer", res)
+
+    def test_compress_piped_filter_cli(self) -> None:
+        out_buf = io.StringIO()
+        fake_stdin = io.StringIO("On branch main\nnothing to commit, working tree clean\n")
+        with patch.object(sys, "stdout", out_buf), patch.object(sys, "stdin", fake_stdin):
+            code = compressor_main(["-", "git status"])
+        self.assertEqual(code, 0)
+        self.assertIn("Working tree clean.", out_buf.getvalue())
+
+    def test_stdin_has_data_callable(self) -> None:
+        self.assertIsInstance(stdin_has_data(), bool)
+
+    def test_compress_git_diff_reduction(self) -> None:
+        diff_text = (
+            "diff --git a/app.py b/app.py\n"
+            "index 123..456 100644\n"
+            "--- a/app.py\n"
+            "+++ b/app.py\n"
+            "@@ -1,4 +1,4 @@\n"
+            "-old_line\n"
+            "+new_line\n"
+            " unchanged_context\n"
+        )
+        res = _compress_git_diff(diff_text)
+        self.assertIn("-old_line", res)
+        self.assertIn("+new_line", res)
+        self.assertNotIn("unchanged_context", res)
+
+        compressed, savings = compress_command_output("git diff", diff_text)
+        self.assertIn("+new_line", compressed)
+        self.assertGreater(savings, 0.0)
+
+    def test_compress_compiler_command(self) -> None:
+        output = (
+            "src/main.rs:1:1: warning: unused variable `a`\n"
+            "src/lib.rs:2:2: warning: unused variable `a`\n"
+            "Finished dev build\n"
+        )
+        compressed, savings = compress_command_output("cargo check", output)
+        self.assertIn("(x2)", compressed)
+        self.assertIn("Finished dev build", compressed)
+
+    def test_compress_caveman_mode(self) -> None:
+        sample = "Sure thing! As requested, keep in mind that the server is ready."
+        res = compress_caveman(sample)
+        self.assertEqual(res, "the server is ready.")
+
+    def test_stdin_has_data_mocked_unix_select(self) -> None:
+        with patch("sys.platform", "linux"), patch("select.select", return_value=([sys.stdin], [], [])):
+            self.assertTrue(stdin_has_data())
+        with patch("sys.platform", "linux"), patch("select.select", return_value=([], [], [])):
+            self.assertFalse(stdin_has_data())
 
 
 if __name__ == "__main__":

@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-LINTER_SCRIPT = REPO_ROOT / "scripts" / "claudemd_linter.py"
+LINTER_SCRIPT = REPO_ROOT / "scripts" / "ai_linter.py"
 FIXER_SCRIPT = REPO_ROOT / "scripts" / "lint_fixer.py"
 REPO_MAP_SCRIPT = REPO_ROOT / "scripts" / "repo_map.py"
 ENCODING_SCRIPT = REPO_ROOT / "scripts" / "clean_encoding.py"
@@ -43,6 +43,11 @@ LINK_CHECKER_SCRIPT = REPO_ROOT / "scripts" / "link_checker.py"
 TOKEN_COMPRESSOR_SCRIPT = REPO_ROOT / "scripts" / "token_compressor.py"
 CONTEXT_MODE_SCRIPT = REPO_ROOT / "scripts" / "context_mode.py"
 CODE_REVIEW_GRAPH_SCRIPT = REPO_ROOT / "scripts" / "code_review_graph.py"
+SCRAPLING_SCRIPT = REPO_ROOT / "scripts" / "scrapling_tool.py"
+DIAGRAM_SCRIPT = REPO_ROOT / "scripts" / "diagram_generator.py"
+HUMANIZER_SCRIPT = REPO_ROOT / "scripts" / "humanizer_tool.py"
+MEMORY_SCRIPT = REPO_ROOT / "scripts" / "memory_tool.py"
+UI_UX_SEARCH_SCRIPT = REPO_ROOT / "scripts" / "ui_ux_search.py"
 
 IS_WINDOWS = platform.system() == "Windows"
 BASE_CMD: list[str] = (
@@ -93,7 +98,7 @@ def resolve_cwd(arguments: dict, target_key: str = "target") -> Path | None:
 TOOLS = [
     {
         "name": "run_linter",
-        "description": "Run the 112-rule claudemd linter against code/markdown files to detect AI writing fluff, syntax, repo standards, and UI flaws.",
+        "description": "Run the 112-rule universal ai-linter across all programming languages, UI frameworks, and Markdown files to detect AI writing fluff, syntax, repo standards, and UI flaws.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -493,6 +498,72 @@ TOOLS = [
             "required": ["target"],
         },
     },
+    {
+        "name": "extract_web_content",
+        "description": "Extract clean documentation, articles, and markdown tables from web URLs or local HTML files using adaptive selectors (Scrapling).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "target": {"type": "string", "description": "Web URL (http/https) or local HTML file path"},
+                "selector": {"type": "string", "description": "Optional CSS selector targeting a container (#id, .class, tag)"},
+                "format": {"type": "string", "enum": ["markdown", "text", "html"], "description": "Output format (default: markdown)"},
+            },
+            "required": ["target"],
+        },
+    },
+    {
+        "name": "generate_diagram",
+        "description": "Generate self-contained SVG or HTML diagrams for architecture, sequence flows, workflows, and timelines without Mermaid dependencies.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "type": {"type": "string", "enum": ["flow", "sequence", "quadrant", "timeline", "architecture"], "description": "Diagram type"},
+                "title": {"type": "string", "description": "Diagram title"},
+                "data": {"type": "string", "description": "Optional JSON string specifying nodes, edges, or layers"},
+                "html": {"type": "boolean", "description": "Wrap diagram in responsive HTML viewer"},
+            },
+            "required": ["type"],
+        },
+    },
+    {
+        "name": "humanize_text",
+        "description": "Audit and strip AI writing tells (em dashes, negative parallelisms, copulative avoidance, fluff words) from text or markdown files.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "target": {"type": "string", "description": "Path to text or markdown file"},
+                "fix": {"type": "boolean", "description": "Apply clean mechanical fixes in-place"},
+            },
+            "required": ["target"],
+        },
+    },
+    {
+        "name": "lookup_ui_ux_design",
+        "description": "Search 194 UI/UX rules, 80 visual aesthetics, color palettes, and Impeccable steering verbs (polish, bolder, quieter, typeset).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string", "description": "Design query keywords (e.g. 'dark mode', 'bolder', 'minimalist')"},
+                "category": {"type": "string", "enum": ["styles", "colors", "typography", "ux", "impeccable", "all"], "description": "Filter by category"},
+            },
+            "required": ["query"],
+        },
+    },
+    {
+        "name": "manage_memory",
+        "description": "Search or record persistent two-tier project knowledge and user preferences in memory/ directory.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "action": {"type": "string", "enum": ["search", "summary", "record"], "description": "Action to perform"},
+                "query": {"type": "string", "description": "Search query keywords when action=search"},
+                "topic": {"type": "string", "description": "Topic category when action=record"},
+                "note": {"type": "string", "description": "Memory note text when action=record"},
+                "project": {"type": "string", "description": "Project name when action=record"},
+            },
+            "required": ["action"],
+        },
+    },
 ]
 
 
@@ -849,6 +920,64 @@ def _handle_analyze_blast_radius(arguments: dict, effective_cwd: Path | None) ->
     return [{"type": "text", "text": output}]
 
 
+def _handle_extract_web_content(arguments: dict, effective_cwd: Path | None) -> list[dict]:
+    target = str(arguments.get("target", ""))
+    cmd = BASE_CMD + [str(SCRAPLING_SCRIPT), target]
+    if "selector" in arguments and arguments["selector"]:
+        cmd.extend(["-s", str(arguments["selector"])])
+    if "format" in arguments and arguments["format"]:
+        cmd.extend(["-f", str(arguments["format"])])
+    output = run_command_tool(cmd, cwd=effective_cwd)
+    return [{"type": "text", "text": output}]
+
+
+def _handle_generate_diagram(arguments: dict, effective_cwd: Path | None) -> list[dict]:
+    diag_type = str(arguments.get("type", "flow"))
+    cmd = BASE_CMD + [str(DIAGRAM_SCRIPT), diag_type]
+    if "title" in arguments and arguments["title"]:
+        cmd.extend(["--title", str(arguments["title"])])
+    if "data" in arguments and arguments["data"]:
+        cmd.extend(["--data", str(arguments["data"])])
+    if arguments.get("html"):
+        cmd.append("--html")
+    output = run_command_tool(cmd, cwd=effective_cwd)
+    return [{"type": "text", "text": output}]
+
+
+def _handle_humanize_text(arguments: dict, effective_cwd: Path | None) -> list[dict]:
+    target = str(arguments.get("target", ""))
+    cmd = BASE_CMD + [str(HUMANIZER_SCRIPT), target]
+    if arguments.get("fix"):
+        cmd.append("--fix")
+    output = run_command_tool(cmd, cwd=effective_cwd)
+    return [{"type": "text", "text": output}]
+
+
+def _handle_lookup_ui_ux_design(arguments: dict, effective_cwd: Path | None) -> list[dict]:
+    query = str(arguments.get("query", ""))
+    cmd = BASE_CMD + [str(UI_UX_SEARCH_SCRIPT), query]
+    if "category" in arguments and arguments["category"]:
+        cmd.extend(["-c", str(arguments["category"])])
+    output = run_command_tool(cmd, cwd=effective_cwd)
+    return [{"type": "text", "text": output}]
+
+
+def _handle_manage_memory(arguments: dict, effective_cwd: Path | None) -> list[dict]:
+    action = str(arguments.get("action", "summary"))
+    cmd = BASE_CMD + [str(MEMORY_SCRIPT), action]
+    if action == "search" and "query" in arguments:
+        cmd.append(str(arguments["query"]))
+    elif action == "record":
+        if "topic" in arguments:
+            cmd.extend(["--topic", str(arguments["topic"])])
+        if "note" in arguments:
+            cmd.extend(["--note", str(arguments["note"])])
+        if "project" in arguments and arguments["project"]:
+            cmd.extend(["--project", str(arguments["project"])])
+    output = run_command_tool(cmd, cwd=effective_cwd)
+    return [{"type": "text", "text": output}]
+
+
 TOOL_HANDLERS = {
     "run_linter": _handle_run_linter,
     "run_safe_fixer": _handle_run_safe_fixer,
@@ -883,6 +1012,11 @@ TOOL_HANDLERS = {
     "ctx_search_index": _handle_ctx_search_index,
     "ctx_session_summary": _handle_ctx_session_summary,
     "analyze_blast_radius": _handle_analyze_blast_radius,
+    "extract_web_content": _handle_extract_web_content,
+    "generate_diagram": _handle_generate_diagram,
+    "humanize_text": _handle_humanize_text,
+    "lookup_ui_ux_design": _handle_lookup_ui_ux_design,
+    "manage_memory": _handle_manage_memory,
 }
 
 

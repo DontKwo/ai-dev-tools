@@ -30,5 +30,5 @@
 - Never install packages into the virtual environment without explicit user approval.
 
 ## Tooling Exemption
-- Global repository tooling from `ai-dev-tools` (such as `claudemd_linter.py`) may execute using the host runner (`uv run --no-project python`) when the target workspace virtual environment lacks tool dependencies.
+- Global repository tooling from `ai-dev-tools` (such as `ai_linter.py`) may execute using the host runner (`uv run --no-project python`) when the target workspace virtual environment lacks tool dependencies.
 

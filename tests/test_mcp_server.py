@@ -63,8 +63,8 @@ class TestMCPServer(unittest.TestCase):
         self.assertIn("lint ok", res[0].get("text", ""))
 
     def test_tools_list_count(self) -> None:
-        """Verify all 33 tools are defined."""
-        self.assertEqual(len(TOOLS), 33)
+        """Verify all 38 tools are defined."""
+        self.assertEqual(len(TOOLS), 38)
         for t in TOOLS:
             self.assertIn("name", t)
             self.assertIn("description", t)
@@ -226,6 +226,22 @@ class TestMCPServer(unittest.TestCase):
         handle_tool_call("ctx_session_summary", {"action": "summary"})
         handle_tool_call("analyze_blast_radius", {"target": "scripts/cli.py"})
         self.assertEqual(mock_run.call_count, 4)
+
+    @patch("mcp.server.run_command_tool")
+    def test_extended_tool_handlers(self, mock_run: MagicMock) -> None:
+        mock_run.return_value = "ok"
+        handle_tool_call("extract_web_content", {"target": "https://example.com"})
+        handle_tool_call("generate_diagram", {"type": "flow", "title": "Test"})
+        handle_tool_call("humanize_text", {"target": "doc.md", "fix": True})
+        handle_tool_call("lookup_ui_ux_design", {"query": "dark mode", "category": "colors"})
+        handle_tool_call("manage_memory", {"action": "record", "topic": "style", "note": "terse"})
+        self.assertEqual(mock_run.call_count, 5)
+
+    def test_tool_handlers_parity_with_tools(self) -> None:
+        from mcp.server import TOOL_HANDLERS
+        tool_names = {t["name"] for t in TOOLS}
+        handler_names = set(TOOL_HANDLERS.keys())
+        self.assertEqual(tool_names, handler_names)
 
 
 if __name__ == "__main__":

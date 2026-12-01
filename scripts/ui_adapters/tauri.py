@@ -4,17 +4,18 @@ import json
 import re
 from pathlib import Path
 from scripts.ui_models import BypassPattern, Site, UiFileFacts
-from scripts.ui_adapters.web import WebAdapter
+from scripts.ui_adapters.web import WebAdapter, WebWrapperMixin
 
 TAURI_CMD_RE = re.compile(r"#\[tauri::command\]\s*(?:async\s+)?fn\s+([a-zA-Z0-9_]+)")
 INVOKE_RE = re.compile(r"\binvoke\(\s*[\"']([^\"']+)[\"']")
 INCLUDE_DIST_RE = re.compile(r"include_str!\(\s*[\"']([^\"']*dist/[^\"']+)[\"']\s*\)")
+_FRONTEND_EXTS = ("*.js", "*.ts", "*.tsx", "*.jsx", "*.vue", "*.svelte")
 
 
-class TauriAdapter:
+class TauriAdapter(WebWrapperMixin):
     name: str = "tauri"
-    extensions: tuple[str, ...] = (".rs", ".js", ".ts", ".html", ".tsx", ".jsx", ".css", ".scss")
-    _web = WebAdapter()
+    extensions: tuple[str, ...] = (".rs",) + WebAdapter.extensions
+    _host_suffixes: tuple[str, ...] = (".rs",)
 
     def detect(self, root: Path) -> bool:
         pkg_json = root / "package.json"
@@ -40,12 +41,6 @@ class TauriAdapter:
             BypassPattern(pattern=r"invoke\(.*plugin:", description="Direct plugin invoke without UI event")
         ]
 
-    def tooltip_literal_sites(self, path: Path, source: str) -> list[Site]:
-        return self._web.tooltip_literal_sites(path, source)
-
-    def layout_hazards(self, path: Path, source: str) -> list[Site]:
-        return self._web.layout_hazards(path, source)
-
     def bridge_mismatch_sites(self, root: Path) -> list[Site]:
         sites: list[Site] = []
         commands: set[str] = set()
@@ -58,16 +53,17 @@ class TauriAdapter:
             except OSError:
                 continue
 
-        for js_file in root.rglob("*.js"):
-            try:
-                src = js_file.read_text(encoding="utf-8", errors="ignore")
-                for idx, line in enumerate(src.splitlines(), 1):
-                    for m in INVOKE_RE.finditer(line):
-                        cmd = m.group(1)
-                        if commands and cmd not in commands:
-                            sites.append(Site(file=js_file, line=idx, code=78, message=f"Tauri invoke mismatch: {cmd}"))
-            except OSError:
-                continue
+        for pat in _FRONTEND_EXTS:
+            for js_file in root.rglob(pat):
+                try:
+                    src = js_file.read_text(encoding="utf-8", errors="ignore")
+                    for idx, line in enumerate(src.splitlines(), 1):
+                        for m in INVOKE_RE.finditer(line):
+                            cmd = m.group(1)
+                            if commands and cmd not in commands:
+                                sites.append(Site(file=js_file, line=idx, code=78, message=f"Tauri invoke mismatch: {cmd}"))
+                except OSError:
+                    continue
         return sites
 
     def stale_bundle_sites(self, root: Path) -> list[Site]:

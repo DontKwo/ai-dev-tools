@@ -1,6 +1,7 @@
 """Tkinter UI adapter for standard Python desktop interfaces."""
 
 import ast
+import re
 from pathlib import Path
 from scripts.ui_models import (
     BypassPattern,
@@ -77,4 +78,31 @@ class TkinterAdapter:
         for idx, line in enumerate(source.splitlines(), 1):
             if ".place(" in line:  # noqa: 54
                 sites.append(Site(file=path, line=idx, code=54, message="Layout hazard: absolute .place() coordinate geometry"))  # noqa: 54
+        return sites
+
+    def wheel_hazards(self, path: Path, source: str) -> list[Site]:
+        if "tkinter" not in source:
+            return []
+        sites: list[Site] = []
+        for idx, line in enumerate(source.splitlines(), 1):
+            if re.search(r"\b(?:ttk\.)?Spinbox\s*\(", line):
+                sites.append(Site(file=path, line=idx, code=31, message="Tkinter Spinbox vulnerable to accidental wheel scroll"))
+        return sites
+
+    def color_literal_sites(self, path: Path, source: str) -> list[Site]:
+        if "theme" in path.name.lower() or "tkinter" not in source:
+            return []
+        sites: list[Site] = []
+        for idx, line in enumerate(source.splitlines(), 1):
+            if re.search(r"#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})\b", line):
+                sites.append(Site(file=path, line=idx, code=28, message="Hardcoded hex color outside theme module"))
+        return sites
+
+    def keyboard_operability_sites(self, path: Path, source: str) -> list[Site]:
+        if "tkinter" not in source:
+            return []
+        sites: list[Site] = []
+        for idx, line in enumerate(source.splitlines(), 1):
+            if re.search(r"takefocus\s*=\s*(?:0|False)", line):
+                sites.append(Site(file=path, line=idx, code=64, message="Widget disables keyboard focus via takefocus"))
         return sites

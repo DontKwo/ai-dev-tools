@@ -147,13 +147,13 @@ options:
   -h, --help  show this help message and exit
 ```
 
-## scripts/claudemd_linter.py
+## scripts/ai_linter.py
 ### Programmatic APIs
 Functions: `noqa_codes(line)`, `suppressed(line, code)`, `scan_text_line(...)`, `scan_markdown_headings(...)`, `scan_comment_blocks(...)`, `extract_function_bodies(source)`, `detect_duplicate_code(...)`, `detect_unused_code(files, violations)`, `detect_module_graph_issues(...)`, `detect_repo_hygiene_issues(root, violations)`, `scan_python_ast(...)`, `scan_dialog_label_selectability(...)`, `scan_missing_tooltips(...)`, `scan_os_specific_code(...)`, `scan_single_file(path_str)`, `scan_file(path, violations)`, `load_cache()`, `save_cache(cache)`, `get_linter_hash()`, `get_file_hash(path)`, `is_scannable_file(fpath)`, `collect_git_diff_files(...)`, `collect_files(target)`, `audit_suppressions(target)`, `run_standard_linter(target_dir)`, `is_git_repository(cwd)`, `calc_report_path(root, custom_path)`, `parse_cli_args(raw_args)`
 
 ### CLI Flags
 ```text
-usage: claudemd_linter.py <target> [--level LEVEL] [--skip CODES] [--only CODES] [--noqa] [--diff] [--staged] [--full] [--no-cache] [--no-parallel] [--no-ruff]
+usage: ai_linter.py <target> [--level LEVEL] [--skip CODES] [--only CODES] [--noqa] [--diff] [--staged] [--full] [--no-cache] [--no-parallel] [--no-ruff]
 ```
 
 ## scripts/clean_encoding.py
@@ -444,7 +444,7 @@ usage: install_hooks.py [-h] [--uninstall]
                         [--action {ask,overwrite,append,skip}]
                         [target]
 
-Install claudemd_linter git pre-commit hook.
+Install ai-linter git pre-commit hook.
 
 positional arguments:
   target                Target git repository path (default: current
@@ -494,7 +494,7 @@ usage: lint_fixer.py [-h] [--dry-run] [--fix-emojis] [--no-banners]
                      [--fix-docstrings]
                      target
 
-Apply guaranteed safe fixes for claudemd_linter.
+Apply guaranteed safe fixes for ai-linter.
 
 positional arguments:
   target            File or directory to fix

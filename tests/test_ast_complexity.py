@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
-from ast_complexity import compute_complexity, analyze_files, main
+from ast_complexity import compute_complexity, main
 
 class TestASTComplexity(unittest.TestCase):
     def test_simple_function(self) -> None:

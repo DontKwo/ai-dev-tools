@@ -80,3 +80,40 @@ class IosAdapter:
             if "widthAnchor.constraint(equalToConstant:" in line and "minimumScaleFactor" not in line:
                 sites.append(Site(file=path, line=idx, code=54, message="Layout hazard: pinned width constraint without scale factor"))
         return sites
+
+    def color_literal_sites(self, path: Path, source: str) -> list[Site]:
+        if "theme" in path.name.lower() or "color" in path.name.lower():
+            return []
+        sites: list[Site] = []
+        for idx, line in enumerate(source.splitlines(), 1):
+            if re.search(r"\b(?:UI)?Color\s*\(\s*red:", line):
+                sites.append(Site(file=path, line=idx, code=28, message="Hardcoded RGB color outside theme"))
+        return sites
+
+    def selectable_text_hazards(self, path: Path, source: str) -> list[Site]:
+        sites: list[Site] = []
+        for idx, line in enumerate(source.splitlines(), 1):
+            if ".textSelection(.disabled)" in line:
+                sites.append(Site(file=path, line=idx, code=33, message="Text explicitly disables selection"))
+        return sites
+
+    def missing_tooltip_sites(self, path: Path, source: str) -> list[Site]:
+        sites: list[Site] = []
+        for idx, line in enumerate(source.splitlines(), 1):
+            if "Button(" in line and "Image(systemName:" in line and ".help(" not in line and ".accessibilityLabel(" not in line:
+                sites.append(Site(file=path, line=idx, code=35, message="Icon button missing .help() or .accessibilityLabel()"))
+        return sites
+
+    def micro_typography_sites(self, path: Path, source: str) -> list[Site]:
+        sites: list[Site] = []
+        for idx, line in enumerate(source.splitlines(), 1):
+            if re.search(r"\.font\(\.system\(size:\s*(?:[1-9]|10)\b|UIFont\.systemFont\(ofSize:\s*(?:[1-9]|10)\b", line):
+                sites.append(Site(file=path, line=idx, code=85, message="Sub-legible micro-typography (< 11pt)"))
+        return sites
+
+    def ambiguous_unit_sites(self, path: Path, source: str) -> list[Site]:
+        sites: list[Site] = []
+        for idx, line in enumerate(source.splitlines(), 1):
+            if re.search(r'"[^"]*\btons?\b[^"]*"', line, re.IGNORECASE):
+                sites.append(Site(file=path, line=idx, code=90, message="Ambiguous mass unit ('tons') in UI"))
+        return sites

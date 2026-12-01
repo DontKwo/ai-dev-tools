@@ -2,7 +2,6 @@
 
 import argparse
 import base64
-import hashlib
 import json
 import os
 import shutil
@@ -31,7 +30,10 @@ TEMPLATE_DIR = Path(__file__).resolve().parent.parent / "templates" / "ui_audit"
 def init_framework(target_dir: Path, framework: str) -> int:
     src_dir = TEMPLATE_DIR / framework.lower()
     if not src_dir.is_dir():
-        print(f"Error: Unknown framework '{framework}'. Available: pyqt, web, android, flutter, ios, tkinter, wxpython, kivy, textual, dotnet")  # noqa: 25
+        print(
+            f"Error: Unknown framework '{framework}'. Available: "
+            "pyqt, web, android, flutter, ios, tkinter, wxpython, kivy, textual, dotnet, cpp_gui, rust_gui"
+        )  # noqa: 25
         return 1
 
     dest_dir = target_dir / "ui_audit"

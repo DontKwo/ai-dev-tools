@@ -14,7 +14,7 @@ The setup script configures four integration layers:
    - If a target instruction file already exists, choose overwrite, idempotent append, or skip.
 
 2. **Automated Linter and MCP Server**
-   - `scripts/claudemd_linter.py`: 79-rule AST, UI, and prose validation script.
+   - `scripts/ai_linter.py`: 112-rule universal multi-language, UI, and prose validation script.
    - `mcp/server.py`: Standard Model Context Protocol server exposing 27 native tools.
 
 3. **Global Terminal Shortcuts**
@@ -68,7 +68,7 @@ uv run --no-project python scripts/configure.py --tools all --scope global
 uv run --no-project python scripts/configure.py --tools all --dry-run
 
 # Run linter against current project
-uv run --no-project python scripts/claudemd_linter.py . --level strict
+uv run --no-project python scripts/ai_linter.py . --level strict
 ```
 
 ---

@@ -1,9 +1,9 @@
-"""Unit test suite for claudemd_linter, lint_fixer, repo_map, and clean_encoding."""
+"""Unit test suite for ai_linter, lint_fixer, repo_map, and clean_encoding."""
 import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.claudemd_linter import scan_file, noqa_codes, suppressed, parse_cli_args, LEVEL_RULES
+from scripts.ai_linter import scan_file, noqa_codes, suppressed, parse_cli_args, LEVEL_RULES
 from scripts.lint_fixer import fix_line, condense_docstrings
 from scripts.repo_map import generate_map
 from scripts.clean_encoding import clean_content
@@ -15,7 +15,7 @@ from scripts.redact_diff import redact_diff_content
 from scripts.rollback import save_checkpoint, restore_checkpoint, list_checkpoints
 
 
-class TestClaudemdLinter(unittest.TestCase):
+class TestAiLinter(unittest.TestCase):
 
     def _scan_snippet(self, code_str: str, suffix: str = ".py") -> list[int]:
         with tempfile.NamedTemporaryFile("w", suffix=suffix, delete=False, encoding="utf-8") as temp_file:
@@ -521,7 +521,7 @@ class TestRepoStandardsRules(unittest.TestCase):
                 )
             (root / ".github" / "workflows" / "ci.yml").write_text(
                 "on:\n  push:\n    branches: [main]\n  pull_request:\n    branches: [main]\n"
-                "steps:\n  - run: python claudemd_linter.py . && python link_checker.py . && ./app --self-test\n"
+                "steps:\n  - run: python ai_linter.py . && python link_checker.py . && ./app --self-test\n"
                 "uses: softprops/action-gh-release@v2\nwith:\n  tag_name: ${{ steps.version.outputs.tag }}\n"
                 "  prerelease: false\n  make_latest: true\n",
                 encoding="utf-8",
@@ -582,7 +582,7 @@ class TestRepoStandardsRules(unittest.TestCase):
             )
         (root / ".github" / "workflows" / "ci.yml").write_text(
             "on:\n  push:\n    branches: [main]\n  pull_request:\n    branches: [main]\n"
-            "steps:\n  - run: python claudemd_linter.py . && python link_checker.py . && ./app --self-test\n"
+            "steps:\n  - run: python ai_linter.py . && python link_checker.py . && ./app --self-test\n"
             "uses: softprops/action-gh-release@v2\nwith:\n  tag_name: ${{ steps.version.outputs.tag }}\n"
             "  prerelease: false\n  make_latest: true\n",
             encoding="utf-8",

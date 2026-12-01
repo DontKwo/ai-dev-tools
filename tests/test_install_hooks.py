@@ -25,7 +25,7 @@ class TestInstallHooks(unittest.TestCase):
     def test_create_hook_content(self) -> None:
         content = install_hooks.create_hook_content()
         self.assertTrue(content.startswith("#!/usr/bin/env sh"))
-        self.assertIn("claudemd_linter.py", content)
+        self.assertIn("ai_linter.py", content)
         self.assertIn("--staged", content)
 
     @patch("sys.stdout", new_callable=StringIO)
@@ -153,7 +153,7 @@ class TestInstallAntigravityHooks(unittest.TestCase):
         pre_push = self.temp_path / ".git" / "hooks" / "pre-push"
         self.assertTrue(pre_push.is_file())
         text = pre_push.read_text(encoding="utf-8")
-        self.assertIn("claudemd_linter.py", text)
+        self.assertIn("ai_linter.py", text)
         self.assertIn("link_checker.py", text)
         install_hooks.uninstall_hook(self.temp_path, hook_type="pre-push")
         self.assertFalse(pre_push.exists())

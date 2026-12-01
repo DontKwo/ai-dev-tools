@@ -3,7 +3,7 @@
 import itertools
 import random
 from typing import Any
-from scripts.ui_models import CaseRecord, ControlRecord, ScreenRecord, UiEvidence
+from scripts.ui_models import ControlRecord, ScreenRecord, UiEvidence
 
 
 def generate_required_cases(

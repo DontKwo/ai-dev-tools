@@ -1,21 +1,23 @@
 ---
 name: lint-and-fix
 description: >-
-  Run the 91-rule code quality, AST safety, multi-framework UI quality, custom
-  config rules, and anti-AI writing linter or execute deterministic auto-fixers.
-  Use when validating code changes, auditing code style, fixing comparison
-  syntax, checking UI stability, or verifying linter_custom.yaml rules.
+  Run the 112-rule universal multi-language and multi-framework code quality,
+  AST safety, UI quality, custom config rules, and anti-AI writing linter or
+  execute deterministic auto-fixers across Python, JS/TS, HTML/CSS, C/C++, Rust,
+  Go, Java, Kotlin, Swift, Dart, C#, and more. Use when validating code changes,
+  auditing code style, fixing comparison syntax, checking UI stability, or
+  verifying linter_custom.yaml rules.
 ---
 
 # Lint and auto-fix
 
-Execute static analysis, UI quality verification, custom rule scanning, and mechanical repairs on code and documentation.
+Execute universal static analysis, multi-framework UI quality verification, custom rule scanning, and mechanical repairs on code, stylesheets, UI markup, and documentation.
 
 ## Commands
 
 ### 1. Run the linter
 
-Run the 91-rule AST, multi-framework UI, custom config (Rule 91), and writing style auditor:
+Run the 112-rule universal AST, multi-framework UI, custom config (Rule 91), and writing style auditor (`ai-linter` / `ai_linter.py`):
 
 ```bash
 aitools lint [target] --level strict
@@ -23,9 +25,9 @@ aitools lint [target] --level strict
 
 Options:
 
-- `--level standard`: Enforces anti-AI writing guards, core AST safety, math equation formatting, and custom `linter_custom.yaml` rules (Rule 91).
-- `--level strict`: Adds term decomposition, banner removal, unit annotations, descriptive naming, stable UI IDs, and UI layout checks (rules 46 to 54 and 80 to 91).
-- `--level full`: Strict type hints, zero prints, dead code checks, and complete UI quality rules (rules 1 to 91).
+- `--level standard`: Enforces anti-AI writing guards, core multi-language safety, math equation formatting, and custom `linter_custom.yaml` rules (Rule 91).
+- `--level strict`: Adds term decomposition, banner removal, unit annotations, descriptive naming, stable UI IDs, and cross-framework UI layout/hygiene checks.
+- `--level full`: Strict type hints, zero debug prints, dead code checks, and complete cross-framework UI/GUI quality rules (rules 1 to 112).
 - `--diff`: Lints only files with git modifications (default in git repositories).
 - `--full`: Forces a whole-repository audit.
 - `--ui-evidence <path>`: Specifies path to custom `ui_evidence.json` trace.
@@ -35,7 +37,7 @@ Options:
 
 ### 2. Custom repository and personal rules
 
-Initialize or validate `linter_custom.yaml` (gitignored personal or repo-specific `remove`, `replace`, `allowed_vars`, `banned_vars`, and `file_guards` enforced under Rule 91):
+Initialize or validate `linter_custom.yaml` (gitignored personal or repo-specific `remove`, `replace`, `allowed_vars`, `banned_vars`, `banned_imports` across all languages, and `file_guards` enforced under Rule 91):
 
 ```bash
 aitools config --init-config
@@ -44,11 +46,11 @@ aitools doctor
 
 ### 3. Multi-framework UI audit (aiui)
 
-Inspect, generate manifests, and audit UI evidence across desktop, mobile, and web frameworks:
+Inspect, generate manifests, and audit UI evidence across desktop, mobile, and web frameworks (`web`, `electron`, `tauri`, `pywebview`, `pyqt`, `cpp_gui`, `rust_gui`, `android`, `flutter`, `ios`, `tkinter`, `wxpython`, `kivy`, `textual`, `dotnet`):
 
 ```bash
 # Initialize test driver template for a framework
-aitools ui init --framework pyqt [target]
+aitools ui init --framework web [target]
 
 # Generate static ui_manifest.json
 aitools ui manifest [target]

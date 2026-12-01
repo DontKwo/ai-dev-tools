@@ -1,6 +1,6 @@
-# Claudemd Linter Rules & Reference
+# AI Linter Rules & Reference
 
-`claudemd_linter.py` enforces high-signal AI coding standards, anti-hallucination/anti-fluff prose constraints, Python best practices, multi-language code cleanliness, and GUI design rules (specifically tailored for PyQt/PySide applications).
+`ai_linter.py` (`ai-linter` / `ailint`) enforces high-signal AI coding standards, anti-hallucination/anti-fluff prose constraints, universal multi-language code cleanliness, and cross-framework UI/GUI design rules across web, desktop, mobile, and terminal toolkits.
 
 ---
 
@@ -9,7 +9,7 @@
 ### Standard Run
 Run the linter against a single file, a subdirectory, or the entire repository root (or use the `ailint` CLI shortcut):
 ```bash
-uv run --no-project python scripts/claudemd_linter.py <file_or_directory>
+uv run --no-project python scripts/ai_linter.py <file_or_directory>
 ```
 The report is written to:
 `scripts/lint_report_<project>.txt`
@@ -23,32 +23,32 @@ None. Lint clean.
 Lint only files modified or untracked in git to accelerate iterative workflows (pass `--full` for a whole-repository audit):
 ```bash
 # Lint all modified and untracked files
-uv run --no-project python scripts/claudemd_linter.py --diff
+uv run --no-project python scripts/ai_linter.py --diff
 
 # Lint only staged git changes
-uv run --no-project python scripts/claudemd_linter.py --staged
+uv run --no-project python scripts/ai_linter.py --staged
 ```
 
 ### Incremental Caching (`--no-cache`)
-By default, `claudemd_linter.py` uses `.lint_cache.json` to store hashes and violation results. Clean, unmodified files are skipped automatically:
+By default, `ai_linter.py` uses `.lint_cache.json` to store hashes and violation results. Clean, unmodified files are skipped automatically:
 ```bash
 # Force a clean re-scan bypassing the cache
-uv run --no-project python scripts/claudemd_linter.py . --no-cache
+uv run --no-project python scripts/ai_linter.py . --no-cache
 ```
 
 ### Parallel File Scanning (`--no-parallel`)
 For large codebases, the linter utilizes parallel worker processes capped at `min(cpu_count, 4)`:
 ```bash
 # Force single-threaded sequential execution
-uv run --no-project python scripts/claudemd_linter.py . --no-parallel
+uv run --no-project python scripts/ai_linter.py . --no-parallel
 ```
 
 ### Suppression Audit (`--noqa`)
 Audit all suppressions across your codebase:
 ```bash
-uv run --no-project python scripts/claudemd_linter.py <file_or_directory> --noqa
+uv run --no-project python scripts/ai_linter.py <file_or_directory> --noqa
 ```
-This scans and reports every instance of `# noqa`, `// noqa`, `# type: ignore`, `# pragma: no cover`, `# pylint: disable`, `# nosec`, and `TODO/FIXME/HACK/XXX` comments. <!-- noqa: 91 -->
+This scans and reports every instance of `# noqa`, `// noqa`, `/* noqa */`, `<!-- noqa -->`, `-- noqa`, `# type: ignore`, `// @ts-ignore`, `# pragma: no cover`, `# pylint: disable`, `eslint-disable`, `#[allow(`, `// NOLINT`, `# nosec`, and `TODO/FIXME/HACK/XXX` comments. <!-- noqa: 91 -->
 
 ---
 
@@ -107,9 +107,9 @@ only = []
 
 ## Suppression Rules
 
-- **Inline suppression**: End a line with `# noqa` (or `// noqa`) to suppress all checks on that line, or `# noqa: <code>` (e.g. `# noqa: 11, 25`) to suppress specific codes.
-- **Strict suppression policy**: `# noqa` must only be used when an exception is genuinely correct as-is; it is never a shortcut.
-- **Comment block exemption**: Place `# long-comment-ok` (or `// long-comment-ok`) on or directly above a multi-line comment block to exempt it from Rule 17 (2-line comment limit).
+- **Inline suppression**: End a line with `# noqa`, `// noqa`, `/* noqa */`, `<!-- noqa -->`, or `-- noqa` to suppress all checks on that line, or append `: <code>` (e.g. `// noqa: 11, 25`) to suppress specific codes.
+- **Strict suppression policy**: `noqa` must only be used when an exception is genuinely correct as-is; it is never a shortcut.
+- **Comment block exemption**: Place `# long-comment-ok` (or `// long-comment-ok`, `/* long-comment-ok */`, `<!-- long-comment-ok -->`, `-- long-comment-ok`) on or directly above a multi-line comment block to exempt it from Rule 17 (2-line comment limit).
 
 ---
 
@@ -125,33 +125,33 @@ only = []
 | **6** | AI Writing | Vague or unsupported attribution (`"some argue"`, `"studies show"`, `"critics say"`) | Replace with a specific, sourced statement or delete. |
 | **7** | Documentation | Reasoning or history comment (`explaining past changes` or `referencing old behavior`) | Rewrite to state only what the code does now. |
 | **8** | Architecture | Historical construct (`delete legacy shim`) | Delete fallback wrapper; maintain only one active version. |
-| **9** | Python AST | Bare `except:` clause | Specify exact exception type(s) (e.g., `except ValueError:`). |
-| **10** | Python AST | Bare `pass` as the entire body of a function or except block | Implement logic or raise `NotImplementedError`. |
-| **11** | Python AST | Missing type hints on function signature | Add type annotations to all parameters and the return value (e.g., `def parse(val: str) -> int:`). |
-| **12** | Python AST | Import not at top of file | Move imports to the top-level import block. |
-| **13** | Python AST | Import performed inside a function body | Move to top of file unless explicitly justified with `# noqa: 13`. |
-| **14** | Python AST | Mutable default argument (list, dict, set) | Use `None` as default sentinel and assign inside the function. |
-| **15** | Python AST | Equality check using `== None` or `!= None` | Use identity comparisons `is None` or `is not None`. |
-| **16** | Python AST | String formatting via `.format()` or `%` operator | Convert to modern f-strings. |
-| **17** | Code Cleanliness | Comment block longer than 2 lines without `# long-comment-ok` | Condense comment to &le; 2 lines, or add `# long-comment-ok`. |
-| **18** | Documentation | Docstring excessively long (&gt; 6 lines) | Shorten docstring while retaining core technical summary. |
+| **9** | Code Safety | Bare `except:` or empty catch-all handler (`catch {}`, `Err(_) => {}`) | Specify exact exception type(s) or explicit error handling. |
+| **10** | Code Safety | Empty stub function or catch block (`pass` or `{}`) | Implement logic or raise `NotImplementedError`. |
+| **11** | Type Safety | Missing type hints or explicit `any` on function signature | Add parameter and return annotations across typed languages (Python, TS, etc.). |
+| **12** | Imports | Import or `#include` not at top of file | Move imports/includes to the top-level import block. |
+| **13** | Imports | Import or `#include` performed inside a function body | Move to top of file unless explicitly justified with `noqa: 13`. |
+| **14** | Code Safety | Mutable default argument (list, dict, set) | Use `None`/sentinel as default and assign inside the function. |
+| **15** | Code Safety | Loose null comparison (`== None`, `== null`, `== NULL`) | Use `is None`, `=== null`, or `nullptr`. |
+| **16** | Code Cleanliness | Percent or `.format()` / `sprintf` string formatting | Convert to f-strings, template literals, or safe formatting. |
+| **17** | Code Cleanliness | Comment block longer than 2 lines without `long-comment-ok` | Condense comment to &le; 2 lines, or add `long-comment-ok`. |
+| **18** | Documentation | Docstring or JSDoc/Doxygen block excessively long (&gt; 6 lines) | Shorten doc comment while retaining core technical summary. |
 | **19** | Documentation | AI title-case heading pattern or skipped heading levels in Markdown | Rewrite headings plainly without excessive capitalization or boldface. |
-| **20** | Architecture | Duplicate / near-duplicate code block across functions | Consolidate duplicate blocks into a single reusable function. |
-| **21** | Code Cleanliness | Unused function, method, or import (via `vulture`) | Remove dead code or suppress with `# noqa: 21`. |
-| **22** | Python AST | Import performed inside `try/except` block | All dependencies must be managed via project env/uv; move import to top level. |
-| **23** | UI / Qt | Tooltip text passed as an inline literal string | Import from master tooltip module instead of hardcoding strings inline. |
+| **20** | Architecture | Duplicate / near-duplicate code block across functions (all languages) | Consolidate duplicate blocks into a single reusable function. |
+| **21** | Code Cleanliness | Unused function, method, or import (Python `vulture` + JS/TS ES imports) | Remove dead code or suppress with `noqa: 21`. |
+| **22** | Imports | Import performed inside `try/except` or `try/catch` block | Manage dependencies cleanly and move import to top level. |
+| **23** | UI / Tooltips | Tooltip text passed as an inline literal string (any UI framework) | Import from tooltip/strings registry instead of hardcoding inline. |
 | **24** | Code Cleanliness | `TODO` / `FIXME` / `HACK` / `XXX` comment left in code | Resolve the issue directly or track in issue tracker, then remove comment. | <!-- noqa: 91 -->
-| **25** | Code Cleanliness | Leftover debug print/console call (`print()`, `console.log()`, `fmt.Println()`, `println!()`, `std::cout`) | Use standard logging (`logger.debug()`) or remove debug print. |
-| **26** | Portability | Hardcoded absolute filesystem path (e.g. `<drive>:\...`, `<posix-user-root>/...`) | Use relative paths (`Path(__file__).parent`) or configuration constants. |
-| **27** | Python AST | Exception caught and re-raised as a different type without `raise ... from` | Chain exceptions using `raise NewException(...) from err` or preserve original. |
-| **28** | UI / Styling | Hardcoded hex color literal outside the theme module | Reference central theme/palette tokens instead of literal `#RRGGBB`. |
-| **29** | Architecture | Dead file: file is never imported anywhere in scanned tree | Delete unused file or suppress with `# noqa: 29` on line 1. |
-| **30** | Architecture | Circular import detected in project dependency graph | Break circular dependency chain (e.g. via dependency injection or restructuring). |
-| **31** | UI / Qt | Raw `QSpinBox` / `QDoubleSpinBox` usage | Use a scroll-safe wrapper widget (e.g. `NoScrollDoubleSpinBox`) to prevent accidental wheel scrolling. |
-| **32** | Portability | OS-specific API/command used in un-scoped function | Wrap in platform check (`sys.platform`), suffix function with platform name (e.g. `_thing_windows`), or provide cross-platform fallback. |
-| **33** | UI / Qt | Word-wrapped `QLabel` in dialog/wizard lacking `setTextInteractionFlags` | Call `setTextInteractionFlags(Qt.TextSelectableByMouse)` to allow user text selection. |
-| **34** | UI / Qt | `setDecimals()` called with a low literal on a spin box | Avoid low literal truncation; allow full precision or suppress with `# noqa: 34` if currency. |
-| **35** | UI / Qt | Button/input widget lacking `setToolTip()` | Assign a tooltip to every interactive control via tooltip registry. |
+| **25** | Code Cleanliness | Leftover debug print/console call (`print`, `console.log`, `fmt.Println`, `println!`, `std::cout`, `System.out`, `Debug.WriteLine`) | Use standard logging or remove debug print. |
+| **26** | Portability | Hardcoded absolute filesystem path (e.g. `<drive>:\...`, `<posix-user-root>/...`) | Use relative paths or configuration constants. |
+| **27** | Code Safety | Exception caught and re-thrown without chaining original error (`raise ... from` / `{ cause }`) | Chain original exception or preserve original error. |
+| **28** | UI / Styling | Hardcoded color literal outside theme/palette module (all languages & UI frameworks) | Reference central theme/palette tokens instead of literal `#RRGGBB` / `Color(...)`. |
+| **29** | Architecture | Dead file: file is never imported anywhere in scanned tree | Delete unused file or suppress with `noqa: 29` on line 1. |
+| **30** | Architecture | Circular import detected in project dependency graph | Break circular dependency chain (via dependency injection or restructuring). |
+| **31** | UI / Inputs | Unprotected spin/number input (`QSpinBox`, `<input type="number">`, `GtkSpinButton`, `NumericUpDown`, `DragValue`) | Use scroll-safe wrapper or wheel guard to prevent accidental wheel scrolling. |
+| **32** | Portability | OS-specific API/command used in un-scoped function or file | Guard with platform check (`sys.platform`, `process.platform`, `#ifdef`, `#[cfg(target_os)]`, `runtime.GOOS`). |
+| **33** | UI / Text | Non-selectable instructional/status text or dialog label | Enable text selection (`TextSelectableByMouse`, `SelectableText`, `textIsSelectable`, avoid `user-select: none`). |
+| **34** | UI / Precision | Low literal precision truncation (`setDecimals`, `step`, `toFixed`, `DecimalPlaces`) | Preserve full numeric precision or suppress with `noqa: 34` if fixed-precision. |
+| **35** | UI / A11y | Interactive UI control or icon button lacking tooltip or accessible hint | Assign tooltip or accessible label via registry across Qt, Web, Android, iOS, Flutter, .NET, C++, Rust. |
 | **36** | AI Artifacts | LLM internal metadata bug or citation artifact (`oaicite`, `[cite: X]`, `【X】`, `turn0search0`, `utm_source=chatgpt`) | Delete internal citation artifact or hallucinated search query link entirely. |
 | **37** | AI Writing | Conversational AI filler or salutation (`"certainly!"`, `"here is the updated code"`, `"hope this helps"`) | Remove chatbot conversational residue completely. |
 | **38** | Code Quality | Non-descriptive or generic variable name (single-letter or vague identifier) | Rename variable to a descriptive identifier. |
@@ -236,10 +236,10 @@ only = []
 
 The linter scans code across multiple ecosystems:
 - **Python**: `.py` (Full AST, typing, PyQt/PySide, Tkinter, wxPython, Textual, Kivy)
-- **Web & Desktop Frontend**: `.js`, `.jsx`, `.ts`, `.tsx`, `.html`, `.css`, `.scss`, `.vue`, `.svelte` (Plain Web, Electron, pywebview, Tauri)
-- **Mobile**: Kotlin/Java (`.kt`, `.java`, `res/layout/*.xml` for Android Views and Jetpack Compose), Dart (`.dart` for Flutter), Swift (`.swift` for SwiftUI and UIKit)
-- **Desktop & Native**: `.xaml`, `.axaml`, `.cs` (.NET, WPF, Avalonia, MAUI), `.rs` (Rust), `.go` (Go), `.c`, `.cpp`, `.h`, `.hpp`
-- **Shell**: `.sh`, `.bash`, `.zsh`
+- **Web & Hybrid Desktop Frontend**: `.js`, `.jsx`, `.ts`, `.tsx`, `.mjs`, `.cjs`, `.html`, `.htm`, `.css`, `.scss`, `.sass`, `.less`, `.pcss`, `.vue`, `.svelte`, `.astro`, `.mdx`, `.razor`, `.cshtml`, `.svg` (Plain Web, React, Vue, Svelte, Electron, pywebview, Tauri)
+- **Mobile**: Kotlin/Java (`.kt`, `.kts`, `.java`, `res/layout/*.xml` for Android Views and Jetpack Compose), Dart (`.dart` for Flutter), Swift/Objective-C (`.swift`, `.m`, `.mm` for SwiftUI and UIKit)
+- **Systems, Native GUI & Desktop**: `.c`, `.cpp`, `.cc`, `.cxx`, `.h`, `.hpp`, `.hh`, `.cu`, `.cuh`, `.ui`, `.qml`, `.blp`, `.glade` (C/C++ Qt, GTK, Dear ImGui, wxWidgets, JUCE), `.rs`, `.slint` (Rust egui, iced, Slint, Dioxus, Leptos, gtk4), `.xaml`, `.axaml`, `.cs`, `.fs` (.NET, WPF, Avalonia, MAUI), `.go`, `.zig`, `.scala`, `.groovy`, `.rb`, `.php`, `.lua`, `.ex`, `.exs`, `.hs`, `.jl`, `.r`, `.f90`, `.f95`, `.sql`
+- **Shell & Automation**: `.sh`, `.bash`, `.zsh`, `.fish`, `.ps1`, `.psm1`, `.bat`, `.cmd`
 - **Documentation**: `.md`, `.txt`, `.rst`
 
 ---

@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from utils import IS_WINDOWS
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-LINTER_SCRIPT = REPO_ROOT / "scripts" / "claudemd_linter.py"
+LINTER_SCRIPT = REPO_ROOT / "scripts" / "ai_linter.py"
 
 PYTHON_CMD = "python" if IS_WINDOWS else "python3"
 SHEBANG = "#!/usr/bin/env sh"
@@ -25,7 +25,7 @@ BLOCK_RE = re.compile(rf"\n*{re.escape(BEGIN_MARKER)}.*?{re.escape(END_MARKER)}\
 def create_hook_block() -> str:
     linter_posix = str(LINTER_SCRIPT).replace("\\", "/")
     return f"""{BEGIN_MARKER}
-echo "Running claudemd_linter on staged files..."
+echo "Running ai-linter on staged files..."
 if command -v uv >/dev/null 2>&1; then
     uv run --no-project python "{linter_posix}" --staged
 else
@@ -33,7 +33,7 @@ else
 fi
 if [ $? -ne 0 ]; then
     echo ""
-    echo "[!] COMMIT REJECTED: claudemd_linter found rule violations."
+    echo "[!] COMMIT REJECTED: ai-linter found rule violations."
     echo "    Fix all violations listed above before committing."
     echo "    To bypass only if truly necessary: git commit --no-verify"
     exit 1
@@ -144,7 +144,7 @@ def uninstall_hook(target_repo: Path, hook_type: str = "pre-commit") -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Install claudemd_linter git pre-commit and pre-push hooks.")
+    parser = argparse.ArgumentParser(description="Install ai-linter git pre-commit and pre-push hooks.")
     parser.add_argument("target", nargs="?", default=".", help="Target git repository path (default: current directory)")
     parser.add_argument("--uninstall", action="store_true", help="Remove only the ai-dev-tools block from the hook")
     parser.add_argument("--pre-push", action="store_true", help="Target the git pre-push hook instead of pre-commit")  # noqa: 5

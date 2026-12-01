@@ -37,7 +37,8 @@ AMBIGUOUS_MASS_UNIT_RE = re.compile(
 class WebAdapter:
     name: str = "web"
     extensions: tuple[str, ...] = (
-        ".html", ".htm", ".js", ".jsx", ".ts", ".tsx", ".vue", ".svelte", ".css", ".scss"
+        ".html", ".htm", ".js", ".jsx", ".ts", ".tsx", ".vue", ".svelte",
+        ".astro", ".mdx", ".razor", ".cshtml", ".css", ".scss", ".sass", ".less", ".pcss",
     )
 
     def detect(self, root: Path) -> bool:
@@ -156,6 +157,28 @@ class WebAdapter:
         for idx, line in enumerate(source.splitlines(), 1):
             if POSITIVE_TABINDEX_RE.search(line):
                 sites.append(Site(file=path, line=idx, code=64, message="Positive tabindex disrupts logical focus order"))
+            elif re.search(r"<(?:div|span)\b[^>]*(?:onClick|@click)=", line, re.IGNORECASE):
+                if "onKeyDown" not in line and "onKeyUp" not in line and "role=" not in line:
+                    sites.append(Site(file=path, line=idx, code=64, message="Clickable non-button element lacks role or keyboard handler"))
+        return sites
+
+    def precision_hazards(self, path: Path, source: str) -> list[Site]:
+        sites: list[Site] = []
+        for idx, line in enumerate(source.splitlines(), 1):
+            if re.search(r"<input\b[^>]*type=[\"']number[\"'][^>]*step=[\"']0?\.\d{1,2}[\"']", line, re.IGNORECASE):
+                sites.append(Site(file=path, line=idx, code=34, message="Low literal step truncation on number input"))
+        return sites
+
+    def missing_tooltip_sites(self, path: Path, source: str) -> list[Site]:
+        sites: list[Site] = []
+        if path.suffix.lower() not in (".html", ".htm", ".jsx", ".tsx", ".vue", ".svelte", ".astro"):
+            return sites
+        for idx, line in enumerate(source.splitlines(), 1):
+            m = re.search(r"<button\b([^>]*)>\s*(?:<(?:svg|img|i|span)\b[^>]*>\s*</(?:svg|img|i|span)>|<[A-Z]\w*Icon\b[^>]*/>)\s*</button>", line)
+            if m:
+                attrs = m.group(1)
+                if not any(tok in attrs for tok in ("title=", "data-tooltip=", "aria-label=")):
+                    sites.append(Site(file=path, line=idx, code=35, message="Icon-only button missing tooltip or aria-label"))
         return sites
 
     def raw_unicode_escape_sites(self, path: Path, source: str) -> list[Site]:
@@ -201,7 +224,7 @@ class WebAdapter:
         return sites
 
     def unreset_control_sites(self, path: Path, source: str) -> list[Site]:
-        if path.suffix not in (".css", ".scss"):
+        if path.suffix not in (".css", ".scss", ".sass", ".less", ".pcss"):
             return []
         if path.stem.lower() not in ("index", "app", "globals", "main", "styles"):
             return []
@@ -216,7 +239,7 @@ class WebAdapter:
 
     def micro_typography_sites(self, path: Path, source: str) -> list[Site]:
         sites: list[Site] = []
-        if path.suffix not in (".tsx", ".jsx", ".html", ".css", ".scss"):
+        if path.suffix not in (".tsx", ".jsx", ".html", ".htm", ".vue", ".svelte", ".astro", ".css", ".scss", ".sass", ".less", ".pcss"):
             return sites
         for idx, line in enumerate(source.splitlines(), 1):
             if MICRO_TEXT_RE.search(line):
@@ -224,7 +247,7 @@ class WebAdapter:
         return sites
 
     def svg_chart_sites(self, path: Path, source: str) -> list[Site]:
-        if path.suffix not in (".tsx", ".jsx") or "<svg" not in source:
+        if path.suffix not in (".tsx", ".jsx", ".vue", ".svelte") or "<svg" not in source:
             return []
         sites: list[Site] = []
         lines = source.splitlines()
@@ -241,7 +264,7 @@ class WebAdapter:
         return sites
 
     def ambiguous_unit_sites(self, path: Path, source: str) -> list[Site]:
-        if path.suffix not in (".tsx", ".jsx"):
+        if path.suffix not in (".tsx", ".jsx", ".html", ".htm", ".vue", ".svelte", ".astro"):
             return []
         sites: list[Site] = []
         for idx, line in enumerate(source.splitlines(), 1):
@@ -249,3 +272,61 @@ class WebAdapter:
             if AMBIGUOUS_MASS_UNIT_RE.search(clean):
                 sites.append(Site(file=path, line=idx, code=90, message="Ambiguous mass unit ('tons' or bare 't') in UI"))
         return sites
+
+
+class WebWrapperMixin:
+    """Shared delegation of web UI checks for hybrid desktop wrappers."""
+
+    _web = WebAdapter()
+    _host_suffixes: tuple[str, ...] = ()
+
+    def _skip_host(self, path: Path) -> bool:
+        return path.suffix.lower() in self._host_suffixes
+
+    def tooltip_literal_sites(self, path: Path, source: str) -> list[Site]:
+        return [] if self._skip_host(path) else self._web.tooltip_literal_sites(path, source)
+
+    def color_literal_sites(self, path: Path, source: str) -> list[Site]:
+        return [] if self._skip_host(path) else self._web.color_literal_sites(path, source)
+
+    def wheel_hazards(self, path: Path, source: str) -> list[Site]:
+        return [] if self._skip_host(path) else self._web.wheel_hazards(path, source)
+
+    def selectable_text_hazards(self, path: Path, source: str) -> list[Site]:
+        return [] if self._skip_host(path) else self._web.selectable_text_hazards(path, source)
+
+    def precision_hazards(self, path: Path, source: str) -> list[Site]:
+        return [] if self._skip_host(path) else self._web.precision_hazards(path, source)
+
+    def missing_tooltip_sites(self, path: Path, source: str) -> list[Site]:
+        return [] if self._skip_host(path) else self._web.missing_tooltip_sites(path, source)
+
+    def layout_hazards(self, path: Path, source: str) -> list[Site]:
+        return [] if self._skip_host(path) else self._web.layout_hazards(path, source)
+
+    def design_token_sites(self, path: Path, source: str) -> list[Site]:
+        return [] if self._skip_host(path) else self._web.design_token_sites(path, source)
+
+    def keyboard_operability_sites(self, path: Path, source: str) -> list[Site]:
+        return [] if self._skip_host(path) else self._web.keyboard_operability_sites(path, source)
+
+    def raw_unicode_escape_sites(self, path: Path, source: str) -> list[Site]:
+        return [] if self._skip_host(path) else self._web.raw_unicode_escape_sites(path, source)
+
+    def unguarded_mutation_sites(self, path: Path, source: str) -> list[Site]:
+        return [] if self._skip_host(path) else self._web.unguarded_mutation_sites(path, source)
+
+    def unbounded_collection_sites(self, path: Path, source: str) -> list[Site]:
+        return [] if self._skip_host(path) else self._web.unbounded_collection_sites(path, source)
+
+    def unreset_control_sites(self, path: Path, source: str) -> list[Site]:
+        return [] if self._skip_host(path) else self._web.unreset_control_sites(path, source)
+
+    def micro_typography_sites(self, path: Path, source: str) -> list[Site]:
+        return [] if self._skip_host(path) else self._web.micro_typography_sites(path, source)
+
+    def svg_chart_sites(self, path: Path, source: str) -> list[Site]:
+        return [] if self._skip_host(path) else self._web.svg_chart_sites(path, source)
+
+    def ambiguous_unit_sites(self, path: Path, source: str) -> list[Site]:
+        return [] if self._skip_host(path) else self._web.ambiguous_unit_sites(path, source)

@@ -12,7 +12,7 @@ from install_hooks import install_hook as install_git_hook, uninstall_hook as un
 from utils import IS_WINDOWS, format_command_path, get_user_home
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-LINTER_SCRIPT = REPO_ROOT / "scripts" / "claudemd_linter.py"
+LINTER_SCRIPT = REPO_ROOT / "scripts" / "ai_linter.py"
 
 
 def get_hook_paths(workspace: Path) -> dict[str, list[Path]]:

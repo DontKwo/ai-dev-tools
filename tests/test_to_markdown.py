@@ -2,7 +2,6 @@ import unittest
 from pathlib import Path
 import zlib
 import tempfile
-import os
 
 from scripts.to_markdown import extract_pdf_fallback
 

@@ -68,7 +68,7 @@ class SetupGuiModel:
     skill_bundle: str = "all"
     git_hook_enabled: bool = True
     git_pre_push_enabled: bool = True
-    git_hook_command: str = "uv run --no-project python scripts/claudemd_linter.py . --diff"
+    git_hook_command: str = "uv run --no-project python scripts/ai_linter.py . --diff"
 
     def to_config_dict(self) -> dict[str, Any]:
         parsed_skips: list[int | str] = []
@@ -133,7 +133,7 @@ class SetupGuiModel:
         if isinstance(hooks_sec, dict):
             self.git_hook_enabled = bool(hooks_sec.get("git_pre_commit", True))
             self.git_hook_command = str(
-                hooks_sec.get("command", "uv run --no-project python scripts/claudemd_linter.py . --diff")
+                hooks_sec.get("command", "uv run --no-project python scripts/ai_linter.py . --diff")
             )
 
     def load_preset(self, preset_name: str) -> None:

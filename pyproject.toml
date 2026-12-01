@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "ai-dev-tools"
 version = "0.2.0"
-description = "Universal AI developer tools suite: multi-editor skills, 90-rule AST & UI linter, MCP server, and unified CLI."
+description = "Universal AI developer tools suite: multi-editor skills, 112-rule universal multi-language & UI linter, MCP server, and unified CLI."
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }
@@ -20,6 +20,14 @@ dependencies = [
 test = [
   "pytest>=8.0.0",
 ]
+tools = [
+  "pillow>=10.0.0",
+  "playwright>=1.40.0",
+  "pypdf>=4.0.0",
+  "pdfplumber>=0.10.0",
+  "pyyaml>=6.0",
+  "vulture>=2.10",
+]
 
 [project.scripts]
 adt = "scripts.cli:main"
@@ -27,7 +35,8 @@ aitools = "scripts.cli:main"
 aiui = "scripts.aiui:main"
 aiskills = "scripts.skills_manager:main"
 aidoctor = "scripts.doctor:main"
-ailint = "scripts.claudemd_linter:main"
+ailint = "scripts.ai_linter:main"
+ai-linter = "scripts.ai_linter:main"
 aifix = "scripts.lint_fixer:main"
 airepo = "scripts.repo_map:main"
 aicontext = "scripts.pack_context:main"
