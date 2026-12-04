@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Unit tests for pack_context.py."""
 import io
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -14,7 +15,6 @@ class TestPackContext(unittest.TestCase):
         self.temp_dir = Path(tempfile.mkdtemp())
 
     def tearDown(self) -> None:
-        import shutil
         shutil.rmtree(self.temp_dir, ignore_errors=True)
 
     @patch("subprocess.run")

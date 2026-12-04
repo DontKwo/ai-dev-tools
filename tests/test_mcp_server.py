@@ -1,4 +1,5 @@
 import json
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -8,6 +9,7 @@ from unittest.mock import MagicMock, patch
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from mcp.server import (
+    TOOL_HANDLERS,
     TOOLS,
     handle_tool_call,
     main,
@@ -63,12 +65,12 @@ class TestMCPServer(unittest.TestCase):
         self.assertIn("lint ok", res[0].get("text", ""))
 
     def test_tools_list_count(self) -> None:
-        """Verify all 38 tools are defined."""
-        self.assertEqual(len(TOOLS), 38)
-        for t in TOOLS:
-            self.assertIn("name", t)
-            self.assertIn("description", t)
-            self.assertIn("inputSchema", t)
+        """Verify all 40 tools are defined."""
+        self.assertEqual(len(TOOLS), 40)
+        for tool_def in TOOLS:
+            self.assertIn("name", tool_def)
+            self.assertIn("description", tool_def)
+            self.assertIn("inputSchema", tool_def)
 
     def _simulate_request(self, payload: dict) -> str:
         """Helper to simulate JSON-RPC request and capture stdout."""
@@ -235,13 +237,46 @@ class TestMCPServer(unittest.TestCase):
         handle_tool_call("humanize_text", {"target": "doc.md", "fix": True})
         handle_tool_call("lookup_ui_ux_design", {"query": "dark mode", "category": "colors"})
         handle_tool_call("manage_memory", {"action": "record", "topic": "style", "note": "terse"})
-        self.assertEqual(mock_run.call_count, 5)
+        handle_tool_call("run_deep_dive_survey", {"target": ".", "topic": "audit", "scaffold": True})
+        handle_tool_call("continue_work", {"target": ".", "plan": "Finish task", "json": True})
+        handle_tool_call("run_linter", {"target": ".", "level": "strict", "full_scan": True, "diff_only": False})
+        self.assertEqual(mock_run.call_count, 8)
+        last_cmd = mock_run.call_args[0][0]
+        self.assertIn("--level", last_cmd)
+        self.assertIn("--full", last_cmd)
 
     def test_tool_handlers_parity_with_tools(self) -> None:
-        from mcp.server import TOOL_HANDLERS
         tool_names = {t["name"] for t in TOOLS}
         handler_names = set(TOOL_HANDLERS.keys())
         self.assertEqual(tool_names, handler_names)
+
+    def test_run_command_tool_timeout_and_new_params(self) -> None:
+        with patch("subprocess.run", side_effect=subprocess.TimeoutExpired(cmd="git", timeout=3)):
+            res = run_command_tool(["git", "status"], timeout=3)
+            self.assertIn("timed out after 3s", res)
+
+        with patch("mcp.server.run_command_tool", return_value="None. Lint clean.") as mock_run:
+            out = handle_tool_call("run_linter", {"level": "safe"})
+            self.assertIn("None. Lint clean.", out[0]["text"])
+            cmd = mock_run.call_args[0][0]
+            self.assertIn("--level", cmd)
+            self.assertIn("safe", cmd)
+
+        with patch("mcp.server.run_command_tool", return_value="None. Lint clean.") as mock_run:
+            handle_tool_call("run_linter", {"profile": "standard"})
+            cmd = mock_run.call_args[0][0]
+            self.assertIn("--skip", cmd)
+
+        with patch("mcp.server.run_command_tool", return_value="hit") as mock_run:
+            handle_tool_call("search_codebase", {"query": "def\\s+foo", "regex": True})
+            cmd = mock_run.call_args[0][0]
+            self.assertIn("--regex", cmd)
+
+    def test_invalid_cwd_and_required_arg_rejected(self) -> None:
+        bad_cwd = handle_tool_call("run_linter", {"cwd": "Z:/nonexistent_dir_adt_check"})
+        self.assertIn("Error:", bad_cwd[0]["text"])
+        bad_arg = handle_tool_call("search_codebase", {"query": 123})
+        self.assertIn("Error:", bad_arg[0]["text"])
 
 
 if __name__ == "__main__":

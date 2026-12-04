@@ -125,6 +125,35 @@ class TestScraplingTool(unittest.TestCase):
         result = extract_from_html(blocked_html)
         self.assertIn("Access restricted", result)
 
+    def test_isolate_target_container_nested_divs_and_read_cap(self) -> None:
+        html = (
+            "<html><body>"
+            "<div class='sidebar'>Sidebar</div>"
+            "<div id='main-content'><div class='inner'><p>Nested paragraph</p></div><span>Tail</span></div>"
+            "<footer>Foot</footer>"
+            "</body></html>"
+        )
+        isolated = isolate_target_container(html, "#main-content")
+        self.assertIn("Nested paragraph", isolated)
+        self.assertIn("Tail", isolated)
+        self.assertNotIn("Sidebar", isolated)
+        self.assertNotIn("Foot", isolated)
+
+        mock_resp = MagicMock()
+        mock_resp.__enter__.return_value = mock_resp
+        mock_resp.headers.get_content_charset.return_value = "utf-8"
+        mock_resp.read.return_value = b"<html><body><main><h1>OK</h1></main></body></html>"
+        with patch("urllib.request.urlopen", return_value=mock_resp):
+            out = extract_from_url("https://example.com/doc")
+            self.assertIn("OK", out)
+            mock_resp.read.assert_called_once_with(5 * 1024 * 1024)
+
+    def test_table_cell_nested_code_preserved(self) -> None:
+        table_html = "<table><tr><th>Flag</th><th>Effect</th></tr><tr><td><code>--diff</code></td><td><br>Only modified</td></tr></table>"
+        md_out = extract_from_html(table_html)
+        self.assertIn("`--diff`", md_out)
+        self.assertIn("Only modified", md_out)
+
 
 if __name__ == "__main__":
     unittest.main()

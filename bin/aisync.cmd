@@ -1,7 +1,9 @@
 @echo off
-where uv >nul 2>&1
+set "ROOT=%~dp0.."
+where uv >nul 2>nul
 if %errorlevel% equ 0 (
-    uv run --no-project python "%~dp0..\scripts\sync_rules.py" %*
+    uv run --no-project python "%ROOT%\scripts\sync_rules.py" %*
 ) else (
-    python "%~dp0..\scripts\sync_rules.py" %*
+    python "%ROOT%\scripts\sync_rules.py" %*
 )
+exit /b %errorlevel%

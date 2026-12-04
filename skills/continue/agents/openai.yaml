@@ -1,0 +1,3 @@
+interface:
+  display_name: "Continue"
+  short_description: "Resume interrupted work after a context or quota cutoff by checking live..."

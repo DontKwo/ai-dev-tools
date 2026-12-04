@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Standard Model Context Protocol (MCP) Server for Developer's AI Tools.
-Exposes the 112-rule linter, safe auto-fixer, token reducers, and encoding cleaner
+Exposes the 115-rule linter, safe auto-fixer, token reducers, and encoding cleaner
 directly as native MCP tools to Claude, Cursor, Windsurf, Cline, and Antigravity.
 """
 
@@ -10,83 +10,139 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
+import time
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-LINTER_SCRIPT = REPO_ROOT / "scripts" / "ai_linter.py"
-FIXER_SCRIPT = REPO_ROOT / "scripts" / "lint_fixer.py"
-REPO_MAP_SCRIPT = REPO_ROOT / "scripts" / "repo_map.py"
-ENCODING_SCRIPT = REPO_ROOT / "scripts" / "clean_encoding.py"
-DOCTOR_SCRIPT = REPO_ROOT / "scripts" / "doctor.py"
-PRUNE_SCRIPT = REPO_ROOT / "scripts" / "prune_dead_code.py"
-BOOST_SCRIPT = REPO_ROOT / "scripts" / "boost_types.py"
-DEPS_SCRIPT = REPO_ROOT / "scripts" / "check_dependencies.py"
-MARKDOWN_SCRIPT = REPO_ROOT / "scripts" / "to_markdown.py"
-TREE_SCRIPT = REPO_ROOT / "scripts" / "dir_overview.py"
-SEARCH_SCRIPT = REPO_ROOT / "scripts" / "fast_search.py"
-SLICE_SCRIPT = REPO_ROOT / "scripts" / "slice_file.py"
-DIFF_SCRIPT = REPO_ROOT / "scripts" / "redact_diff.py"
-ROLLBACK_SCRIPT = REPO_ROOT / "scripts" / "rollback.py"
-SYNC_SCRIPT = REPO_ROOT / "scripts" / "sync_rules.py"
-TEST_RUNNER_SCRIPT = REPO_ROOT / "scripts" / "smart_test_runner.py"
-TOKEN_BUDGET_SCRIPT = REPO_ROOT / "scripts" / "token_budget.py"
-PACK_CONTEXT_SCRIPT = REPO_ROOT / "scripts" / "pack_context.py"
-SECRET_SCRIPT = REPO_ROOT / "scripts" / "secret_sanitizer.py"
-HOOK_SCRIPT = REPO_ROOT / "scripts" / "install_antigravity_hooks.py"
-VARS_SCRIPT = REPO_ROOT / "scripts" / "check_variable_names.py"
-SPELL_SCRIPT = REPO_ROOT / "scripts" / "spell_checker.py"
-GRILL_SCRIPT = REPO_ROOT / "scripts" / "grill_user.py"
-TYPE_COVERAGE_SCRIPT = REPO_ROOT / "scripts" / "type_coverage.py"
-AIUI_SCRIPT = REPO_ROOT / "scripts" / "aiui.py"
-SKILLS_SCRIPT = REPO_ROOT / "scripts" / "skills_manager.py"
-LINK_CHECKER_SCRIPT = REPO_ROOT / "scripts" / "link_checker.py"
-TOKEN_COMPRESSOR_SCRIPT = REPO_ROOT / "scripts" / "token_compressor.py"
-CONTEXT_MODE_SCRIPT = REPO_ROOT / "scripts" / "context_mode.py"
-CODE_REVIEW_GRAPH_SCRIPT = REPO_ROOT / "scripts" / "code_review_graph.py"
-SCRAPLING_SCRIPT = REPO_ROOT / "scripts" / "scrapling_tool.py"
-DIAGRAM_SCRIPT = REPO_ROOT / "scripts" / "diagram_generator.py"
-HUMANIZER_SCRIPT = REPO_ROOT / "scripts" / "humanizer_tool.py"
-MEMORY_SCRIPT = REPO_ROOT / "scripts" / "memory_tool.py"
-UI_UX_SEARCH_SCRIPT = REPO_ROOT / "scripts" / "ui_ux_search.py"
+if __package__ in (None, ""):
+    _pkg_parent = str(Path(__file__).resolve().parent.parent)
+    if _pkg_parent not in sys.path:
+        sys.path.insert(0, _pkg_parent)
+
+from scripts.paths import get_package_root, get_scripts_dir, is_repo_checkout  # noqa: 12
+from scripts.token_compressor import compress_command_output as rtk_compress  # noqa: 12
+from scripts.tools_config import resolve_linter_profile  # noqa: 12
+
+REPO_ROOT = get_package_root()
+SCRIPTS_DIR = get_scripts_dir()
+LINTER_SCRIPT = SCRIPTS_DIR / "ai_linter.py"
+FIXER_SCRIPT = SCRIPTS_DIR / "lint_fixer.py"
+REPO_MAP_SCRIPT = SCRIPTS_DIR / "repo_map.py"
+ENCODING_SCRIPT = SCRIPTS_DIR / "clean_encoding.py"
+DOCTOR_SCRIPT = SCRIPTS_DIR / "doctor.py"
+PRUNE_SCRIPT = SCRIPTS_DIR / "prune_dead_code.py"
+BOOST_SCRIPT = SCRIPTS_DIR / "boost_types.py"
+DEPS_SCRIPT = SCRIPTS_DIR / "check_dependencies.py"
+MARKDOWN_SCRIPT = SCRIPTS_DIR / "to_markdown.py"
+TREE_SCRIPT = SCRIPTS_DIR / "dir_overview.py"
+SEARCH_SCRIPT = SCRIPTS_DIR / "fast_search.py"
+SLICE_SCRIPT = SCRIPTS_DIR / "slice_file.py"
+DIFF_SCRIPT = SCRIPTS_DIR / "redact_diff.py"
+ROLLBACK_SCRIPT = SCRIPTS_DIR / "rollback.py"
+SYNC_SCRIPT = SCRIPTS_DIR / "sync_rules.py"
+TEST_RUNNER_SCRIPT = SCRIPTS_DIR / "smart_test_runner.py"
+TOKEN_BUDGET_SCRIPT = SCRIPTS_DIR / "token_budget.py"
+PACK_CONTEXT_SCRIPT = SCRIPTS_DIR / "pack_context.py"
+SECRET_SCRIPT = SCRIPTS_DIR / "secret_sanitizer.py"
+HOOK_SCRIPT = SCRIPTS_DIR / "install_antigravity_hooks.py"
+VARS_SCRIPT = SCRIPTS_DIR / "check_variable_names.py"
+SPELL_SCRIPT = SCRIPTS_DIR / "spell_checker.py"
+GRILL_SCRIPT = SCRIPTS_DIR / "grill_user.py"
+TYPE_COVERAGE_SCRIPT = SCRIPTS_DIR / "type_coverage.py"
+AIUI_SCRIPT = SCRIPTS_DIR / "aiui.py"
+SKILLS_SCRIPT = SCRIPTS_DIR / "skills_manager.py"
+LINK_CHECKER_SCRIPT = SCRIPTS_DIR / "link_checker.py"
+TOKEN_COMPRESSOR_SCRIPT = SCRIPTS_DIR / "token_compressor.py"
+CONTEXT_MODE_SCRIPT = SCRIPTS_DIR / "context_mode.py"
+CODE_REVIEW_GRAPH_SCRIPT = SCRIPTS_DIR / "code_review_graph.py"
+SCRAPLING_SCRIPT = SCRIPTS_DIR / "scrapling_tool.py"
+DIAGRAM_SCRIPT = SCRIPTS_DIR / "diagram_generator.py"
+HUMANIZER_SCRIPT = SCRIPTS_DIR / "humanizer_tool.py"
+MEMORY_SCRIPT = SCRIPTS_DIR / "memory_tool.py"
+UI_UX_SEARCH_SCRIPT = SCRIPTS_DIR / "ui_ux_search.py"
+DEEP_DIVE_SCRIPT = SCRIPTS_DIR / "deep_dive.py"
+CONTINUE_SCRIPT = SCRIPTS_DIR / "continue_work.py"
 
 IS_WINDOWS = platform.system() == "Windows"
 BASE_CMD: list[str] = (
     ["uv", "run", "--no-project", "python"]
-    if shutil.which("uv")
+    if is_repo_checkout() and shutil.which("uv")
     else [sys.executable or ("python" if IS_WINDOWS else "python3")]
 )
 
 
-def send_response(response: dict) -> None:
-    body = json.dumps(response)
-    sys.stdout.write(f"Content-Length: {len(body.encode('utf-8'))}\r\n\r\n{body}")
-    sys.stdout.flush()
+MAX_TOOL_OUTPUT_CHARS = 100_000
 
 
-def run_command_tool(cmd: list[str], cwd: Path | None = None) -> str:
+def _is_mocked_io() -> bool:
+    return (
+        "Mock" in type(sys.stdin.readline).__name__
+        or "Mock" in type(sys.stdout.write).__name__
+        or not hasattr(sys.stdin, "buffer")
+        or not hasattr(sys.stdout, "buffer")
+    )
+
+
+def send_response(response: dict, use_ndjson: bool = False) -> None:
+    body = json.dumps(response, ensure_ascii=False)
+    if _is_mocked_io():
+        if use_ndjson:
+            sys.stdout.write(body + "\n")
+        else:
+            sys.stdout.write(f"Content-Length: {len(body.encode('utf-8'))}\r\n\r\n{body}")
+        sys.stdout.flush()
+        return
+    body_bytes = body.encode("utf-8")
+    if use_ndjson:
+        sys.stdout.buffer.write(body_bytes + b"\n")
+    else:
+        header = f"Content-Length: {len(body_bytes)}\r\n\r\n".encode("ascii")
+        sys.stdout.buffer.write(header + body_bytes)
+    sys.stdout.buffer.flush()
+
+
+def _truncate_output(output: str) -> str:
+    if len(output) <= MAX_TOOL_OUTPUT_CHARS:
+        return output
+    head = output[:50_000]
+    tail = output[-45_000:]
+    omitted = len(output) - len(head) - len(tail)
+    return f"{head}\n\n... [truncated {omitted} chars] ...\n\n{tail}"
+
+
+def run_command_tool(cmd: list[str], cwd: Path | None = None, timeout: int = 120) -> str:
+    work_dir = cwd or (REPO_ROOT if is_repo_checkout() else Path.cwd())
+    if cwd is not None and not Path(cwd).is_dir():
+        return f"Error executing tool: Working directory does not exist: {cwd}"
     try:
         res = subprocess.run(
             cmd,
-            cwd=str(cwd or REPO_ROOT),
+            cwd=str(work_dir),
             capture_output=True,
             text=True,
             encoding="utf-8",
             errors="replace",
+            timeout=timeout,
             check=False,
         )
         output = res.stdout
         if res.stderr:
             output += ("\n" if output else "") + res.stderr
-        return output or "Executed successfully with no output."
+        return _truncate_output(output or "Executed successfully with no output.")
+    except subprocess.TimeoutExpired:
+        return f"Error executing tool: Command timed out after {timeout}s."
     except Exception as e:
         return f"Error executing tool: {e}"
 
 
 def resolve_cwd(arguments: dict, target_key: str = "target") -> Path | None:
-    if "cwd" in arguments and arguments["cwd"]:
-        return Path(arguments["cwd"]).resolve()
+    if not isinstance(arguments, dict):
+        return None
+    raw_cwd = arguments.get("cwd")
+    if isinstance(raw_cwd, str) and raw_cwd.strip():
+        return Path(raw_cwd).expanduser().resolve()
     target = arguments.get(target_key)
-    if target:
+    if isinstance(target, str) and target.strip() and "://" not in target:
         tp = Path(target)
         if tp.is_dir():
             return tp.resolve()
@@ -98,147 +154,152 @@ def resolve_cwd(arguments: dict, target_key: str = "target") -> Path | None:
 TOOLS = [
     {
         "name": "run_linter",
-        "description": "Run the 112-rule universal ai-linter across all programming languages, UI frameworks, and Markdown files to detect AI writing fluff, syntax, repo standards, and UI flaws.",
+        "description": "Run 115-rule polyglot AST, UI, repo, and style linter.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "target": {"type": "string", "description": "Target file or directory path (default: current directory)"},
-                "diff_only": {"type": "boolean", "description": "Only lint modified/untracked git files"},
-                "no_cache": {"type": "boolean", "description": "Bypass incremental caching and force full re-scan"},
+                "target": {"type": "string", "description": "Path (default: .)"},
+                "diff_only": {"type": "boolean", "description": "Git changed files only"},
+                "full_scan": {"type": "boolean", "description": "Scan entire tree"},
+                "level": {"type": "string", "enum": ["safe", "standard", "strict", "full"], "description": "Strictness (default: strict)"},
+                "profile": {"type": "string", "enum": ["safe", "standard", "strict", "full"], "description": "Preset profile"},
+                "no_cache": {"type": "boolean", "description": "Bypass cache"},
             },
         },
     },
     {
         "name": "run_safe_fixer",
-        "description": "Apply guaranteed, 100% deterministic safe fixes for mechanical rules (== None -> is None, curly quotes, non-breaking spaces). NEVER touches em dashes.",
+        "description": "Apply safe mechanical fixes (null checks, quotes, nbsp). Skips em dashes.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "target": {"type": "string", "description": "Target file or directory to fix"},
-                "dry_run": {"type": "boolean", "description": "Preview fixes without modifying files"},
-                "fix_emojis": {"type": "boolean", "description": "Safely strip unicode emojis"},
+                "target": {"type": "string", "description": "Path"},
+                "dry_run": {"type": "boolean", "description": "Preview only"},
+                "fix_emojis": {"type": "boolean", "description": "Strip emojis"},
             },
             "required": ["target"],
         },
     },
     {
         "name": "get_symbol_map",
-        "description": "Generate an ultra-compact, token-efficient architectural map of classes, methods, and functions across a codebase.",
+        "description": "Compact AST map of classes, methods, and functions.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "target": {"type": "string", "description": "Root path of repository or directory"},
-                "max_lines": {"type": "integer", "description": "Maximum lines in output (default: 300)"},
+                "target": {"type": "string", "description": "Root path"},
+                "max_lines": {"type": "integer", "description": "Line cap (default: 300)"},
             },
         },
     },
     {
         "name": "clean_mojibake",
-        "description": "Scan and clean corrupted character encodings, double-encoded UTF-8/Windows-1252 sequences, and broken placeholders.",
+        "description": "Repair corrupted UTF-8/Windows-1252 mojibake.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "target": {"type": "string", "description": "File or folder to clean"},
-                "dry_run": {"type": "boolean", "description": "Preview changes without writing"},
-                "degrees_to_word": {"type": "boolean", "description": "Replace '°' with 'degrees'"},
+                "target": {"type": "string", "description": "File or dir"},
+                "dry_run": {"type": "boolean", "description": "Preview only"},
+                "degrees_to_word": {"type": "boolean", "description": "Replace degree sign with 'degrees'"},
             },
         },
     },
     {
         "name": "check_environment_health",
-        "description": "Run diagnostic check on AI tool configurations, Python version, dependencies, and verify path health.",
+        "description": "Audit AI tool configs, Python runtime, and paths.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "heal": {"type": "boolean", "description": "Automatically heal broken or stale linter paths"},
+                "heal": {"type": "boolean", "description": "Auto-heal stale paths"},
+                "cwd": {"type": "string", "description": "Working directory"},
             },
         },
     },
     {
         "name": "prune_dead_code",
-        "description": "Safely detect and prune unused imports (zombie imports) and detect dead functions/classes via AST analysis.",
+        "description": "Detect unused imports and dead symbols via AST.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "target": {"type": "string", "description": "Target file or directory to scan"},
-                "fix": {"type": "boolean", "description": "Safely remove unused imports in-place"},
+                "target": {"type": "string", "description": "Path"},
+                "fix": {"type": "boolean", "description": "Remove unused imports in-place"},
             },
         },
     },
     {
         "name": "boost_type_annotations",
-        "description": "Infer and apply type annotations to unannotated functions based on default values and return types (Rule 11).",
+        "description": "Infer and apply Python parameter/return type annotations (Rule 11).",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "target": {"type": "string", "description": "Target file or directory to boost"},
-                "fix": {"type": "boolean", "description": "Apply inferred type annotations in-place"},
-                "fallback_any": {"type": "boolean", "description": "Annotate uninferrable parameters with Any"},
+                "target": {"type": "string", "description": "Path"},
+                "fix": {"type": "boolean", "description": "Write in-place"},
+                "fallback_any": {"type": "boolean", "description": "Use Any for unknowns"},
             },
         },
     },
     {
         "name": "scan_hallucinated_dependencies",
-        "description": "Scan codebase for AI-hallucinated imports, undeclared packages, and unused dependencies.",
+        "description": "Detect hallucinated, undeclared, or unused Python imports.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "target": {"type": "string", "description": "Target file or directory to scan"},
-                "strict": {"type": "boolean", "description": "Fail on undeclared dependencies"},
+                "target": {"type": "string", "description": "Path"},
+                "strict": {"type": "boolean", "description": "Fail on undeclared deps"},
             },
         },
     },
     {
         "name": "convert_to_markdown",
-        "description": "Convert PDF, DOCX, PPTX, XLSX, CSV, IPYNB, or HTML to structured, token-efficient Markdown.",
+        "description": "Convert PDF, DOCX, PPTX, XLSX, CSV, IPYNB, or HTML to Markdown.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "target": {"type": "string", "description": "Path to document file to convert"},
-                "max_pages": {"type": "integer", "description": "Maximum pages/slides/sheets to parse"},
-                "max_lines": {"type": "integer", "description": "Maximum output lines to emit"},
-                "meta": {"type": "boolean", "description": "Prepend document metadata frontmatter"},
+                "target": {"type": "string", "description": "File path"},
+                "max_pages": {"type": "integer", "description": "Page/slide cap"},
+                "max_lines": {"type": "integer", "description": "Line cap"},
+                "meta": {"type": "boolean", "description": "Prepend metadata header"},
             },
             "required": ["target"],
         },
     },
     {
         "name": "get_codebase_tree",
-        "description": "Generate a clean, token-efficient directory tree with file sizes and line counts.",
+        "description": "Directory hierarchy with optional sizes and line counts.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "target": {"type": "string", "description": "Root directory path"},
-                "depth": {"type": "integer", "description": "Maximum tree depth (default: 3)"},
-                "ext": {"type": "string", "description": "Filter by comma-separated extensions (e.g. py,ts)"},
-                "stats": {"type": "boolean", "description": "Include line counts and file sizes"},
+                "target": {"type": "string", "description": "Root dir"},
+                "depth": {"type": "integer", "description": "Max depth (default: 3)"},
+                "ext": {"type": "string", "description": "Extensions CSV (e.g. py,ts)"},
+                "stats": {"type": "boolean", "description": "Include sizes/lines"},
             },
         },
     },
     {
         "name": "search_codebase",
-        "description": "Fast regex and symbol search across text files with context lines and token caps.",
+        "description": "Fast regex/literal search with context and result caps.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "query": {"type": "string", "description": "Regex or literal search string"},
-                "target": {"type": "string", "description": "Target directory or file"},
-                "context": {"type": "integer", "description": "Context lines around match (default: 1)"},
-                "ext": {"type": "string", "description": "Filter extensions (e.g. py,md)"},
-                "max_results": {"type": "integer", "description": "Maximum matches to return (default: 30)"},
-                "ignore_case": {"type": "boolean", "description": "Case-insensitive search"},
+                "query": {"type": "string", "description": "Search query"},
+                "target": {"type": "string", "description": "Path"},
+                "regex": {"type": "boolean", "description": "Regex mode"},
+                "context": {"type": "integer", "description": "Context lines (default: 1)"},
+                "ext": {"type": "string", "description": "Extensions CSV"},
+                "max_results": {"type": "integer", "description": "Max matches (default: 30)"},
+                "ignore_case": {"type": "boolean", "description": "Case-insensitive"},
             },
             "required": ["query"],
         },
     },
     {
         "name": "slice_file_lines",
-        "description": "Read exact line ranges, head, or tail of files with line numbers for token efficiency.",
+        "description": "Read exact line range, head, or tail with line numbers.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "target": {"type": "string", "description": "Path to file"},
-                "range": {"type": "string", "description": "Line range (e.g. 50-100)"},
+                "target": {"type": "string", "description": "File path"},
+                "range": {"type": "string", "description": "Range (e.g. 50-100)"},
                 "head": {"type": "integer", "description": "First N lines"},
                 "tail": {"type": "integer", "description": "Last N lines"},
             },
@@ -247,353 +308,420 @@ TOOLS = [
     },
     {
         "name": "redact_git_diff",
-        "description": "Compress git diff outputs for LLM prompts by focusing on AST-level changes (60-80% token savings).",
+        "description": "Compress git diff around changed symbols.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "staged": {"type": "boolean", "description": "Diff staged changes"},
-                "commit": {"type": "string", "description": "Diff against specific commit (e.g. HEAD~1)"},
-                "max_lines": {"type": "integer", "description": "Maximum diff lines to return (default: 300)"},
-                "stat": {"type": "boolean", "description": "Include compression statistics"},
+                "staged": {"type": "boolean", "description": "Staged changes"},
+                "commit": {"type": "string", "description": "Base ref"},
+                "max_lines": {"type": "integer", "description": "Line cap (default: 300)"},
+                "stat": {"type": "boolean", "description": "Show savings stats"},
+                "cwd": {"type": "string", "description": "Working directory"},
             },
         },
     },
     {
         "name": "manage_checkpoints",
-        "description": "Save instant workspace snapshots, preview diffs, and rollback code edits if AI makes broken changes.",
+        "description": "Save, diff, list, clear, or restore workspace checkpoints.",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "action": {
                     "type": "string",
                     "enum": ["save", "restore", "diff", "list", "clear"],
-                    "description": "Checkpoint operation to perform",
+                    "description": "Action",
                 },
-                "name": {"type": "string", "description": "Checkpoint name (optional)"},
+                "name": {"type": "string", "description": "Checkpoint name"},
+                "cwd": {"type": "string", "description": "Working directory"},
             },
             "required": ["action"],
         },
     },
     {
         "name": "sync_rules",
-        "description": "Synchronize development and linting rules across all configured AI tools.",
+        "description": "Sync rule files across installed AI editors.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "source": {"type": "string", "description": "Specific rule file path to copy from"},
-                "dry_run": {"type": "boolean", "description": "Preview sync without writing"},
+                "source": {"type": "string", "description": "Template path"},
+                "dry_run": {"type": "boolean", "description": "Preview only"},
+                "cwd": {"type": "string", "description": "Working directory"},
             },
         },
     },
     {
         "name": "smart_test_runner",
-        "description": "Run unit tests impacted by modified Python files using AST dependency analysis.",
+        "description": "Run unit tests impacted by changed files via AST graph.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "files": {"type": "array", "items": {"type": "string"}, "description": "Specific files or tests to check"},
-                "all": {"type": "boolean", "description": "Run all tests unconditionally"},
+                "files": {"type": "array", "items": {"type": "string"}, "description": "Files or tests"},
+                "all": {"type": "boolean", "description": "Run full suite"},
                 "runner": {"type": "string", "enum": ["unittest", "pytest"], "description": "Test runner"},
+                "cwd": {"type": "string", "description": "Working directory"},
             },
         },
     },
     {
         "name": "analyze_token_budget",
-        "description": "Calculate token usage and context budget across files and directories.",
+        "description": "Estimate token usage across files and directories.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "target": {"type": "string", "description": "Target file or directory (default: current directory)"},
-                "threshold": {"type": "integer", "description": "Token threshold to flag large files (default: 5000)"},
+                "target": {"type": "string", "description": "Path (default: .)"},
+                "threshold": {"type": "integer", "description": "Flag threshold (default: 5000)"},
             },
         },
     },
     {
         "name": "pack_context_bundle",
-        "description": "Bundle codebase context, diffs, and symbol maps into token-efficient LLM payloads.",
+        "description": "Bundle files, diffs, and symbol maps into compact payloads.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "files": {"type": "array", "items": {"type": "string"}, "description": "Files to include in bundle"},
-                "diff": {"type": "boolean", "description": "Include git diff"},
-                "staged": {"type": "boolean", "description": "Include staged git diff"},
-                "symbols": {"type": "boolean", "description": "Include codebase symbol map"},
+                "files": {"type": "array", "items": {"type": "string"}, "description": "Files"},
+                "diff": {"type": "boolean", "description": "Include diff"},
+                "staged": {"type": "boolean", "description": "Include staged diff"},
+                "symbols": {"type": "boolean", "description": "Include symbol map"},
+                "cwd": {"type": "string", "description": "Working directory"},
             },
         },
     },
     {
         "name": "scan_secrets",
-        "description": "Scan and mask API keys, tokens, and credentials before AI prompt transmission.",
+        "description": "Scan and mask API keys, tokens, and credentials.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "target": {"type": "string", "description": "Target file or directory"},
-                "mask": {"type": "boolean", "description": "Return file content with credentials masked"},
+                "target": {"type": "string", "description": "Path"},
+                "mask": {"type": "boolean", "description": "Mask output"},
             },
         },
     },
     {
         "name": "install_completion_hooks",
-        "description": "Configure Antigravity completion hook to trigger linter when tasks finish.",
+        "description": "Install or remove Antigravity task-completion lint hooks.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "scope": {"type": "string", "enum": ["workspace", "global", "both"], "description": "Target scope"},
-                "event": {"type": "string", "enum": ["PostInvocation", "Stop"], "description": "Completion event"},
-                "remove": {"type": "boolean", "description": "Uninstall the hook"},
+                "scope": {"type": "string", "enum": ["workspace", "global", "both"], "description": "Scope"},
+                "event": {"type": "string", "enum": ["PostInvocation", "Stop"], "description": "Event"},
+                "remove": {"type": "boolean", "description": "Remove hook"},
+                "cwd": {"type": "string", "description": "Working directory"},
             },
         },
     },
     {
         "name": "audit_variable_names",
-        "description": "Audit Python codebase for short, cryptic, or non-descriptive variable and parameter names.",
+        "description": "Audit Python files for vague or single-letter identifiers.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "target": {"type": "string", "description": "Target file or directory (default: current directory)"},
+                "target": {"type": "string", "description": "Path (default: .)"},
             },
         },
     },
     {
         "name": "check_spelling",
-        "description": "Check codebase source files, comments, and documentation for spelling errors and typos.",
+        "description": "Check identifiers, comments, and docs for typos.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "target": {"type": "string", "description": "Target file or directory (default: current directory)"},
+                "target": {"type": "string", "description": "Path (default: .)"},
             },
         },
     },
     {
         "name": "grill_user",
-        "description": "Grill the user relentlessly about a plan, decision, or idea to stress-test their thinking.",
+        "description": "Stress-test a plan or design via frontier questioning.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "topic": {"type": "string", "description": "The topic, plan, decision, or idea to grill the user about."},
+                "topic": {"type": "string", "description": "Topic or plan"},
+                "async_mode": {"type": "boolean", "description": "Output non-blocking defaults"},
+                "cwd": {"type": "string", "description": "Working directory"},
             },
         },
     },
     {
         "name": "analyze_type_coverage",
-        "description": "Analyze type annotation coverage for parameters and return types across a file or directory tree.",
+        "description": "Report parameter and return type annotation coverage.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "target": {"type": "string", "description": "The file or directory to analyze (default is current directory)."},
+                "target": {"type": "string", "description": "Path (default: .)"},
             },
         },
     },
     {
         "name": "ui_lint",
-        "description": "Run multi-framework static and runtime UI checks across components, layouts, and test evidence.",
+        "description": "Run multi-framework UI quality, a11y, and evidence audit.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "target": {"type": "string", "description": "The file or directory to analyze (default: current directory)."},
+                "target": {"type": "string", "description": "Path (default: .)"},
             },
         },
     },
     {
         "name": "ui_evidence_summary",
-        "description": "Summarize and inspect ui_evidence.json interaction logs, test cases, and layout findings.",
+        "description": "Summarize ui_evidence.json logs and layout findings.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "target": {"type": "string", "description": "Target project root directory (default: current directory)."},
+                "target": {"type": "string", "description": "Root (default: .)"},
             },
         },
     },
     {
         "name": "manage_skills",
-        "description": "Inspect, list, status, toggle, or synchronize AI agent skills across editors.",
+        "description": "List, inspect, toggle, or sync editor skills.",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "action": {
                     "type": "string",
                     "enum": ["list", "status", "enable", "disable", "sync"],
-                    "description": "Action to perform (default: 'status')",
+                    "description": "Action (default: status)",
                 },
-                "skill": {"type": "string", "description": "Skill name for enable/disable actions"},
-                "tools": {"type": "string", "description": "Comma-separated target editors (antigravity, claude, cursor, etc.)"},
+                "skill": {"type": "string", "description": "Skill name"},
+                "tools": {"type": "string", "description": "Editors CSV (for status/sync)"},
+                "scope": {"type": "string", "enum": ["workspace", "global", "both"], "description": "Scope"},
+                "workspace": {"type": "string", "description": "Target workspace"},
+                "dry_run": {"type": "boolean", "description": "Preview only"},
+                "link": {"type": "boolean", "description": "Symlink skills on sync"},
+                "cwd": {"type": "string", "description": "Working directory"},
             },
         },
     },
     {
         "name": "check_links",
-        "description": "Audit markdown links, local file references, heading anchors, and release download targets.",
+        "description": "Audit markdown links, anchors, and release targets.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "target": {"type": "string", "description": "Target directory or markdown file (default: current directory)"},
-                "check_external": {"type": "boolean", "description": "Validate external HTTP/HTTPS URLs"},
-                "verbose": {"type": "boolean", "description": "Print per-file scan output"},
+                "target": {"type": "string", "description": "Path (default: .)"},
+                "check_external": {"type": "boolean", "description": "Check HTTP URLs"},
+                "verbose": {"type": "boolean", "description": "Verbose output"},
             },
         },
     },
     {
         "name": "compress_command_output",
-        "description": "Run a shell-free command through the RTK output compressor or filter verbose terminal text for 60-90% token savings.",
+        "description": "Run or filter command output through RTK token compressor.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "command": {"type": "string", "description": "Command name for selecting compression rules when filtering raw_output"},
-                "raw_output": {"type": "string", "description": "Optional pre-captured terminal output to compress"},
-                "run_args": {"type": "array", "items": {"type": "string"}, "description": "Optional command argument array to execute directly and compress"},
-                "cwd": {"type": "string", "description": "Working directory"},
+                "command": {"type": "string", "description": "Command label"},
+                "raw_output": {"type": "string", "description": "Captured text"},
+                "run_args": {"type": "array", "items": {"type": "string"}, "description": "Command argv"},
+                "caveman": {"type": "boolean", "description": "Ultra-terse output"},
+                "cwd": {"type": "string", "description": "Working dir"},
             },
         },
     },
     {
         "name": "ctx_execute",
-        "description": "Execute a subprocess in Context Mode, compressing and capping output to a concise summary.",
+        "description": "Run command in Context Mode sandbox and cap summary lines.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "command_args": {"type": "array", "items": {"type": "string"}, "description": "Command and arguments to execute"},
-                "max_lines": {"type": "integer", "description": "Maximum summary lines (default: 80)"},
-                "cwd": {"type": "string", "description": "Working directory"},
+                "command_args": {"type": "array", "items": {"type": "string"}, "description": "Command argv"},
+                "max_lines": {"type": "integer", "description": "Line cap (default: 80)"},
+                "cwd": {"type": "string", "description": "Working dir"},
             },
             "required": ["command_args"],
         },
     },
     {
         "name": "ctx_search_index",
-        "description": "Index workspace text files with SQLite FTS5 and retrieve BM25-ranked snippets for targeted queries.",
+        "description": "Query workspace SQLite FTS5 index with BM25 snippets.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "query": {"type": "string", "description": "Search query keywords"},
-                "target": {"type": "string", "description": "Repository root path (default: current directory)"},
-                "limit": {"type": "integer", "description": "Maximum snippets to return (default: 8)"},
-                "reindex": {"type": "boolean", "description": "Force incremental re-index before searching"},
+                "query": {"type": "string", "description": "Query"},
+                "target": {"type": "string", "description": "Root (default: .)"},
+                "limit": {"type": "integer", "description": "Max hits (default: 8)"},
+                "reindex": {"type": "boolean", "description": "Force re-index"},
             },
             "required": ["query"],
         },
     },
     {
         "name": "ctx_session_summary",
-        "description": "Record or retrieve Context Mode compaction continuity events and live git summary.",
+        "description": "Record or read Context Mode session continuity events.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "action": {"type": "string", "enum": ["summary", "record"], "description": "Operation (default: summary)"},
-                "event_type": {"type": "string", "description": "Event category when action=record"},
-                "detail": {"type": "string", "description": "Event summary text when action=record"},
-                "target": {"type": "string", "description": "Repository root path"},
+                "action": {"type": "string", "enum": ["summary", "record"], "description": "Action (default: summary)"},
+                "event_type": {"type": "string", "description": "Category"},
+                "detail": {"type": "string", "description": "Summary"},
+                "target": {"type": "string", "description": "Root"},
             },
         },
     },
     {
         "name": "analyze_blast_radius",
-        "description": "Compute transitive dependents, affected unit tests, and risk score for a target file using code_review_graph.",
+        "description": "Compute transitive dependents, impacted tests, and risk.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "target": {"type": "string", "description": "File or repository path to analyze"},
-                "multi_lang": {"type": "boolean", "description": "Include TS/JS, Rust, Kotlin, C#, and PowerShell files"},
-                "cwd": {"type": "string", "description": "Repository working directory"},
+                "target": {"type": "string", "description": "File or repo path"},
+                "multi_lang": {"type": "boolean", "description": "Include polyglot files"},
+                "cwd": {"type": "string", "description": "Working dir"},
             },
             "required": ["target"],
         },
     },
     {
         "name": "extract_web_content",
-        "description": "Extract clean documentation, articles, and markdown tables from web URLs or local HTML files using adaptive selectors (Scrapling).",
+        "description": "Extract markdown, text, or tables from URLs/HTML via Scrapling.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "target": {"type": "string", "description": "Web URL (http/https) or local HTML file path"},
-                "selector": {"type": "string", "description": "Optional CSS selector targeting a container (#id, .class, tag)"},
-                "format": {"type": "string", "enum": ["markdown", "text", "html"], "description": "Output format (default: markdown)"},
+                "target": {"type": "string", "description": "URL or HTML path"},
+                "selector": {"type": "string", "description": "CSS selector"},
+                "format": {"type": "string", "enum": ["markdown", "text", "html"], "description": "Format"},
             },
             "required": ["target"],
         },
     },
     {
         "name": "generate_diagram",
-        "description": "Generate self-contained SVG or HTML diagrams for architecture, sequence flows, workflows, and timelines without Mermaid dependencies.",
+        "description": "Generate standalone SVG/HTML flow, sequence, quadrant, timeline, or arch diagrams.",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "type": {"type": "string", "enum": ["flow", "sequence", "quadrant", "timeline", "architecture"], "description": "Diagram type"},
-                "title": {"type": "string", "description": "Diagram title"},
-                "data": {"type": "string", "description": "Optional JSON string specifying nodes, edges, or layers"},
-                "html": {"type": "boolean", "description": "Wrap diagram in responsive HTML viewer"},
+                "title": {"type": "string", "description": "Title"},
+                "data": {"type": "string", "description": "JSON data"},
+                "html": {"type": "boolean", "description": "Wrap in HTML"},
+                "cwd": {"type": "string", "description": "Working directory"},
             },
             "required": ["type"],
         },
     },
     {
         "name": "humanize_text",
-        "description": "Audit and strip AI writing tells (em dashes, negative parallelisms, copulative avoidance, fluff words) from text or markdown files.",
+        "description": "Audit and clean AI writing patterns from text/markdown.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "target": {"type": "string", "description": "Path to text or markdown file"},
-                "fix": {"type": "boolean", "description": "Apply clean mechanical fixes in-place"},
+                "target": {"type": "string", "description": "File path"},
+                "fix": {"type": "boolean", "description": "Fix in-place"},
             },
             "required": ["target"],
         },
     },
     {
         "name": "lookup_ui_ux_design",
-        "description": "Search 194 UI/UX rules, 80 visual aesthetics, color palettes, and Impeccable steering verbs (polish, bolder, quieter, typeset).",
+        "description": "Query UI/UX rules, visual styles, color tokens, and Impeccable verbs.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "query": {"type": "string", "description": "Design query keywords (e.g. 'dark mode', 'bolder', 'minimalist')"},
-                "category": {"type": "string", "enum": ["styles", "colors", "typography", "ux", "impeccable", "all"], "description": "Filter by category"},
+                "query": {"type": "string", "description": "Keywords or verb"},
+                "category": {"type": "string", "enum": ["styles", "colors", "typography", "ux", "impeccable", "all"], "description": "Catalog"},
+                "cwd": {"type": "string", "description": "Working directory"},
             },
             "required": ["query"],
         },
     },
     {
         "name": "manage_memory",
-        "description": "Search or record persistent two-tier project knowledge and user preferences in memory/ directory.",
+        "description": "Search, summarize, or record persistent memory notes.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "action": {"type": "string", "enum": ["search", "summary", "record"], "description": "Action to perform"},
-                "query": {"type": "string", "description": "Search query keywords when action=search"},
-                "topic": {"type": "string", "description": "Topic category when action=record"},
-                "note": {"type": "string", "description": "Memory note text when action=record"},
-                "project": {"type": "string", "description": "Project name when action=record"},
+                "action": {"type": "string", "enum": ["search", "summary", "record"], "description": "Action"},
+                "query": {"type": "string", "description": "Search query (for search)"},
+                "topic": {"type": "string", "description": "Topic (for record)"},
+                "note": {"type": "string", "description": "Note (for record)"},
+                "project": {"type": "string", "description": "Project"},
+                "cwd": {"type": "string", "description": "Working directory"},
             },
             "required": ["action"],
+        },
+    },
+    {
+        "name": "run_deep_dive_survey",
+        "description": "Survey codebase structure, gaps, and UI stacks to scaffold design doc.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "target": {"type": "string", "description": "Path (default: .)"},
+                "topic": {"type": "string", "description": "Topic"},
+                "scaffold": {"type": "boolean", "description": "Include design sections"},
+                "output": {"type": "string", "description": "Output path"},
+                "json": {"type": "boolean", "description": "JSON output"},
+            },
+        },
+    },
+    {
+        "name": "continue_work",
+        "description": "Inspect dirty files, lint reports, and checkpoints to resume interrupted tasks.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "target": {"type": "string", "description": "Root (default: .)"},
+                "plan": {"type": "string", "description": "Original plan"},
+                "json": {"type": "boolean", "description": "JSON output"},
+            },
         },
     },
 ]
 
 
+def _error_text(msg: str) -> list[dict]:
+    return [{"type": "text", "text": f"Error: {msg}"}]
+
+
+def _require_str_arg(arguments: dict, key: str) -> tuple[str | None, list[dict] | None]:
+    raw_val = arguments.get(key)
+    if not isinstance(raw_val, str) or not raw_val.strip():
+        return None, _error_text(f"Missing or invalid string parameter '{key}'.")
+    return raw_val, None
+
+
 def _handle_run_linter(arguments: dict, effective_cwd: Path | None) -> list[dict]:
-    target = arguments.get("target", ".")
+    target = str(arguments.get("target") or ".")
     cmd = BASE_CMD + [str(LINTER_SCRIPT), target]
     if arguments.get("diff_only"):
         cmd.append("--diff")
+    if arguments.get("full_scan"):
+        cmd.append("--full")
+    profile_name = arguments.get("profile")
+    if profile_name in ("safe", "standard", "strict", "full"):
+        prof = resolve_linter_profile(str(profile_name))
+        if not arguments.get("level"):
+            cmd.extend(["--level", str(prof.get("level", "strict"))])
+        skips = [str(c) for c in prof.get("skip", []) if str(c).isdigit()]
+        if skips:
+            cmd.extend(["--skip", ",".join(skips)])
+    if arguments.get("level") in ("safe", "standard", "strict", "full"):
+        cmd.extend(["--level", str(arguments["level"])])
     if arguments.get("no_cache"):
         cmd.append("--no-cache")
+    started_at = time.time()
     output = run_command_tool(cmd, cwd=effective_cwd)
-    # Inspect project-specific report
+    base_dir = effective_cwd or (REPO_ROOT if is_repo_checkout() else Path.cwd())
     target_path = Path(target)
-    project_root = (effective_cwd / target_path).resolve()
+    project_root = target_path.resolve() if target_path.is_absolute() else (base_dir / target_path).resolve()
     safe_name = re.sub(r"[^a-zA-Z0-9_-]", "_", project_root.name) or "project"
-    report_file = REPO_ROOT / "scripts" / f"lint_report_{safe_name}.txt"
-    if not report_file.exists():
-        report_file = REPO_ROOT / "scripts" / "lint_report.txt"
+    report_dir = SCRIPTS_DIR if is_repo_checkout() else (Path(tempfile.gettempdir()) / "ai-dev-tools-reports")
+    report_file = report_dir / f"lint_report_{safe_name}.txt"
     if report_file.exists():
         try:
-            report_content = report_file.read_text(encoding="utf-8")
-            output = f"{output}\n\n--- LINT REPORT ---\n{report_content}"
+            if report_file.stat().st_mtime >= started_at - 1.0:
+                report_content = report_file.read_text(encoding="utf-8", errors="replace")
+                output = _truncate_output(f"{output}\n\n--- LINT REPORT ---\n{report_content}")
         except OSError:
             return [{"type": "text", "text": output}]
     return [{"type": "text", "text": output}]
 
 
 def _handle_run_safe_fixer(arguments: dict, effective_cwd: Path | None) -> list[dict]:
-    target = arguments.get("target", ".")
-    cmd = BASE_CMD + [ str(FIXER_SCRIPT), target]
+    target = str(arguments.get("target") or ".")
+    cmd = BASE_CMD + [str(FIXER_SCRIPT), target]
     if arguments.get("dry_run", False):
         cmd.append("--dry-run")
     if arguments.get("fix_emojis", False):
@@ -603,16 +731,16 @@ def _handle_run_safe_fixer(arguments: dict, effective_cwd: Path | None) -> list[
 
 
 def _handle_get_symbol_map(arguments: dict, effective_cwd: Path | None) -> list[dict]:
-    target = arguments.get("target", ".")
+    target = str(arguments.get("target") or ".")
     max_lines = str(arguments.get("max_lines", 300))
-    cmd = BASE_CMD + [ str(REPO_MAP_SCRIPT), target, "--max-lines", max_lines]
+    cmd = BASE_CMD + [str(REPO_MAP_SCRIPT), target, "--max-lines", max_lines]
     output = run_command_tool(cmd, cwd=effective_cwd)
     return [{"type": "text", "text": output}]
 
 
 def _handle_clean_mojibake(arguments: dict, effective_cwd: Path | None) -> list[dict]:
-    target = arguments.get("target", ".")
-    cmd = BASE_CMD + [ str(ENCODING_SCRIPT), target]
+    target = str(arguments.get("target") or ".")
+    cmd = BASE_CMD + [str(ENCODING_SCRIPT), target]
     if arguments.get("dry_run", False):
         cmd.append("--dry-run")
     if arguments.get("degrees_to_word", False):
@@ -622,7 +750,7 @@ def _handle_clean_mojibake(arguments: dict, effective_cwd: Path | None) -> list[
 
 
 def _handle_check_environment_health(arguments: dict, effective_cwd: Path | None) -> list[dict]:
-    cmd = BASE_CMD + [ str(DOCTOR_SCRIPT)]
+    cmd = BASE_CMD + [str(DOCTOR_SCRIPT)]
     if arguments.get("heal", False):
         cmd.append("--heal")
     output = run_command_tool(cmd, cwd=effective_cwd)
@@ -630,8 +758,8 @@ def _handle_check_environment_health(arguments: dict, effective_cwd: Path | None
 
 
 def _handle_prune_dead_code(arguments: dict, effective_cwd: Path | None) -> list[dict]:
-    target = arguments.get("target", ".")
-    cmd = BASE_CMD + [ str(PRUNE_SCRIPT), target]
+    target = str(arguments.get("target") or ".")
+    cmd = BASE_CMD + [str(PRUNE_SCRIPT), target]
     if arguments.get("fix", False):
         cmd.append("--fix")
     output = run_command_tool(cmd, cwd=effective_cwd)
@@ -639,8 +767,8 @@ def _handle_prune_dead_code(arguments: dict, effective_cwd: Path | None) -> list
 
 
 def _handle_boost_type_annotations(arguments: dict, effective_cwd: Path | None) -> list[dict]:
-    target = arguments.get("target", ".")
-    cmd = BASE_CMD + [ str(BOOST_SCRIPT), target]
+    target = str(arguments.get("target") or ".")
+    cmd = BASE_CMD + [str(BOOST_SCRIPT), target]
     if arguments.get("fix", False):
         cmd.append("--fix")
     if arguments.get("fallback_any", False):
@@ -650,8 +778,8 @@ def _handle_boost_type_annotations(arguments: dict, effective_cwd: Path | None) 
 
 
 def _handle_scan_hallucinated_dependencies(arguments: dict, effective_cwd: Path | None) -> list[dict]:
-    target = arguments.get("target", ".")
-    cmd = BASE_CMD + [ str(DEPS_SCRIPT), target]
+    target = str(arguments.get("target") or ".")
+    cmd = BASE_CMD + [str(DEPS_SCRIPT), target]
     if arguments.get("strict", False):
         cmd.append("--strict")
     output = run_command_tool(cmd, cwd=effective_cwd)
@@ -659,11 +787,13 @@ def _handle_scan_hallucinated_dependencies(arguments: dict, effective_cwd: Path 
 
 
 def _handle_convert_to_markdown(arguments: dict, effective_cwd: Path | None) -> list[dict]:
-    target = arguments["target"]
-    cmd = BASE_CMD + [ str(MARKDOWN_SCRIPT), target]
-    if "max_pages" in arguments:
+    target, err = _require_str_arg(arguments, "target")
+    if err or target is None:
+        return err or _error_text("Missing target.")
+    cmd = BASE_CMD + [str(MARKDOWN_SCRIPT), target]
+    if "max_pages" in arguments and arguments["max_pages"] is not None:
         cmd.extend(["--max-pages", str(arguments["max_pages"])])
-    if "max_lines" in arguments:
+    if "max_lines" in arguments and arguments["max_lines"] is not None:
         cmd.extend(["--max-lines", str(arguments["max_lines"])])
     if arguments.get("meta"):
         cmd.append("--meta")
@@ -672,11 +802,11 @@ def _handle_convert_to_markdown(arguments: dict, effective_cwd: Path | None) -> 
 
 
 def _handle_get_codebase_tree(arguments: dict, effective_cwd: Path | None) -> list[dict]:
-    target = arguments.get("target", ".")
-    cmd = BASE_CMD + [ str(TREE_SCRIPT), target]
-    if "depth" in arguments:
+    target = str(arguments.get("target") or ".")
+    cmd = BASE_CMD + [str(TREE_SCRIPT), target]
+    if "depth" in arguments and arguments["depth"] is not None:
         cmd.extend(["--depth", str(arguments["depth"])])
-    if "ext" in arguments:
+    if "ext" in arguments and arguments["ext"]:
         cmd.extend(["--ext", str(arguments["ext"])])
     if arguments.get("stats"):
         cmd.append("--stats")
@@ -685,41 +815,49 @@ def _handle_get_codebase_tree(arguments: dict, effective_cwd: Path | None) -> li
 
 
 def _handle_search_codebase(arguments: dict, effective_cwd: Path | None) -> list[dict]:
-    query = arguments["query"]
-    target = arguments.get("target", ".")
-    cmd = BASE_CMD + [ str(SEARCH_SCRIPT), query, target]
-    if "context" in arguments:
+    query, err = _require_str_arg(arguments, "query")
+    if err or query is None:
+        return err or _error_text("Missing query.")
+    target = str(arguments.get("target") or ".")
+    cmd = BASE_CMD + [str(SEARCH_SCRIPT)]
+    if arguments.get("regex"):
+        cmd.append("--regex")
+    if "context" in arguments and arguments["context"] is not None:
         cmd.extend(["--context", str(arguments["context"])])
-    if "ext" in arguments:
+    if "ext" in arguments and arguments["ext"]:
         cmd.extend(["--ext", str(arguments["ext"])])
-    if "max_results" in arguments:
+    if "max_results" in arguments and arguments["max_results"] is not None:
         cmd.extend(["--max-results", str(arguments["max_results"])])
     if arguments.get("ignore_case"):
         cmd.append("--ignore-case")
+    cmd.extend(["--", query, target])
     output = run_command_tool(cmd, cwd=effective_cwd)
     return [{"type": "text", "text": output}]
 
 
 def _handle_slice_file_lines(arguments: dict, effective_cwd: Path | None) -> list[dict]:
-    target = arguments["target"]
-    cmd = BASE_CMD + [ str(SLICE_SCRIPT), target]
-    if "range" in arguments:
-        cmd.append(str(arguments["range"]))
-    if "head" in arguments:
+    target, err = _require_str_arg(arguments, "target")
+    if err or target is None:
+        return err or _error_text("Missing target.")
+    cmd = BASE_CMD + [str(SLICE_SCRIPT)]
+    if "head" in arguments and arguments["head"] is not None:
         cmd.extend(["--head", str(arguments["head"])])
-    if "tail" in arguments:
+    if "tail" in arguments and arguments["tail"] is not None:
         cmd.extend(["--tail", str(arguments["tail"])])
+    cmd.extend(["--", target])
+    if "range" in arguments and arguments["range"]:
+        cmd.append(str(arguments["range"]))
     output = run_command_tool(cmd, cwd=effective_cwd)
     return [{"type": "text", "text": output}]
 
 
 def _handle_redact_git_diff(arguments: dict, effective_cwd: Path | None) -> list[dict]:
-    cmd = BASE_CMD + [ str(DIFF_SCRIPT)]
+    cmd = BASE_CMD + [str(DIFF_SCRIPT)]
     if arguments.get("staged"):
         cmd.append("--staged")
-    if "commit" in arguments:
+    if "commit" in arguments and arguments["commit"]:
         cmd.extend(["--commit", str(arguments["commit"])])
-    if "max_lines" in arguments:
+    if "max_lines" in arguments and arguments["max_lines"] is not None:
         cmd.extend(["--max-lines", str(arguments["max_lines"])])
     if arguments.get("stat"):
         cmd.append("--stat")
@@ -728,8 +866,10 @@ def _handle_redact_git_diff(arguments: dict, effective_cwd: Path | None) -> list
 
 
 def _handle_manage_checkpoints(arguments: dict, effective_cwd: Path | None) -> list[dict]:
-    action = arguments["action"]
-    cmd = BASE_CMD + [ str(ROLLBACK_SCRIPT), action]
+    action, err = _require_str_arg(arguments, "action")
+    if err or action is None:
+        return err or _error_text("Missing action.")
+    cmd = BASE_CMD + [str(ROLLBACK_SCRIPT), action]
     if "name" in arguments and arguments["name"]:
         cmd.append(str(arguments["name"]))
     output = run_command_tool(cmd, cwd=effective_cwd)
@@ -737,20 +877,22 @@ def _handle_manage_checkpoints(arguments: dict, effective_cwd: Path | None) -> l
 
 
 def _handle_sync_rules(arguments: dict, effective_cwd: Path | None) -> list[dict]:
-    cmd = BASE_CMD + [ str(SYNC_SCRIPT)]
-    if "source" in arguments:
+    cmd = BASE_CMD + [str(SYNC_SCRIPT)]
+    if "source" in arguments and arguments["source"]:
         cmd.extend(["--source", str(arguments["source"])])
     if arguments.get("dry_run"):
         cmd.append("--dry-run")
+    if effective_cwd is not None:
+        cmd.extend(["--workspace", str(effective_cwd)])
     output = run_command_tool(cmd, cwd=effective_cwd)
     return [{"type": "text", "text": output}]
 
 
 def _handle_smart_test_runner(arguments: dict, effective_cwd: Path | None) -> list[dict]:
-    cmd = BASE_CMD + [ str(TEST_RUNNER_SCRIPT)]
+    cmd = BASE_CMD + [str(TEST_RUNNER_SCRIPT)]
     if arguments.get("all"):
         cmd.append("--all")
-    if "runner" in arguments:
+    if "runner" in arguments and arguments["runner"]:
         cmd.extend(["--runner", str(arguments["runner"])])
     if "files" in arguments and isinstance(arguments["files"], list):
         cmd.extend([str(f) for f in arguments["files"]])
@@ -759,16 +901,16 @@ def _handle_smart_test_runner(arguments: dict, effective_cwd: Path | None) -> li
 
 
 def _handle_analyze_token_budget(arguments: dict, effective_cwd: Path | None) -> list[dict]:
-    target = arguments.get("target", ".")
-    cmd = BASE_CMD + [ str(TOKEN_BUDGET_SCRIPT), target]
-    if "threshold" in arguments:
+    target = str(arguments.get("target") or ".")
+    cmd = BASE_CMD + [str(TOKEN_BUDGET_SCRIPT), target]
+    if "threshold" in arguments and arguments["threshold"] is not None:
         cmd.extend(["--threshold", str(arguments["threshold"])])
     output = run_command_tool(cmd, cwd=effective_cwd)
     return [{"type": "text", "text": output}]
 
 
 def _handle_pack_context_bundle(arguments: dict, effective_cwd: Path | None) -> list[dict]:
-    cmd = BASE_CMD + [ str(PACK_CONTEXT_SCRIPT)]
+    cmd = BASE_CMD + [str(PACK_CONTEXT_SCRIPT)]
     if arguments.get("diff"):
         cmd.append("--diff")
     if arguments.get("staged"):
@@ -782,8 +924,8 @@ def _handle_pack_context_bundle(arguments: dict, effective_cwd: Path | None) -> 
 
 
 def _handle_scan_secrets(arguments: dict, effective_cwd: Path | None) -> list[dict]:
-    target = arguments.get("target", ".")
-    cmd = BASE_CMD + [ str(SECRET_SCRIPT), target]
+    target = str(arguments.get("target") or ".")
+    cmd = BASE_CMD + [str(SECRET_SCRIPT), target]
     if arguments.get("mask"):
         cmd.append("--mask")
     output = run_command_tool(cmd, cwd=effective_cwd)
@@ -791,73 +933,93 @@ def _handle_scan_secrets(arguments: dict, effective_cwd: Path | None) -> list[di
 
 
 def _handle_install_completion_hooks(arguments: dict, effective_cwd: Path | None) -> list[dict]:
-    cmd = BASE_CMD + [ str(HOOK_SCRIPT)]
-    if "scope" in arguments:
+    cmd = BASE_CMD + [str(HOOK_SCRIPT)]
+    if "scope" in arguments and arguments["scope"]:
         cmd.extend(["--scope", str(arguments["scope"])])
-    if "event" in arguments:
+    if "event" in arguments and arguments["event"]:
         cmd.extend(["--event", str(arguments["event"])])
     if arguments.get("remove"):
         cmd.append("--remove")
+    if effective_cwd is not None:
+        cmd.extend(["--workspace", str(effective_cwd)])
     output = run_command_tool(cmd, cwd=effective_cwd)
     return [{"type": "text", "text": output}]
 
 
 def _handle_audit_variable_names(arguments: dict, effective_cwd: Path | None) -> list[dict]:
-    target = arguments.get("target", ".")
-    cmd = BASE_CMD + [ str(VARS_SCRIPT), target]
+    target = str(arguments.get("target") or ".")
+    cmd = BASE_CMD + [str(VARS_SCRIPT), target]
     output = run_command_tool(cmd, cwd=effective_cwd)
     return [{"type": "text", "text": output}]
 
 
 def _handle_check_spelling(arguments: dict, effective_cwd: Path | None) -> list[dict]:
-    target = arguments.get("target", ".")
-    cmd = BASE_CMD + [ str(SPELL_SCRIPT), target]
+    target = str(arguments.get("target") or ".")
+    cmd = BASE_CMD + [str(SPELL_SCRIPT), target]
     output = run_command_tool(cmd, cwd=effective_cwd)
     return [{"type": "text", "text": output}]
 
 
 def _handle_grill_user(arguments: dict, effective_cwd: Path | None) -> list[dict]:
-    topic = arguments.get("topic", "")
-    cmd = BASE_CMD + [str(GRILL_SCRIPT), topic]
+    topic = str(arguments.get("topic") or "")
+    cmd = BASE_CMD + [str(GRILL_SCRIPT)]
+    if arguments.get("async_mode"):
+        cmd.append("--async")
+    cmd.append(topic)
     output = run_command_tool(cmd, cwd=effective_cwd)
     return [{"type": "text", "text": output}]
 
 
-
 def _handle_analyze_type_coverage(arguments: dict, effective_cwd: Path | None) -> list[dict]:
-    target = arguments.get("target", ".")
+    target = str(arguments.get("target") or ".")
     cmd = BASE_CMD + [str(TYPE_COVERAGE_SCRIPT), target]
     output = run_command_tool(cmd, cwd=effective_cwd)
     return [{"type": "text", "text": output}]
 
 
 def _handle_ui_lint(arguments: dict, effective_cwd: Path | None) -> list[dict]:
-    target = arguments.get("target", ".")
+    target = str(arguments.get("target") or ".")
     cmd = BASE_CMD + [str(AIUI_SCRIPT), "audit", target]
     output = run_command_tool(cmd, cwd=effective_cwd)
     return [{"type": "text", "text": output}]
 
 
 def _handle_ui_evidence_summary(arguments: dict, effective_cwd: Path | None) -> list[dict]:
-    target = arguments.get("target", ".")
+    target = str(arguments.get("target") or ".")
     cmd = BASE_CMD + [str(AIUI_SCRIPT), "evidence", target]
     output = run_command_tool(cmd, cwd=effective_cwd)
     return [{"type": "text", "text": output}]
 
 
 def _handle_manage_skills(arguments: dict, effective_cwd: Path | None) -> list[dict]:
-    action = arguments.get("action", "status")
+    action = str(arguments.get("action") or "status")
     cmd = BASE_CMD + [str(SKILLS_SCRIPT), action]
-    if action in ("enable", "disable") and "skill" in arguments:
-        cmd.append(arguments["skill"])
-    if "tools" in arguments and arguments["tools"]:
-        cmd.extend(["--tools", arguments["tools"]])
+    if action in ("enable", "disable"):
+        skill_name, err = _require_str_arg(arguments, "skill")
+        if err or skill_name is None:
+            return err or _error_text("Missing skill name.")
+        cmd.append(skill_name)
+    if action == "status" and arguments.get("tools"):
+        cmd.extend(["--tools", str(arguments["tools"])])
+    if action in ("status", "sync"):
+        if arguments.get("scope"):
+            cmd.extend(["--scope", str(arguments["scope"])])
+        ws_val = arguments.get("workspace") or (str(effective_cwd) if effective_cwd is not None else None)
+        if ws_val:
+            cmd.extend(["--workspace", str(ws_val)])
+    if action == "sync":
+        if arguments.get("tools"):
+            cmd.extend(["--tools", str(arguments["tools"])])
+        if arguments.get("dry_run"):
+            cmd.append("--dry-run")
+        if arguments.get("link"):
+            cmd.append("--link")
     output = run_command_tool(cmd, cwd=effective_cwd)
     return [{"type": "text", "text": output}]
 
 
 def _handle_check_links(arguments: dict, effective_cwd: Path | None) -> list[dict]:
-    target = str(arguments.get("target", "."))
+    target = str(arguments.get("target") or ".")
     cmd = BASE_CMD + [str(LINK_CHECKER_SCRIPT), target]
     if arguments.get("check_external"):
         cmd.append("--check-external")
@@ -869,18 +1031,30 @@ def _handle_check_links(arguments: dict, effective_cwd: Path | None) -> list[dic
 
 def _handle_compress_command_output(arguments: dict, effective_cwd: Path | None) -> list[dict]:
     run_args = arguments.get("run_args")
-    if isinstance(run_args, list) and run_args:
-        cmd = BASE_CMD + [str(TOKEN_COMPRESSOR_SCRIPT), "--run", "--"] + [str(part) for part in run_args]
+    caveman = bool(arguments.get("caveman"))
+    if run_args is not None:
+        if not isinstance(run_args, list) or not run_args:
+            return _error_text("'run_args' must be a non-empty list of strings.")
+        cmd = BASE_CMD + [str(TOKEN_COMPRESSOR_SCRIPT), "--run"]
+        if caveman:
+            cmd.append("--caveman")
+        cmd.append("--")
+        cmd.extend([str(part) for part in run_args])
         output = run_command_tool(cmd, cwd=effective_cwd)
         return [{"type": "text", "text": output}]
-    sys.path.insert(0, str(REPO_ROOT / "scripts"))
-    from token_compressor import compress_command_output as rtk_compress  # noqa: 13
-    compressed, savings = rtk_compress(str(arguments.get("command", "")), str(arguments.get("raw_output", "")))
+    compressed, savings = rtk_compress(
+        str(arguments.get("command", "")),
+        str(arguments.get("raw_output", "")),
+        caveman=caveman,
+    )
     return [{"type": "text", "text": f"[RTK-Filter: {savings * 100:.1f}% token savings]\n{compressed}"}]
 
 
 def _handle_ctx_execute(arguments: dict, effective_cwd: Path | None) -> list[dict]:
-    command_args = [str(part) for part in arguments.get("command_args", [])]
+    raw_args = arguments.get("command_args")
+    if not isinstance(raw_args, list) or not raw_args:
+        return _error_text("'command_args' must be a non-empty list of command arguments.")
+    command_args = [str(part) for part in raw_args]
     max_lines = str(arguments.get("max_lines", 80))
     cmd = BASE_CMD + [str(CONTEXT_MODE_SCRIPT), "exec", "--max-lines", max_lines, "--"] + command_args
     output = run_command_tool(cmd, cwd=effective_cwd)
@@ -888,8 +1062,10 @@ def _handle_ctx_execute(arguments: dict, effective_cwd: Path | None) -> list[dic
 
 
 def _handle_ctx_search_index(arguments: dict, effective_cwd: Path | None) -> list[dict]:
-    query = str(arguments.get("query", ""))
-    target = str(arguments.get("target", "."))
+    query, err = _require_str_arg(arguments, "query")
+    if err or query is None:
+        return err or _error_text("Missing query.")
+    target = str(arguments.get("target") or ".")
     limit = str(arguments.get("limit", 8))
     cmd = BASE_CMD + [str(CONTEXT_MODE_SCRIPT), "search", query, target, "--limit", limit]
     if arguments.get("reindex"):
@@ -899,11 +1075,11 @@ def _handle_ctx_search_index(arguments: dict, effective_cwd: Path | None) -> lis
 
 
 def _handle_ctx_session_summary(arguments: dict, effective_cwd: Path | None) -> list[dict]:
-    action = str(arguments.get("action", "summary"))
-    target = str(arguments.get("target", "."))
+    action = str(arguments.get("action") or "summary")
+    target = str(arguments.get("target") or ".")
     if action == "record":
-        ev_type = str(arguments.get("event_type", "note"))
-        detail = str(arguments.get("detail", ""))
+        ev_type = str(arguments.get("event_type") or "note")
+        detail = str(arguments.get("detail") or "")
         cmd = BASE_CMD + [str(CONTEXT_MODE_SCRIPT), "record", ev_type, detail, "--target", target]
     else:
         cmd = BASE_CMD + [str(CONTEXT_MODE_SCRIPT), "summary", target]
@@ -912,7 +1088,9 @@ def _handle_ctx_session_summary(arguments: dict, effective_cwd: Path | None) -> 
 
 
 def _handle_analyze_blast_radius(arguments: dict, effective_cwd: Path | None) -> list[dict]:
-    target = str(arguments.get("target", "."))
+    target, err = _require_str_arg(arguments, "target")
+    if err or target is None:
+        return err or _error_text("Missing target.")
     cmd = BASE_CMD + [str(CODE_REVIEW_GRAPH_SCRIPT), target]
     if arguments.get("multi_lang"):
         cmd.append("--multi-lang")
@@ -921,7 +1099,9 @@ def _handle_analyze_blast_radius(arguments: dict, effective_cwd: Path | None) ->
 
 
 def _handle_extract_web_content(arguments: dict, effective_cwd: Path | None) -> list[dict]:
-    target = str(arguments.get("target", ""))
+    target, err = _require_str_arg(arguments, "target")
+    if err or target is None:
+        return err or _error_text("Missing target.")
     cmd = BASE_CMD + [str(SCRAPLING_SCRIPT), target]
     if "selector" in arguments and arguments["selector"]:
         cmd.extend(["-s", str(arguments["selector"])])
@@ -932,7 +1112,7 @@ def _handle_extract_web_content(arguments: dict, effective_cwd: Path | None) -> 
 
 
 def _handle_generate_diagram(arguments: dict, effective_cwd: Path | None) -> list[dict]:
-    diag_type = str(arguments.get("type", "flow"))
+    diag_type = str(arguments.get("type") or "flow")
     cmd = BASE_CMD + [str(DIAGRAM_SCRIPT), diag_type]
     if "title" in arguments and arguments["title"]:
         cmd.extend(["--title", str(arguments["title"])])
@@ -945,7 +1125,9 @@ def _handle_generate_diagram(arguments: dict, effective_cwd: Path | None) -> lis
 
 
 def _handle_humanize_text(arguments: dict, effective_cwd: Path | None) -> list[dict]:
-    target = str(arguments.get("target", ""))
+    target, err = _require_str_arg(arguments, "target")
+    if err or target is None:
+        return err or _error_text("Missing target.")
     cmd = BASE_CMD + [str(HUMANIZER_SCRIPT), target]
     if arguments.get("fix"):
         cmd.append("--fix")
@@ -954,8 +1136,10 @@ def _handle_humanize_text(arguments: dict, effective_cwd: Path | None) -> list[d
 
 
 def _handle_lookup_ui_ux_design(arguments: dict, effective_cwd: Path | None) -> list[dict]:
-    query = str(arguments.get("query", ""))
-    cmd = BASE_CMD + [str(UI_UX_SEARCH_SCRIPT), query]
+    query, err = _require_str_arg(arguments, "query")
+    if err or query is None:
+        return err or _error_text("Missing query.")
+    cmd = BASE_CMD + [str(UI_UX_SEARCH_SCRIPT), "--", query]
     if "category" in arguments and arguments["category"]:
         cmd.extend(["-c", str(arguments["category"])])
     output = run_command_tool(cmd, cwd=effective_cwd)
@@ -963,17 +1147,49 @@ def _handle_lookup_ui_ux_design(arguments: dict, effective_cwd: Path | None) -> 
 
 
 def _handle_manage_memory(arguments: dict, effective_cwd: Path | None) -> list[dict]:
-    action = str(arguments.get("action", "summary"))
+    action = str(arguments.get("action") or "summary")
     cmd = BASE_CMD + [str(MEMORY_SCRIPT), action]
-    if action == "search" and "query" in arguments:
-        cmd.append(str(arguments["query"]))
+    if action == "search":
+        query, err = _require_str_arg(arguments, "query")
+        if err or query is None:
+            return err or _error_text("Missing 'query' for memory search.")
+        cmd.append(query)
     elif action == "record":
-        if "topic" in arguments:
-            cmd.extend(["--topic", str(arguments["topic"])])
-        if "note" in arguments:
-            cmd.extend(["--note", str(arguments["note"])])
+        topic, err_t = _require_str_arg(arguments, "topic")
+        if err_t or topic is None:
+            return err_t or _error_text("Missing 'topic' for memory record.")
+        note, err_n = _require_str_arg(arguments, "note")
+        if err_n or note is None:
+            return err_n or _error_text("Missing 'note' for memory record.")
+        cmd.extend(["--topic", topic, "--note", note])
         if "project" in arguments and arguments["project"]:
             cmd.extend(["--project", str(arguments["project"])])
+    output = run_command_tool(cmd, cwd=effective_cwd)
+    return [{"type": "text", "text": output}]
+
+
+def _handle_run_deep_dive_survey(arguments: dict, effective_cwd: Path | None) -> list[dict]:
+    target = str(arguments.get("target") or ".")
+    cmd = BASE_CMD + [str(DEEP_DIVE_SCRIPT), target]
+    if arguments.get("topic"):
+        cmd.extend(["--topic", str(arguments["topic"])])
+    if arguments.get("scaffold"):
+        cmd.append("--scaffold")
+    if arguments.get("output"):
+        cmd.extend(["--output", str(arguments["output"])])
+    if arguments.get("json"):
+        cmd.append("--json")
+    output = run_command_tool(cmd, cwd=effective_cwd)
+    return [{"type": "text", "text": output}]
+
+
+def _handle_continue_work(arguments: dict, effective_cwd: Path | None) -> list[dict]:
+    target = str(arguments.get("target") or ".")
+    cmd = BASE_CMD + [str(CONTINUE_SCRIPT), target]
+    if arguments.get("plan"):
+        cmd.extend(["--plan", str(arguments["plan"])])
+    if arguments.get("json"):
+        cmd.append("--json")
     output = run_command_tool(cmd, cwd=effective_cwd)
     return [{"type": "text", "text": output}]
 
@@ -1017,48 +1233,74 @@ TOOL_HANDLERS = {
     "humanize_text": _handle_humanize_text,
     "lookup_ui_ux_design": _handle_lookup_ui_ux_design,
     "manage_memory": _handle_manage_memory,
+    "run_deep_dive_survey": _handle_run_deep_dive_survey,
+    "continue_work": _handle_continue_work,
 }
 
 
+def _normalize_relative_target(arguments: dict) -> dict:
+    """Resolve relative target paths against process CWD when explicit cwd is omitted."""
+    if arguments.get("cwd"):
+        return arguments
+    raw_t = arguments.get("target")
+    if isinstance(raw_t, str) and raw_t.strip() and raw_t.strip() != "." and "://" not in raw_t:
+        tp = Path(raw_t)
+        if not tp.is_absolute():
+            updated = dict(arguments)
+            updated["target"] = str((Path.cwd() / tp).resolve())
+            return updated
+    return arguments
+
+
 def handle_tool_call(name: str, arguments: dict) -> list[dict]:
+    if not isinstance(arguments, dict):
+        return _error_text("Tool arguments must be a JSON object.")
+    raw_cwd = arguments.get("cwd")
+    if raw_cwd is not None:
+        if not isinstance(raw_cwd, str) or not raw_cwd.strip():
+            return _error_text("Parameter 'cwd' must be a non-empty directory path.")
+        cwd_path = Path(raw_cwd).expanduser().resolve()
+        if not cwd_path.is_dir():
+            return _error_text(f"Working directory does not exist: {raw_cwd}")
+
     effective_cwd = resolve_cwd(arguments)
+    norm_args = _normalize_relative_target(arguments)
     handler = TOOL_HANDLERS.get(name)
     if handler:
-        return handler(arguments, effective_cwd)
+        try:
+            return handler(norm_args, effective_cwd)
+        except Exception as exc:
+            return _error_text(f"Tool '{name}' failed: {exc}")
     return [{"type": "text", "text": f"Error: Unknown tool '{name}'"}]
 
 
-def main() -> None:
-    buffer = ""
-    while True:
-        line = sys.stdin.readline()
-        if not line:
+def _read_exact_bytes(stream: object, length: int) -> bytes:
+    chunks: list[bytes] = []
+    remaining = length
+    read_fn = getattr(stream, "read")
+    while remaining > 0:
+        chunk = read_fn(remaining)
+        if not chunk:
             break
+        chunks.append(chunk)
+        remaining -= len(chunk)
+    return b"".join(chunks)
 
-        # Read JSON-RPC line or header
-        if line.lower().startswith("content-length:"):
-            length = int(line.split(":")[1].strip())
-            # Skip empty lines until body
-            while True:
-                blank = sys.stdin.readline()
-                if blank in ("\r\n", "\n", ""):
-                    break
-            raw_body = sys.stdin.read(length)
-            msg = json.loads(raw_body)
-        else:
-            line_str = line.strip()
-            if not line_str:
-                continue
-            try:
-                msg = json.loads(line_str)
-            except Exception:
-                continue
 
-        method = msg.get("method")
-        msg_id = msg.get("id")
+def _dispatch_message(msg: object, use_ndjson: bool) -> None:
+    if not isinstance(msg, dict):
+        send_response(
+            {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Invalid Request: expected JSON object."}},
+            use_ndjson=use_ndjson,
+        )
+        return
 
-        if method == "initialize":
-            send_response({
+    method = msg.get("method")
+    msg_id = msg.get("id")
+
+    if method == "initialize":
+        send_response(
+            {
                 "jsonrpc": "2.0",
                 "id": msg_id,
                 "result": {
@@ -1066,31 +1308,145 @@ def main() -> None:
                     "capabilities": {"tools": {}},
                     "serverInfo": {"name": "ai-dev-tools-mcp", "version": "1.0.0"},
                 },
-            })
-        elif method == "notifications/initialized":
-            pass
-        elif method == "tools/list":
-            send_response({
+            },
+            use_ndjson=use_ndjson,
+        )
+    elif method == "notifications/initialized":
+        pass
+    elif method == "tools/list":
+        send_response(
+            {
                 "jsonrpc": "2.0",
                 "id": msg_id,
                 "result": {"tools": TOOLS},
-            })
-        elif method == "tools/call":
-            params = msg.get("params", {})
-            name = params.get("name")
-            arguments = params.get("arguments", {})
-            result = handle_tool_call(name, arguments)
-            send_response({
+            },
+            use_ndjson=use_ndjson,
+        )
+    elif method == "tools/call":
+        params = msg.get("params")
+        if not isinstance(params, dict):
+            send_response(
+                {
+                    "jsonrpc": "2.0",
+                    "id": msg_id,
+                    "error": {"code": -32602, "message": "Invalid params: expected object."},
+                },
+                use_ndjson=use_ndjson,
+            )
+            return
+        name = params.get("name")
+        arguments = params.get("arguments")
+        if arguments is None:
+            arguments = {}
+        if not isinstance(name, str) or not name:
+            send_response(
+                {
+                    "jsonrpc": "2.0",
+                    "id": msg_id,
+                    "error": {"code": -32602, "message": "Invalid params: 'name' must be a non-empty string."},
+                },
+                use_ndjson=use_ndjson,
+            )
+            return
+        if not isinstance(arguments, dict):
+            result_blocks = _error_text("Invalid params: 'arguments' must be a JSON object.")
+            is_err = True
+        else:
+            result_blocks = handle_tool_call(name, arguments)
+            first_text = result_blocks[0].get("text", "") if result_blocks else ""
+            is_err = (name not in TOOL_HANDLERS) or first_text.startswith("Error:") or first_text.startswith("Error executing tool:")
+        payload: dict = {"content": result_blocks}
+        if is_err:
+            payload["isError"] = True
+        send_response(
+            {
                 "jsonrpc": "2.0",
                 "id": msg_id,
-                "result": {"content": result},
-            })
-        elif msg_id is not None:
-            send_response({
+                "result": payload,
+            },
+            use_ndjson=use_ndjson,
+        )
+    elif msg_id is not None:
+        send_response(
+            {
                 "jsonrpc": "2.0",
                 "id": msg_id,
                 "error": {"code": -32601, "message": f"Method not found: {method}"},
-            })
+            },
+            use_ndjson=use_ndjson,
+        )
+
+
+def main() -> None:
+    if _is_mocked_io():
+        while True:
+            line = sys.stdin.readline()
+            if not line:
+                break
+            if line.lower().startswith("content-length:"):
+                length = int(line.split(":")[1].strip())
+                while True:
+                    blank = sys.stdin.readline()
+                    if blank in ("\r\n", "\n", ""):
+                        break
+                raw_body = sys.stdin.read(length)
+                msg = json.loads(raw_body)
+                use_ndjson = False
+            else:
+                line_str = line.strip()
+                if not line_str:
+                    continue
+                try:
+                    msg = json.loads(line_str)
+                except Exception:
+                    continue
+                use_ndjson = True
+            _dispatch_message(msg, use_ndjson=use_ndjson)
+        return
+
+    stdin_buf = sys.stdin.buffer
+    while True:
+        raw_line = stdin_buf.readline()
+        if not raw_line:
+            break
+        if raw_line.lower().startswith(b"content-length:"):
+            try:
+                length = int(raw_line.split(b":", 1)[1].strip())
+            except ValueError:
+                send_response(
+                    {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Invalid Content-Length header"}},
+                    use_ndjson=False,
+                )
+                continue
+            while True:
+                hdr = stdin_buf.readline()
+                if hdr in (b"\r\n", b"\n", b""):
+                    break
+            raw_body = _read_exact_bytes(stdin_buf, length)
+            if len(raw_body) < length:
+                break
+            try:
+                msg = json.loads(raw_body.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                send_response(
+                    {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": f"Parse error: {exc}"}},
+                    use_ndjson=False,
+                )
+                continue
+            _dispatch_message(msg, use_ndjson=False)
+        else:
+            line_str = raw_line.decode("utf-8", errors="replace").strip()
+            if not line_str:
+                continue
+            try:
+                msg = json.loads(line_str)
+            except json.JSONDecodeError as exc:
+                send_response(
+                    {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": f"Parse error: {exc}"}},
+                    use_ndjson=True,
+                )
+                continue
+            _dispatch_message(msg, use_ndjson=True)
 
 
 if __name__ == "__main__":

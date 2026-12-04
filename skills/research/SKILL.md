@@ -1,10 +1,6 @@
 ---
 name: research
-description: >-
-  Dispatch a fresh-context research investigation against primary source files,
-  git history, or documentation and return concise cited findings. Use when an
-  open question needs deep file reading or log inspection without filling the
-  main conversation window.
+description: Run a fresh-context investigation over primary source files, git history, or docs and return concise cited findings.
 ---
 
 # Fresh-context research

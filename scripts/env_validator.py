@@ -36,18 +36,18 @@ def parse_file(filepath: Path) -> Tuple[Dict[str, str], Dict[str, str]]:
                     types[key] = t_ann
     return data, types
 
-def validate_type(val: str, t_ann: str) -> bool:
+def validate_type(raw_val: str, t_ann: str) -> bool:
     """Check if a value matches the requested type."""
     if t_ann == "int":
         try:
-            int(val)
+            int(raw_val)
             return True
         except ValueError:
             return False
     if t_ann == "bool":
-        return val.lower() in ("true", "false", "1", "0", "yes", "no")
+        return raw_val.lower() in ("true", "false", "1", "0", "yes", "no")
     if t_ann == "url":
-        return val.startswith("http://") or val.startswith("https://")
+        return raw_val.startswith("http://") or raw_val.startswith("https://")
     return True
 
 def validate_env(env_path: Path, example_path: Path) -> List[str]:

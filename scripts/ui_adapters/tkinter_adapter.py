@@ -10,7 +10,7 @@ from scripts.ui_models import (
     Site,
     UiFileFacts,
 )
-from scripts.ui_adapters.base import compute_source_hash
+from scripts.ui_adapters.base import compute_source_hash, iter_project_files
 
 TK_CONTROLS = {"Button", "Checkbutton", "Radiobutton", "Entry", "Combobox"}
 
@@ -20,10 +20,10 @@ class TkinterAdapter:
     extensions: tuple[str, ...] = (".py",)
 
     def detect(self, root: Path) -> bool:
-        for py_path in root.rglob("*.py"):
+        for py_path in iter_project_files(root, suffixes=(".py",)):
             try:
                 head = py_path.read_text(encoding="utf-8", errors="ignore")[:1000]
-                if "tkinter" in head or "from tkinter" in head:
+                if "import tkinter" in head or "from tkinter" in head:
                     return True
             except OSError:
                 continue

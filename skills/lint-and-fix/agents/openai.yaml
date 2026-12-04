@@ -1,3 +1,3 @@
 interface:
   display_name: "Lint And Fix"
-  short_description: "Run the 112-rule universal multi-language and multi-framework code quality, A..."
+  short_description: "Run 115-rule polyglot AST, UI, custom config, and style linter or..."

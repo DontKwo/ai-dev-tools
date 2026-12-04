@@ -1,24 +1,17 @@
 ---
 name: secret-sanitizer
-description: >-
-  Scan code, environment files, and diffs for exposed secrets, API keys, credentials, and tokens. Use before commits, PRs, or pushing to remote repositories.
+description: Scan code, env files, and git diffs for leaked secrets, API keys, and tokens before commits or PRs.
 ---
 
 # Secret Sanitizer
 
-Detect leaked credentials and authentication secrets before code changes leave the local workstation.
+Detect or mask leaked credentials before code leaves the workstation.
 
 ## Command
 
-Scan the repository or specific files:
-
 ```bash
-aitools secrets [target]
+aitools secrets [target] [--diff | --staged] [--mask] [--stdin]
 ```
-
-Options:
-- `--fail-on-secrets`: Return non-zero exit code if potential secrets are detected.
-- `--git-diff`: Limit scan to uncommitted git modifications.
 
 ## Monitored Secrets
 

@@ -1,7 +1,8 @@
-import unittest
-import tempfile
-from pathlib import Path
+import shutil
 import sys
+import tempfile
+import unittest
+from pathlib import Path
 
 # Append scripts dir to path to import type_coverage
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
@@ -13,7 +14,6 @@ class TestTypeCoverage(unittest.TestCase):
         self.temp_path = Path(self.temp_dir).resolve()
 
     def tearDown(self) -> None:
-        import shutil
         shutil.rmtree(self.temp_dir)
 
     def test_coverage_calculation(self) -> None:

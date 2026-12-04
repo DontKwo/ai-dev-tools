@@ -60,5 +60,20 @@ class TestRedactDiff(unittest.TestCase):
         output = redact_diff.run_git_diff(["--staged"])
         self.assertEqual(output, "Error executing git diff: git failed")
 
+    def test_diff_git_nested_b_path_and_binary_metadata(self) -> None:
+        raw_diff = (
+            "diff --git a/lib/b/nested.py b/lib/b/nested.py\n"
+            "index 111..222 100644\n"
+            "--- a/lib/b/nested.py\n"
+            "+++ b/lib/b/nested.py\n"
+            "@@ -1,1 +1,2 @@\n"
+            "+x = 1\n"
+            "diff --git a/assets/icon.png b/assets/icon.png\n"
+            "Binary files a/assets/icon.png and b/assets/icon.png differ\n"
+        )
+        redacted, _, _ = redact_diff.redact_diff_content(raw_diff)
+        self.assertIn("### File: `lib/b/nested.py`", redacted)
+        self.assertIn("Binary files", redacted)
+
 if __name__ == "__main__":
     unittest.main()

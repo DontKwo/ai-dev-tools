@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 from scripts.lint_fixer import fix_file, fix_line, process_file
 
@@ -63,6 +64,12 @@ class TestLintFixerMechanicalOperators(unittest.TestCase):
         raw = "if a == None or b != None:\n"
         fixed, changes = fix_line(raw, 1, Path("test.py"), fix_emojis=False)
         self.assertEqual(fixed, "if a is None or b is not None:\n")
+        self.assertEqual(len(changes), 2)
+
+    def test_yoda_none_operators(self) -> None:
+        raw = "if None == item or None != backup:\n"
+        fixed, changes = fix_line(raw, 1, Path("test.py"), fix_emojis=False)
+        self.assertEqual(fixed, "if item is None or backup is not None:\n")
         self.assertEqual(len(changes), 2)
 
     def test_non_python_files_skip_operator_fixes(self) -> None:
@@ -193,6 +200,63 @@ class TestLintFixerFileProcessing(unittest.TestCase):
         fixed_js, js_changes = fix_line(js_string, 1, Path("utils.ts"), fix_emojis=False)
         self.assertEqual(fixed_js, js_string)
         self.assertEqual(len(js_changes), 0)
+
+
+class TestLintFixerPythonSafety(unittest.TestCase):
+    """Test AST-safe Rule 15 token fixing and pre-write syntax validation."""
+
+    def test_none_comparison_not_rewritten_inside_strings_or_comments(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            sample = Path(tmpdir) / "safe_none.py"
+            source = (
+                'MSG = "x == None and y != None"\n'
+                'DOC = """\n'
+                'keep a == None untouched\n'
+                '"""\n'
+                '# comment x == None\n'
+                'def check(val: object) -> bool:\n'
+                '    return val == None\n'
+            )
+            sample.write_text(source, encoding="utf-8")
+            changes = fix_file(sample, dry_run=False, fix_emojis=False)
+            updated = sample.read_text(encoding="utf-8")
+            self.assertIn('MSG = "x == None and y != None"', updated)
+            self.assertIn("keep a == None untouched", updated)
+            self.assertIn("# comment x == None", updated)
+            self.assertIn("return val is None", updated)
+            self.assertEqual(changes, 1)
+
+    def test_ast_syntax_gate_aborts_corrupt_rewrite(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            sample = Path(tmpdir) / "valid_file.py"
+            original = "def ok(x: int) -> int:\n    return x + 1\n"
+            sample.write_text(original, encoding="utf-8")
+            with patch("scripts.lint_fixer.fix_line", return_value=("def broken(:\n", ["simulated corruption"])):
+                changes = fix_file(sample, dry_run=False, fix_emojis=False)
+            self.assertEqual(changes, 0)
+            self.assertEqual(sample.read_text(encoding="utf-8"), original)
+
+    def test_multiline_fstring_and_jsx_expression_preserved(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            py_sample = Path(tmpdir) / "fstr.py"
+            py_src = (
+                'MSG = f"""line one {"a == None"}\n'
+                'value != None\n'
+                '"""\n'
+                'def f(x: object) -> bool:\n'
+                '    return None == x\n'
+            )
+            py_sample.write_text(py_src, encoding="utf-8")
+            changes = fix_file(py_sample, dry_run=False, fix_emojis=False)
+            updated = py_sample.read_text(encoding="utf-8")
+            self.assertIn('{"a == None"}', updated)
+            self.assertIn("return x is None", updated)
+            self.assertEqual(changes, 1)
+
+            jsx_line, jsx_changes = fix_line(r'return <Expr code="\u00D7">x\u00D7y</Expr>;', 1, Path("c.tsx"), False)
+            self.assertIn('code="\\u00D7"', jsx_line)
+            self.assertIn(">x×y</Expr>", jsx_line)
+            self.assertEqual(len(jsx_changes), 1)
 
 
 if __name__ == "__main__":

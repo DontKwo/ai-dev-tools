@@ -1,7 +1,6 @@
 ---
 name: exhaustive-testing
-description: >-
-  Systematically discover interactive handlers, seed hostile test data, execute stateful model-based random sequences, and verify system invariants. Use when validating complex logic or user-facing applications.
+description: Discover interactive handlers, seed hostile inputs, run stateful model sequences, and verify invariants for complex or UI code.
 ---
 
 # Exhaustive Testing

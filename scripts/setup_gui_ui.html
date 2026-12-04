@@ -29,7 +29,7 @@
         <input data-testid="main.workspace_input" id="workspaceInput" class="grow" type="text" aria-label="Target Workspace Path" />
         <button type="button" data-testid="main.auto_detect" onclick="autoDetectTools()">Auto-Detect</button>
       </div>
-      <div class="row-flex" style="margin-top: 12px;">
+      <div class="row-flex mt-gap">
         <span><strong>Presets:</strong></span>
         <button type="button" data-testid="main.preset_full" onclick="applyPreset('full')">Full (Default)</button>
         <button type="button" data-testid="main.preset_strict" onclick="applyPreset('strict')">Strict</button>
@@ -39,14 +39,14 @@
       </div>
     </section>
 
-    <nav class="tabs" aria-label="Configuration Sections">
-      <button type="button" class="tab-btn active" data-testid="main.tab_tools" onclick="selectTab('tools', this)">AI Assistants &amp; Targets</button>
-      <button type="button" class="tab-btn" data-testid="main.tab_profile" onclick="selectTab('profile', this)">Linter &amp; Scope</button>
-      <button type="button" class="tab-btn" data-testid="main.tab_features" onclick="selectTab('features', this)">Skills &amp; MCP</button>
-      <button type="button" class="tab-btn" data-testid="main.tab_hooks" onclick="selectTab('hooks', this)">Git Hooks &amp; Safety</button>
+    <nav class="tabs" role="tablist" aria-label="Configuration Sections">
+      <button type="button" data-testid="main.tab_tools" id="tab-tools" role="tab" aria-selected="true" aria-controls="panel-tools" tabindex="0" class="tab-btn active" onclick="selectTab('tools', this)">AI Assistants &amp; Targets</button>
+      <button type="button" data-testid="main.tab_profile" id="tab-profile" role="tab" aria-selected="false" aria-controls="panel-profile" tabindex="-1" class="tab-btn" onclick="selectTab('profile', this)">Linter &amp; Scope</button>
+      <button type="button" data-testid="main.tab_features" id="tab-features" role="tab" aria-selected="false" aria-controls="panel-features" tabindex="-1" class="tab-btn" onclick="selectTab('features', this)">Skills &amp; MCP</button>
+      <button type="button" data-testid="main.tab_hooks" id="tab-hooks" role="tab" aria-selected="false" aria-controls="panel-hooks" tabindex="-1" class="tab-btn" onclick="selectTab('hooks', this)">Git Hooks &amp; Safety</button>
     </nav>
 
-    <section id="panel-tools" class="card">
+    <section id="panel-tools" role="tabpanel" aria-labelledby="tab-tools" class="card">
       <div class="grid-2">
         <div>
           <h3>AI Assistants</h3>
@@ -59,7 +59,7 @@
       </div>
     </section>
 
-    <section id="panel-profile" class="card hidden">
+    <section id="panel-profile" role="tabpanel" aria-labelledby="tab-profile" class="card hidden">
       <div class="grid-2">
         <div>
           <h3>Configuration Scope &amp; Mode</h3>
@@ -67,6 +67,7 @@
             <select data-testid="profile.scope_select" id="scopeSelect">
               <option value="workspace">Workspace (Recommended)</option>
               <option value="global">Global User Directory</option>
+              <option value="both">Both (Workspace + Global)</option>
             </select>
           </label>
           <label class="check-item">Write Mode:
@@ -81,10 +82,11 @@
           <h3>Strictness Profile</h3>
           <label class="check-item">Profile Level:
             <select data-testid="profile.level_select" id="profileSelect">
-              <option value="strict">Strict (All 112 Rules)</option>
+              <option value="strict">Strict (All 115 Rules)</option>
               <option value="standard">Standard (Core AST &amp; Hygiene)</option>
               <option value="safe">Safe (Safety &amp; Secrets Only)</option>
-              <option value="minimal">Minimal</option>
+              <option value="minimal">Minimal (Core Hygiene)</option>
+              <option value="full">Full (Strict + Runtime Evidence)</option>
             </select>
           </label>
           <label class="check-item">Skip Rule Codes:
@@ -94,7 +96,7 @@
       </div>
     </section>
 
-    <section id="panel-features" class="card hidden">
+    <section id="panel-features" role="tabpanel" aria-labelledby="tab-features" class="card hidden">
       <div class="grid-2">
         <div>
           <h3>Model Context Protocol (MCP)</h3>
@@ -126,7 +128,7 @@
       </div>
     </section>
 
-    <section id="panel-hooks" class="card hidden">
+    <section id="panel-hooks" role="tabpanel" aria-labelledby="tab-hooks" class="card hidden">
       <h3>Git Hooks &amp; Verification Guarantees</h3>
       <label class="check-item">
         <input data-testid="hooks.pre_commit_toggle" id="preCommitToggle" type="checkbox" />
@@ -148,11 +150,12 @@
           <button type="button" class="danger" data-testid="main.uninstall_btn" onclick="uninstallConfig()">Clean Uninstall</button>
         </div>
         <div class="row-flex">
-          <span id="statusBanner" class="status-banner">Ready</span>
+          <span id="statusBanner" class="status-banner" role="status" aria-live="polite">Ready</span>
+          <button type="button" data-testid="main.retry_load" id="retryLoadBtn" class="hidden" onclick="loadInitialState()">Retry</button>
           <button type="button" class="primary" data-testid="main.apply_btn" onclick="applyPlan()">Apply Changes</button>
         </div>
       </div>
-      <div id="previewPanel" class="preview-box hidden" style="margin-top: 12px;"></div>
+      <div id="previewPanel" class="preview-box mt-gap">Click "Preview Changes" to inspect exact edits before modifying your workspace.</div>
     </section>
   </main>
 
@@ -177,6 +180,8 @@
       copilot_instructions: ".github/copilot-instructions.md"
     };
     let appState = null;
+    let csrfToken = "";
+    let reqSeq = 0;
 
     function toggleTheme() {
       const htmlEl = document.documentElement;
@@ -188,9 +193,26 @@
       ["tools", "profile", "features", "hooks"].forEach((name) => {
         document.getElementById("panel-" + name).classList.toggle("hidden", name !== tabName);
       });
-      document.querySelectorAll(".tab-btn").forEach((btn) => btn.classList.remove("active"));
-      if (buttonEl) buttonEl.classList.add("active");
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        const isActive = btn === buttonEl;
+        btn.classList.toggle("active", isActive);
+        btn.setAttribute("aria-selected", isActive ? "true" : "false");
+        btn.setAttribute("tabindex", isActive ? "0" : "-1");
+      });
     }
+
+    document.querySelector('[role="tablist"]').addEventListener("keydown", (ev) => {
+      const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+      const curIdx = tabs.indexOf(document.activeElement);
+      if (curIdx === -1) return;
+      if (ev.key === "ArrowRight" || ev.key === "ArrowLeft") {
+        ev.preventDefault();
+        const delta = ev.key === "ArrowRight" ? 1 : -1;
+        const nextBtn = tabs[(curIdx + delta + tabs.length) % tabs.length];
+        nextBtn.focus();
+        nextBtn.click();
+      }
+    });
 
     function buildCheckList(containerId, itemsObj, labelsMap, datasetKey, prefix) {
       const container = document.getElementById(containerId);
@@ -248,57 +270,171 @@
       return next;
     }
 
+    function setStatus(message, isError) {
+      const banner = document.getElementById("statusBanner");
+      banner.textContent = message;
+      banner.classList.toggle("error", Boolean(isError));
+    }
+
+    function setBusy(isBusy, label) {
+      const shell = document.querySelector(".app-shell");
+      if (shell) {
+        shell.querySelectorAll("button, input, select, textarea").forEach((el) => {
+          el.disabled = Boolean(isBusy);
+        });
+      }
+      if (isBusy && label) setStatus(label, false);
+    }
+
     async function apiCall(path, payload) {
+      const headers = { "Content-Type": "application/json" };
+      if (payload && csrfToken) {
+        headers["X-ADT-Token"] = csrfToken;
+      }
       const res = await fetch(path, {
         method: payload ? "POST" : "GET",
-        headers: { "Content-Type": "application/json" },
+        headers: headers,
         body: payload ? JSON.stringify(payload) : undefined
       });
-      return res.json();
+      const raw = await res.text();
+      let data = {};
+      try {
+        data = raw ? JSON.parse(raw) : {};
+      } catch (_parseErr) {
+        throw new Error(raw || `Invalid server response (${res.status})`);
+      }
+      if (!res.ok || data.ok === false) {
+        throw new Error(data.error || data.message || `Request failed (${res.status})`);
+      }
+      return data;
     }
 
     async function autoDetectTools() {
-      const res = await apiCall("/api/detect", collectState());
-      renderState(res.state);
-      document.getElementById("statusBanner").textContent = res.summary || "Detection complete";
+      const mySeq = ++reqSeq;
+      setBusy(true, "Detecting AI assistants...");
+      try {
+        const res = await apiCall("/api/detect", collectState());
+        if (mySeq !== reqSeq) return;
+        renderState(res.state);
+        markPreviewStale();
+        setStatus(res.summary || "Detection complete", false);
+      } catch (err) {
+        if (mySeq !== reqSeq) return;
+        setStatus(err.message || "Auto-detect failed", true);
+      } finally {
+        if (mySeq === reqSeq) setBusy(false);
+      }
     }
 
     async function applyPreset(name) {
-      const res = await apiCall("/api/preset", { name: name, state: collectState() });
-      renderState(res.state);
-      document.getElementById("statusBanner").textContent = "Loaded preset: " + name;
+      const mySeq = ++reqSeq;
+      setBusy(true, "Loading preset...");
+      try {
+        const res = await apiCall("/api/preset", { name: name, state: collectState() });
+        if (mySeq !== reqSeq) return;
+        renderState(res.state);
+        markPreviewStale();
+        setStatus("Loaded preset: " + name, false);
+      } catch (err) {
+        if (mySeq !== reqSeq) return;
+        setStatus(err.message || "Failed to load preset", true);
+      } finally {
+        if (mySeq === reqSeq) setBusy(false);
+      }
+    }
+
+    function markPreviewStale() {
+      const box = document.getElementById("previewPanel");
+      if (box && box.dataset.fresh === "true") {
+        box.dataset.fresh = "false";
+        box.textContent = "[Stale preview - click Preview Changes to refresh]\n\n" + box.textContent;
+      }
     }
 
     async function previewPlan() {
-      const res = await apiCall("/api/preview", collectState());
-      const box = document.getElementById("previewPanel");
-      box.textContent = res.preview || "";
-      box.classList.remove("hidden");
-      document.getElementById("statusBanner").textContent = "Preview updated";
+      const mySeq = ++reqSeq;
+      setBusy(true, "Generating change preview...");
+      try {
+        const res = await apiCall("/api/preview", collectState());
+        if (mySeq !== reqSeq) return;
+        const box = document.getElementById("previewPanel");
+        box.dataset.fresh = "true";
+        box.textContent = res.preview || "No pending changes for the selected configuration.";
+        setStatus("Preview updated", false);
+      } catch (err) {
+        if (mySeq !== reqSeq) return;
+        setStatus(err.message || "Preview failed", true);
+      } finally {
+        if (mySeq === reqSeq) setBusy(false);
+      }
     }
 
     async function applyPlan() {
-      const res = await apiCall("/api/apply", collectState());
-      document.getElementById("statusBanner").textContent = res.message || "Configuration applied";
+      const mySeq = ++reqSeq;
+      setBusy(true, "Applying configuration...");
+      try {
+        const res = await apiCall("/api/apply", collectState());
+        if (mySeq !== reqSeq) return;
+        setStatus(res.message || "Configuration applied", false);
+      } catch (err) {
+        if (mySeq !== reqSeq) return;
+        setStatus(err.message || "Apply failed", true);
+      } finally {
+        if (mySeq === reqSeq) setBusy(false);
+      }
     }
 
     async function uninstallConfig() {
       if (!window.confirm("Remove AI-Dev-Tools rules and hooks and restore backups in this workspace?")) return;
-      const res = await apiCall("/api/uninstall", collectState());
-      document.getElementById("statusBanner").textContent = res.message || "Clean uninstall finished";
+      const mySeq = ++reqSeq;
+      setBusy(true, "Uninstalling configuration...");
+      try {
+        const res = await apiCall("/api/uninstall", collectState());
+        if (mySeq !== reqSeq) return;
+        setStatus(res.message || "Clean uninstall finished", false);
+      } catch (err) {
+        if (mySeq !== reqSeq) return;
+        setStatus(err.message || "Uninstall failed", true);
+      } finally {
+        if (mySeq === reqSeq) setBusy(false);
+      }
     }
 
     async function shutdownApp() {
-      try { await fetch("/api/shutdown", { method: "POST" }); } catch (err) { void err; }
+      const headers = csrfToken ? { "X-ADT-Token": csrfToken } : {};
+      try { await fetch("/api/shutdown", { method: "POST", headers: headers }); } catch (err) { void err; }
       window.close();
     }
 
-    setInterval(() => { fetch("/api/heartbeat", { method: "POST" }).catch(() => {}); }, 3000);
-    window.addEventListener("beforeunload", () => {
-      if (navigator.sendBeacon) navigator.sendBeacon("/api/shutdown", "");
+    setInterval(() => {
+      const headers = csrfToken ? { "X-ADT-Token": csrfToken } : {};
+      fetch("/api/heartbeat", { method: "POST", headers: headers }).catch((err) => { void err; });
+    }, 3000);
+
+    document.querySelector(".app-shell").addEventListener("change", () => markPreviewStale());
+    window.addEventListener("error", (ev) => {
+      setStatus("UI Error: " + (ev.message || "Unexpected failure"), true);
+    });
+    window.addEventListener("unhandledrejection", (ev) => {
+      const msg = (ev.reason && ev.reason.message) ? ev.reason.message : String(ev.reason || "Unhandled error");
+      setStatus("UI Error: " + msg, true);
     });
 
-    apiCall("/api/state").then((res) => renderState(res.state));
+    async function loadInitialState() {
+      const retryBtn = document.getElementById("retryLoadBtn");
+      try {
+        const res = await apiCall("/api/state");
+        if (res.token) csrfToken = res.token;
+        if (retryBtn) retryBtn.classList.add("hidden");
+        renderState(res.state);
+        setStatus("Ready", false);
+      } catch (err) {
+        if (retryBtn) retryBtn.classList.remove("hidden");
+        setStatus(err.message || "Failed to load initial state", true);
+      }
+    }
+
+    loadInitialState();
   </script>
 </body>
 </html>

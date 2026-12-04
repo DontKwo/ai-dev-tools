@@ -25,3 +25,8 @@ Perform systematic static security audits on application code and diffs before m
 4. **Access Control & Path Traversal**:
    - Ensure file operations resolve and constrain paths within allowed directories.
    - Guard against `..` relative traversal in user-supplied filenames.
+
+## Automation
+
+- CLI: `adt lint . --only 92,93,94,95` (`scripts/ai_linter.py`) and `aisec .` (`scripts/secret_sanitizer.py`)
+- MCP: `run_linter` (`{"only": "92,93,94,95"}`) and `scan_secrets`

@@ -1,3 +1,3 @@
 interface:
   display_name: "Domain Modeling"
-  short_description: "Maintain a canonical project vocabulary in GLOSSARY"
+  short_description: "Maintain GLOSSARY.md vocabulary, sync _Avoid_ terms to linter_custom.yaml..."

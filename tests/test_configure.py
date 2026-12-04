@@ -1,4 +1,5 @@
 import json
+import platform
 import shutil
 import sys
 import tempfile
@@ -8,6 +9,8 @@ from unittest.mock import MagicMock, patch
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
+
+from scripts.utils import IS_WINDOWS  # noqa: 12
 
 from configure import (
     SKILL_BUNDLES,
@@ -67,6 +70,7 @@ class TestConfigure(unittest.TestCase):
         with patch("configure.TEMPLATE_PATH", mock_template):
             with patch("configure.format_command_path", side_effect=lambda x: str(x).replace("/workspace/", "rel/") if "workspace" in str(x) else str(x)):
                 content = build_instructions()
+        mock_calc.assert_called()
         self.assertIn("Linter: uv run python linter.py", content)
         self.assertNotIn("{{LINTER_COMMAND}}", content)
         self.assertNotIn("{{ENGINEERING_RULES_PATH}}", content)
@@ -97,8 +101,6 @@ class TestConfigure(unittest.TestCase):
         anti_mcp_path.parent.mkdir(parents=True)
         anti_mcp_path.write_text(json.dumps({"mcpServers": {"other-gemini": {"command": "dummy"}}}), encoding="utf-8")
 
-        import platform
-        from scripts.utils import IS_WINDOWS
         if IS_WINDOWS:
             claude_mcp_path_desktop = self.mock_home / "AppData" / "Roaming" / "Claude" / "claude_desktop_config.json"  # noqa: 91
         elif platform.system() == "Darwin":

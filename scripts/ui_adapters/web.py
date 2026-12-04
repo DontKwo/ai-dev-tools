@@ -3,6 +3,7 @@
 import json
 import re
 from pathlib import Path
+from scripts.linter_rules_core import iter_markup_open_tags
 from scripts.ui_models import (
     BypassPattern,
     ControlRecord,
@@ -10,22 +11,25 @@ from scripts.ui_models import (
     Site,
     UiFileFacts,
 )
-from scripts.ui_adapters.base import compute_source_hash
+from scripts.ui_adapters.base import compute_source_hash, iter_project_files
 
-INTERACTIVE_TAG_RE = re.compile(
-    r"<(button|input|select|textarea|a\b|div\b[^>]*\brole=[\"']button[\"']|div\b[^>]*\bonClick)([^>]*)>",
-    re.IGNORECASE,
-)
 TEST_ID_RE = re.compile(r"(?:data-testid|testID|id)=[\"']([^\"']+)[\"']")
-TOOLTIP_LITERAL_RE = re.compile(r"(?:title|data-tooltip)=[\"']([^\"']+)[\"']|<Tooltip\b[^>]*title=[\"']([^\"']+)[\"']")
+TOOLTIP_LITERAL_RE = re.compile(
+    r"(?:<[a-z][a-z0-9-]*\b[^>]*\btitle=|<Tooltip\b[^>]*\btitle=|\bdata-tooltip=)[\"']([^\"']+)[\"']"
+)
 LAYOUT_HAZARD_RE = re.compile(r"position:\s*absolute|white-space:\s*nowrap;\s*overflow:\s*hidden")
 COLOR_LITERAL_RE = re.compile(r"#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b|rgb\([^)]+\)|hsl\([^)]+\)")
 PX_TOKEN_RE = re.compile(r"\b\d+px\b")
 POSITIVE_TABINDEX_RE = re.compile(r"tabindex=[\"']([1-9][0-9]*)[\"']", re.IGNORECASE)
-RAW_UNICODE_JSX_RE = re.compile(r"(?:>|\})[^<{\n]*\\u[0-9a-fA-F]{4}|`[^`\n]*\\u[0-9a-fA-F]{4}")
+RAW_UNICODE_JSX_RE = re.compile(r"(?:>|\})[^<{\n\"'`]*\\u[0-9a-fA-F]{4}|\\u[0-9a-fA-F]{4}[^<}\n\"'`]*<")
 UNGUARDED_MUTATION_RE = re.compile(r"onClick=\{.*?\b(?:setIsEditing\w*\(true\)|setEditing\w*\(|handleDelete\w*\(|onDelete\w*\()")
 UNBOUNDED_BUTTON_MAP_RE = re.compile(r"(?:Object\.(?:keys|values|entries)\([^)]+\)|\b\w+List|\b\w+Items)\.map\(.*<button\b")
-MICRO_TEXT_RE = re.compile(r"text-\[(?:[1-9]|10)px\]|fontSize\s*=\s*(?:[\"'](?:[1-9])[\"']|\{[1-9]\})|font-size\s*:\s*(?:[1-9]|10)px\b")
+MICRO_TEXT_RE = re.compile(
+    r"text-\[(?:[1-9]|10)(?:\.\d+)?px\]|"
+    r"fontSize\s*=\s*(?:[\"'](?:[1-9]|10)(?:px)?[\"']|\{(?:[1-9]|10)\})|"
+    r"fontSize\s*:\s*(?:[\"'](?:[1-9]|10)(?:px)?[\"']|(?:[1-9]|10)\b)|"
+    r"font-size\s*:\s*(?:(?:[1-9]|10)(?:\.\d+)?px|0?\.[1-6]\d*rem)\b"
+)
 SVG_MAP_LINE_RE = re.compile(r"\.map\(")
 SVG_COLLISION_GUARD_TOKENS = ("placedBoxes", "placed", "visibleIds", "showLabel", ".slice(", "compact", "ticks", "tick", "filter(", "topN")
 AMBIGUOUS_MASS_UNIT_RE = re.compile(
@@ -51,43 +55,52 @@ class WebAdapter:
                     return True
             except (json.JSONDecodeError, OSError):
                 return True
-        return any(root.rglob("*.html"))
+        return bool(iter_project_files(root, suffixes=(".html", ".htm", ".jsx", ".tsx", ".vue", ".svelte")))
 
     def extract(self, path: Path, source: str) -> UiFileFacts:
         facts = UiFileFacts()
-        lines = source.splitlines()
+        if path.suffix.lower() in (".css", ".scss", ".sass", ".less", ".pcss"):
+            return facts
 
-        for idx, line in enumerate(lines, 1):
-            for match in INTERACTIVE_TAG_RE.finditer(line):
-                tag_kind = match.group(1).split()[0].lower()
-                attrs = match.group(2)
-                id_match = TEST_ID_RE.search(attrs)
-                ctrl_id = id_match.group(1) if id_match else f"{path.stem}.elem_{idx}"
-                c_hash = compute_source_hash(match.group(0))
-
-                kind = "button" if "button" in tag_kind else ("link" if tag_kind == "a" else "other_interactive")
-                has_tooltip = bool(TOOLTIP_LITERAL_RE.search(attrs))
-                can_disable = "button" in tag_kind or "input" in tag_kind
-
-                facts.controls.append(
-                    ControlRecord(
-                        id=ctrl_id,
-                        kind=kind,
-                        framework="web",
-                        screen=path.stem,
-                        file=str(path),
-                        line=idx,
-                        source_hash=c_hash,
-                        tooltip_ref=ctrl_id if has_tooltip else None,
-                        can_disable=can_disable,
-                    )
+        for tag in iter_markup_open_tags(source):
+            tag_low = tag.tag.lower()
+            is_interactive = tag_low in ("button", "input", "select", "textarea", "a")
+            if tag_low == "div":
+                is_interactive = bool(
+                    re.search(r'\brole=["\']button["\']|\bonClick\b|@click\b|on:click\b', tag.attrs, re.IGNORECASE)
                 )
+            if not is_interactive:
+                continue
 
-        if any(keyword in path.name.lower() for keyword in ("page", "view", "screen", "dialog", "modal")):
+            id_match = TEST_ID_RE.search(tag.attrs)
+            ctrl_id = id_match.group(1) if id_match else f"{path.stem}.elem_{tag.line}"
+            c_hash = compute_source_hash(tag.raw)
+
+            kind = "button" if tag_low in ("button", "div") else ("link" if tag_low == "a" else "other_interactive")
+            has_tooltip = bool(re.search(r"\b(?:title|data-tooltip)=", tag.attrs, re.IGNORECASE))
+            can_disable = tag_low in ("button", "input", "select", "textarea")
+
+            facts.controls.append(
+                ControlRecord(
+                    id=ctrl_id,
+                    kind=kind,
+                    framework="web",
+                    screen=path.stem,
+                    file=str(path),
+                    line=tag.line,
+                    source_hash=c_hash,
+                    tooltip_ref=ctrl_id if has_tooltip else None,
+                    can_disable=can_disable,
+                )
+            )
+
+        is_named_screen = any(keyword in path.name.lower() for keyword in ("page", "view", "screen", "dialog", "modal"))
+        is_app_shell = path.suffix.lower() in (".html", ".htm") and ("<main" in source or 'role="tablist"' in source)
+        if is_named_screen or is_app_shell:
             facts.screens.append(
                 ScreenRecord(
                     id=path.stem,
-                    kind="page" if "page" in path.name.lower() else "dialog",
+                    kind="page" if ("page" in path.name.lower() or is_app_shell) else "dialog",
                     file=str(path),
                     line=1,
                 )
@@ -120,11 +133,13 @@ class WebAdapter:
         return sites
 
     def wheel_hazards(self, path: Path, source: str) -> list[Site]:
+        if path.suffix.lower() in (".css", ".scss", ".sass", ".less", ".pcss"):
+            return []
         sites: list[Site] = []
-        for idx, line in enumerate(source.splitlines(), 1):
-            if re.search(r"<input\b[^>]*type=[\"']number[\"']", line, re.IGNORECASE):
-                if "onWheel" not in line and "wheel" not in line:
-                    sites.append(Site(file=path, line=idx, code=31, message="Number input vulnerable to wheel scroll"))
+        for tag in iter_markup_open_tags(source):
+            if tag.tag.lower() == "input" and re.search(r'\btype=["\']number["\']', tag.attrs, re.IGNORECASE):
+                if "onWheel" not in tag.attrs and "wheel" not in tag.attrs:
+                    sites.append(Site(file=path, line=tag.line, code=31, message="Number input vulnerable to wheel scroll"))
         return sites
 
     def selectable_text_hazards(self, path: Path, source: str) -> list[Site]:
@@ -147,44 +162,70 @@ class WebAdapter:
         sites: list[Site] = []
         if "theme" in path.name.lower() or "token" in path.name.lower():
             return sites
+        in_block_comment = False
         for idx, line in enumerate(source.splitlines(), 1):
+            stripped = line.strip()
+            if in_block_comment:
+                if "*/" in stripped:
+                    in_block_comment = False
+                continue
+            if stripped.startswith("/*"):
+                if "*/" not in stripped:
+                    in_block_comment = True
+                continue
+            if stripped.startswith(("//", "@media", "@container")):
+                continue
             if PX_TOKEN_RE.search(line):
                 sites.append(Site(file=path, line=idx, code=58, message="Hardcoded pixel token outside theme"))
         return sites
 
     def keyboard_operability_sites(self, path: Path, source: str) -> list[Site]:
+        if path.suffix.lower() in (".css", ".scss", ".sass", ".less", ".pcss"):
+            return []
         sites: list[Site] = []
-        for idx, line in enumerate(source.splitlines(), 1):
-            if POSITIVE_TABINDEX_RE.search(line):
-                sites.append(Site(file=path, line=idx, code=64, message="Positive tabindex disrupts logical focus order"))
-            elif re.search(r"<(?:div|span)\b[^>]*(?:onClick|@click)=", line, re.IGNORECASE):
-                if "onKeyDown" not in line and "onKeyUp" not in line and "role=" not in line:
-                    sites.append(Site(file=path, line=idx, code=64, message="Clickable non-button element lacks role or keyboard handler"))
+        for tag in iter_markup_open_tags(source):
+            if POSITIVE_TABINDEX_RE.search(tag.attrs):
+                sites.append(Site(file=path, line=tag.line, code=64, message="Positive tabindex disrupts logical focus order"))
+            elif tag.tag.lower() in ("div", "span") and re.search(r"(?:onClick|@click|on:click)=", tag.attrs, re.IGNORECASE):
+                if not re.search(r"\b(?:onKeyDown|onKeyUp|role)=", tag.attrs, re.IGNORECASE):
+                    sites.append(Site(file=path, line=tag.line, code=64, message="Clickable non-button element lacks role or keyboard handler"))
         return sites
 
     def precision_hazards(self, path: Path, source: str) -> list[Site]:
+        if path.suffix.lower() in (".css", ".scss", ".sass", ".less", ".pcss"):
+            return []
         sites: list[Site] = []
-        for idx, line in enumerate(source.splitlines(), 1):
-            if re.search(r"<input\b[^>]*type=[\"']number[\"'][^>]*step=[\"']0?\.\d{1,2}[\"']", line, re.IGNORECASE):
-                sites.append(Site(file=path, line=idx, code=34, message="Low literal step truncation on number input"))
+        for tag in iter_markup_open_tags(source):
+            if tag.tag.lower() == "input" and re.search(r'\btype=["\']number["\']', tag.attrs, re.IGNORECASE):
+                if re.search(r'\bstep=["\']0?\.\d{1,2}["\']', tag.attrs, re.IGNORECASE):
+                    sites.append(Site(file=path, line=tag.line, code=34, message="Low literal step truncation on number input"))
         return sites
 
     def missing_tooltip_sites(self, path: Path, source: str) -> list[Site]:
         sites: list[Site] = []
         if path.suffix.lower() not in (".html", ".htm", ".jsx", ".tsx", ".vue", ".svelte", ".astro"):
             return sites
-        for idx, line in enumerate(source.splitlines(), 1):
-            m = re.search(r"<button\b([^>]*)>\s*(?:<(?:svg|img|i|span)\b[^>]*>\s*</(?:svg|img|i|span)>|<[A-Z]\w*Icon\b[^>]*/>)\s*</button>", line)
-            if m:
-                attrs = m.group(1)
-                if not any(tok in attrs for tok in ("title=", "data-tooltip=", "aria-label=")):
-                    sites.append(Site(file=path, line=idx, code=35, message="Icon-only button missing tooltip or aria-label"))
+        icon_body_re = re.compile(
+            r"^\s*(?:<(?:svg|img|i|span)\b[^>]*>\s*</(?:svg|img|i|span)>|<[A-Z]\w*Icon\b[^>]*/>)\s*</button>",
+            re.IGNORECASE,
+        )
+        for tag in iter_markup_open_tags(source):
+            if tag.tag.lower() != "button" or tag.raw.rstrip().endswith("/>"):
+                continue
+            tail = source[tag.end : tag.end + 300]
+            if icon_body_re.match(tail):
+                if not any(tok in tag.attrs for tok in ("title=", "data-tooltip=", "aria-label=")):
+                    sites.append(Site(file=path, line=tag.line, code=35, message="Icon-only button missing tooltip or aria-label"))
         return sites
 
     def raw_unicode_escape_sites(self, path: Path, source: str) -> list[Site]:
+        if path.suffix.lower() not in (".jsx", ".tsx", ".html", ".htm", ".vue", ".svelte", ".astro"):
+            return []
         sites: list[Site] = []
         for idx, line in enumerate(source.splitlines(), 1):
             clean = line.split("//")[0].split("/*")[0]
+            if "=>" in clean:
+                continue
             if RAW_UNICODE_JSX_RE.search(clean):
                 sites.append(Site(file=path, line=idx, code=80, message="Literal Unicode escape in JSX/HTML text"))
         return sites

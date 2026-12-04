@@ -5,7 +5,7 @@ Canonical terminology for `ai-dev-tools`, covering its static linter, multi-edit
 ## Terms
 
 **Rule**:
-A numbered check (1 through 112) enforced by `scripts/ai_linter.py` (`ai-linter`), spanning anti-AI prose guards, multi-language code safety, engineering discipline, universal UI/GUI quality, repository standards, and custom user rules.
+A numbered check (1 through 115) enforced by `scripts/ai_linter.py` (`ai-linter`), spanning anti-AI prose guards, multi-language code safety, engineering discipline, universal UI/GUI quality, repository standards, and custom user rules.
 _Avoid:_ Guardrail check, lint item
 
 **Verification level**:

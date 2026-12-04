@@ -13,6 +13,7 @@ from scripts.check_dependencies import (
     extract_imports_from_file,
     find_local_modules,
     get_declared_dependencies,
+    get_installed_distributions,
     get_stdlib_modules,
     parse_pyproject_toml,
     parse_requirements_file,
@@ -156,6 +157,11 @@ class TestCheckDependencies(unittest.TestCase):
         self.assertIn("installed_pkg", results["third_party"])
         self.assertIn("fake_pkg", results["third_party"])
         self.assertNotIn("os", results["third_party"])
+
+    def test_get_installed_distributions_does_not_crash(self) -> None:
+        dists = get_installed_distributions()
+        self.assertIsInstance(dists, dict)
+        self.assertGreater(len(dists), 0)
 
 
 if __name__ == "__main__":

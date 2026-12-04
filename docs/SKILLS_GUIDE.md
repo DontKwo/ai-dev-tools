@@ -19,24 +19,36 @@ The repository includes two categories of skills:
 
 | Skill | Companion Files | Purpose |
 |:---|:---|:---|
+| `caveman` | None | Enforce extreme token efficiency and compact subagent contracts. |
 | `clean-encoding` | None | Repair mojibake, double-encoded UTF-8, and stray character corruption. |
 | `code-review` | None | Run parallel standards and specification reviewers on git diffs. |
 | `codebase-context` | None | Generate compact symbol maps, slices, packed bundles, and token budgets. |
 | `codebase-design` | `DEEPENING.md`, `DESIGN-IT-TWICE.md` | Apply deep-module design vocabulary, seams, and parallel interface sketches. |
 | `codebase-health` | None | Prune dead code, boost type hints, audit identifiers, and check spelling. |
+| `continue` | None | Re-check live files and finish open plan steps after quota or context cutoff. |
+| `deep-dive` | None | Survey codebase, uncover friction and silent bugs, and author a design doc before editing. |
 | `dependency-guard` | None | Detect undeclared external imports and hallucinated package names. |
+| `diagram-design` | None | Generate branded, self-contained HTML and SVG diagrams across 5 structured types. |
 | `diagnosing-bugs` | None | Run a 6-phase hypothesis loop with debug probes and regression tests. |
 | `doc-to-markdown` | None | Convert PDF, DOCX, XLSX, PPTX, CSV, HTML, and IPYNB to Markdown. |
 | `domain-modeling` | `GLOSSARY-FORMAT.md`, `ADR-FORMAT.md` | Maintain canonical glossary terms and architecture decision records. |
 | `exhaustive-testing` | None | Drive interactive handlers, hostile inputs, and model-based invariants. |
 | `grill-user` | None | Walk decision trees in frontier rounds with repository fact-checks. |
+| `humanizer` | None | Strip AI structural tells, em dashes, negative parallelisms, and filler vocabulary. |
+| `impeccable` | None | Apply the Impeccable design steering verbs and aesthetic rubrics. |
 | `implicit-requirements` | None | Infer and verify unstated error handling, test, and performance checks. |
-| `lint-and-fix` | None | Run the 112-rule linter, UI audits, and safe auto-fixers. |
+| `lint-and-fix` | None | Run the 115-rule linter, UI audits, and safe auto-fixers. |
+| `ponytail` | None | Apply minimalist engineering decisions to prevent over-engineering and bloat. |
 | `prototype` | None | Build single-file HTML logic simulators and multi-variant UI spikes. |
+| `react-astryx` | None | Scaffold and style React 19 apps using the Astryx token palette. |
 | `research` | None | Run isolated subagent investigations citing primary code and git history. |
+| `rust-anything` | None | Incrementally migrate hot or brittle modules to pure Rust with replay gates. |
+| `scrapling` | None | Extract clean documentation, articles, and tables from web pages and HTML. |
 | `secret-sanitizer` | None | Scan source files and diffs for leaked credentials and API keys. |
+| `security-audit` | None | Audit static injection flaws, unsafe deserialization, and path traversal risks. |
 | `smart-test` | None | Map git diffs to affected unit test suites and execute them selectively. |
 | `tdd` | `tests.md`, `mocking.md` | Execute vertical red-green-refactor cycles at public seams with minimal mocks. |
+| `ui-ux-pro-max` | None | Search domain aesthetic styles, accessible palettes, and typography pairings. |
 | `ux-audit` | None | Audit UI responsiveness (360px+), WCAG AA contrast, themes, and states. |
 | `workspace-checkpoint` | None | Save workspace snapshot checkpoints and restore state in one step. |
 | `writing-for-agents` | `SKILL-MECHANICS.md` | Author concise instruction pointers without context bloat. |
@@ -47,9 +59,11 @@ The repository includes two categories of skills:
 |:---|:---|:---|
 | `ask-aitools` | `PHASE-BOUNDARIES.md` | Route tasks to the right skill and manage phase transitions. |
 | `definition-of-done` | None | Run pre-flight verification gates, visual PR summary, and risk checks. |
+| `executing-plans` | None | Execute multi-step plans sequentially with verification gates and checkpoints. |
 | `handoff` | None | Write a redacted, secret-free session handoff file in OS temp storage. |
 | `implement` | None | Execute an approved spec or ticket with checkpoints, TDD cycles, and review. |
 | `improve-codebase-architecture` | None | Check complexity and import hotspots, emit Mermaid charts, and review candidates. |
+| `prompt` | None | Draft copy-paste prompts for another AI with model tier and effort guidance without executing. |
 | `session-wrap-up` | None | Run an environment retro and record durable knowledge to memory files. |
 | `setup-ai-dev-tools` | None | Onboard a repository with glossary entries, trackers, and rule sync. |
 | `to-spec` | None | Synthesize settled decisions into a structured spec with agreed test seams. |
@@ -82,5 +96,5 @@ The test suite verifies that every skill has valid YAML frontmatter and that its
 - [Project Overview](../README.md)
 - [Rule Files Reference](RULE_FILES.md)
 - [Developer Guide](DEVELOPMENT.md)
-- [112 Linter Rules Reference](LINTER_RULES.md)
+- [115 Linter Rules Reference](LINTER_RULES.md)
 - [Security Policy](../SECURITY.md)

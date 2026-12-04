@@ -1,7 +1,6 @@
 ---
 name: workspace-checkpoint
-description: >-
-  Create snapshot checkpoints of the workspace and execute one-step rollbacks if code or tests break. Use before complex or destructive refactoring sessions.
+description: Create workspace snapshot checkpoints and one-step rollbacks before complex or destructive refactors.
 ---
 
 # Workspace Checkpoint and Rollback

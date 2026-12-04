@@ -12,24 +12,30 @@ from scripts.boost_types import boost_file
 from scripts.check_dependencies import scan_dependencies
 from scripts.to_markdown import convert_file_to_markdown
 from scripts.redact_diff import redact_diff_content
+from scripts.repo_standardizer import init_repo
+from scripts.repo_standards_rules import detect_repo_standard_issues
 from scripts.rollback import save_checkpoint, restore_checkpoint, list_checkpoints
+
+
+def _scan_code_snippet(code_str: str, suffix: str = ".py") -> list[int]:
+    with tempfile.NamedTemporaryFile("w", suffix=suffix, delete=False, encoding="utf-8") as temp_file:
+        temp_file.write(code_str)
+        tmp_path = Path(temp_file.name)
+
+    violations: list[tuple[Path, int, int]] = []
+    try:
+        scan_file(tmp_path, violations)
+    finally:
+        if tmp_path.exists():
+            tmp_path.unlink()
+
+    return [violation[2] for violation in violations]
 
 
 class TestAiLinter(unittest.TestCase):
 
     def _scan_snippet(self, code_str: str, suffix: str = ".py") -> list[int]:
-        with tempfile.NamedTemporaryFile("w", suffix=suffix, delete=False, encoding="utf-8") as temp_file:
-            temp_file.write(code_str)
-            tmp_path = Path(temp_file.name)
-
-        violations = []
-        try:
-            scan_file(tmp_path, violations)
-        finally:
-            if tmp_path.exists():
-                tmp_path.unlink()
-
-        return [v[2] for v in violations]
+        return _scan_code_snippet(code_str, suffix=suffix)
 
     def test_rule_1_em_dash(self) -> None:
         codes = self._scan_snippet("x = 10 — y = 20\n")
@@ -381,18 +387,7 @@ class TestCheckDependencies(unittest.TestCase):
 class TestNewLinterRules(unittest.TestCase):
 
     def _scan_snippet(self, code_str: str, suffix: str = ".py") -> list[int]:
-        with tempfile.NamedTemporaryFile("w", suffix=suffix, delete=False, encoding="utf-8") as temp_file:
-            temp_file.write(code_str)
-            tmp_path = Path(temp_file.name)
-
-        violations = []
-        try:
-            scan_file(tmp_path, violations)
-        finally:
-            if tmp_path.exists():
-                tmp_path.unlink()
-
-        return [v[2] for v in violations]
+        return _scan_code_snippet(code_str, suffix=suffix)
 
     def test_rule_36_ai_metadata(self) -> None:
         codes1 = self._scan_snippet("# Reference :contentReference[oaicite:0]{index=0}\n")
@@ -484,8 +479,6 @@ class TestRepoStandardsRules(unittest.TestCase):
     """Validates Rules 101-112 for unified repository structure, docs, icons, and CI."""
 
     def test_rules_101_to_112_detection_and_clean_repo(self) -> None:
-        from scripts.repo_standards_rules import detect_repo_standard_issues
-
         with tempfile.TemporaryDirectory() as tmpdir:
             root = Path(tmpdir)
             (root / ".git").mkdir()
@@ -602,9 +595,6 @@ class TestRepoStandardsRules(unittest.TestCase):
         )
 
     def test_rules_105_106_108_109_110_111_and_init_repo(self) -> None:
-        from scripts.repo_standards_rules import detect_repo_standard_issues
-        from scripts.repo_standardizer import init_repo
-
         with tempfile.TemporaryDirectory() as tmpdir:
             root = Path(tmpdir)
             self._build_minimal_repo(root)
@@ -659,6 +649,25 @@ class TestRepoStandardsRules(unittest.TestCase):
             self.assertGreater(len(actions), 5)
             for req_file in ("README.md", "LICENSE", "SECURITY.md", "THIRD_PARTY_NOTICES.md", "AGENTS.md", "docs/USER_GUIDE.md", ".github/workflows/ci.yml"):
                 self.assertTrue((repo_path / req_file).is_file(), f"Missing {req_file}")
+
+    def test_aliased_security_and_sql_rules(self) -> None:
+        code_sample = (
+            "import subprocess as sp\n"
+            "import yaml\n"
+            "def run_cmd(user_arg: str, cursor: object) -> object:\n"
+            "    sp.run(f'ls {user_arg}', shell=True)\n"
+            "    sql = 'SELECT * FROM items WHERE id = '\n"
+            "    sql += user_arg\n"
+            "    cursor.execute(sql)\n"
+            "    return yaml.unsafe_load(user_arg)\n"
+        )
+        with tempfile.TemporaryDirectory() as tmpdir:
+            sample = Path(tmpdir) / "vuln_alias.py"
+            sample.write_text(code_sample, encoding="utf-8")
+            violations: list[tuple[Path, int, int]] = []
+            scan_file(sample, violations)
+            codes = {code for _, _, code in violations}
+            self.assertTrue({92, 93, 94}.issubset(codes), f"Expected 92,93,94 in {codes}")
 
 
 if __name__ == "__main__":

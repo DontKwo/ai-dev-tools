@@ -36,3 +36,8 @@ Rewrite AI-generated prose so it sounds like a human practitioner wrote it, whil
 
 7. **Bold Lead Labels**:
    - Avoid bolding the first two words of every bullet point in a list unless defining terms in a dictionary.
+
+## Automation
+
+- CLI: `adt humanize <path> [--fix]` (`scripts/humanizer_tool.py`)
+- MCP: `humanize_text` (`{"target": "<path>", "fix": false}`)

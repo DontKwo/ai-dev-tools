@@ -1,7 +1,6 @@
 ---
 name: dependency-guard
-description: >-
-  Scan Python source files to detect undeclared third-party imports and non-existent AI-hallucinated packages. Use when checking dependencies before deployment or after adding libraries.
+description: Scan Python sources for undeclared third-party imports and AI-hallucinated packages.
 ---
 
 # Dependency Guard

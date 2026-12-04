@@ -1,6 +1,6 @@
 {
   "name": "ai-dev-tools",
-  "description": "Deterministic developer tools, 100-rule code and style linter, MCP server, and engineering skills for AI coding agents.",
+  "description": "Deterministic developer tools, 115-rule code and style linter, MCP server, and engineering skills for AI coding agents.",
   "version": "0.2.0",
   "skills": [
     "./skills/ask-aitools",
@@ -10,6 +10,8 @@
     "./skills/codebase-context",
     "./skills/codebase-design",
     "./skills/codebase-health",
+    "./skills/continue",
+    "./skills/deep-dive",
     "./skills/definition-of-done",
     "./skills/dependency-guard",
     "./skills/diagnosing-bugs",
@@ -27,6 +29,7 @@
     "./skills/improve-codebase-architecture",
     "./skills/lint-and-fix",
     "./skills/ponytail",
+    "./skills/prompt",
     "./skills/prototype",
     "./skills/react-astryx",
     "./skills/research",

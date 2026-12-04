@@ -4,6 +4,7 @@ Provides a clean, compact visual hierarchy with file sizes and line counts,
 automatically ignoring vendor packages, version control, and temporary caches.
 """
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -12,17 +13,45 @@ DEFAULT_IGNORES = {
     ".mypy_cache", ".ruff_cache", "node_modules", "bower_components", "dist",
     "build", ".next", ".nuxt", "target", ".idea", ".vscode", ".lint_cache.json",
 }
+MAX_LINE_COUNT_BYTES = 20 * 1024 * 1024
+
+if hasattr(sys.stdout, "reconfigure"):
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except OSError:
+        sys.stdout = sys.stdout
+
+
+def _supports_unicode_tree() -> bool:
+    enc = (getattr(sys.stdout, "encoding", None) or "utf-8").lower()
+    return "utf" in enc
 
 
 def count_lines_and_size(p: Path) -> tuple[int, float]:
-    """Return line count and size in KB for a text file."""
+    """Return line count and size in KB for a file without reading oversized/binary files."""
     try:
-        size_kb = p.stat().st_size / 1024
-        with open(p, "rb") as f:
-            lines = sum(1 for _ in f)
+        size_bytes = p.stat().st_size
+        size_kb = size_bytes / 1024.0
+        if size_bytes > MAX_LINE_COUNT_BYTES:
+            return 0, size_kb
+        with open(p, "rb") as fh:
+            head = fh.read(1024)
+            if b"\x00" in head:
+                return 0, size_kb
+            lines = head.count(b"\n") + sum(chunk.count(b"\n") for chunk in iter(lambda: fh.read(65536), b""))
+            if size_bytes > 0 and not head.endswith(b"\n"):
+                lines = max(1, lines)
         return lines, size_kb
-    except Exception:
+    except OSError:
         return 0, 0.0
+
+
+def _safe_sort_key(entry: Path) -> tuple[int, str]:
+    try:
+        is_file_flag = 1 if (not entry.is_symlink() and entry.is_file()) else 0
+    except OSError:
+        is_file_flag = 1
+    return (is_file_flag, entry.name.lower())
 
 
 def render_tree(
@@ -43,21 +72,49 @@ def render_tree(
 
     lines: list[str] = []
     try:
-        entries = sorted(dir_path.iterdir(), key=lambda e: (e.is_file(), e.name.lower()))
+        raw_entries = sorted(dir_path.iterdir(), key=_safe_sort_key)
     except (PermissionError, OSError):
         return [f"{prefix}[Permission Denied]"]
 
-    entries = [e for e in entries if e.name not in DEFAULT_IGNORES and not e.name.startswith(".")]
+    filtered: list[Path] = []
+    for entry in raw_entries:
+        if entry.name in DEFAULT_IGNORES or entry.name.startswith("."):
+            continue
+        if entry.is_symlink():
+            filtered.append(entry)
+            continue
+        try:
+            if entry.is_dir():
+                filtered.append(entry)
+            elif entry.is_file():
+                if allowed_exts and entry.suffix.lower() not in allowed_exts:
+                    continue
+                filtered.append(entry)
+        except OSError:
+            continue
 
-    total_entries = len(entries)
-    for i, entry in enumerate(entries):
+    unicode_ok = _supports_unicode_tree()
+    mid_conn = "├── " if unicode_ok else "|-- "
+    last_conn = "└── " if unicode_ok else "`-- "
+    mid_pipe = "│   " if unicode_ok else "|   "
+
+    total_entries = len(filtered)
+    for i, entry in enumerate(filtered):
         if file_counter[0] >= max_files:
             lines.append(f"{prefix}... [Limit reached: {max_files} files displayed]")
             break
 
-        is_last = (i == total_entries - 1)
-        connector = "└── " if is_last else "├── "
-        next_prefix = prefix + ("    " if is_last else "│   ")
+        is_last = i == total_entries - 1
+        connector = last_conn if is_last else mid_conn
+        next_prefix = prefix + ("    " if is_last else mid_pipe)
+
+        if entry.is_symlink():
+            try:
+                link_target = os.readlink(entry)
+            except OSError:
+                link_target = "?"
+            lines.append(f"{prefix}{connector}{entry.name} -> {link_target}")
+            continue
 
         if entry.is_dir():
             lines.append(f"{prefix}{connector}{entry.name}/")
@@ -74,9 +131,6 @@ def render_tree(
                 )
             )
         elif entry.is_file():
-            if allowed_exts and entry.suffix.lower() not in allowed_exts:
-                continue
-
             file_counter[0] += 1
             if stats:
                 lcount, size_kb = count_lines_and_size(entry)
@@ -98,17 +152,23 @@ def main() -> int:
     parser.add_argument("--max-files", "-m", type=int, default=150, help="Maximum files to display (default: 150)")
 
     args = parser.parse_args()
-    target_path = Path(args.target).resolve()
+    if args.depth < 0:
+        sys.stderr.write("Error: --depth must be >= 0.\n")
+        return 1
+    if args.max_files < 1:
+        sys.stderr.write("Error: --max-files must be >= 1.\n")
+        return 1
 
+    target_path = Path(args.target).resolve()
     if not target_path.exists() or not target_path.is_dir():
-        print(f"Error: Directory does not exist: {target_path}", file=sys.stderr)
+        sys.stderr.write(f"Error: Directory does not exist: {target_path}\n")
         return 1
 
     allowed_exts = None
     if args.ext:
         allowed_exts = {f".{e.strip().lstrip('.').lower()}" for e in args.ext.split(",") if e.strip()}
 
-    print(f"{target_path.name}/")
+    sys.stdout.write(f"{target_path.name}/\n")
     tree_lines = render_tree(
         target_path,
         max_depth=args.depth,
@@ -117,11 +177,10 @@ def main() -> int:
         stats=args.stats,
     )
     for line in tree_lines:
-        print(line)
+        sys.stdout.write(f"{line}\n")
 
     return 0
 
 
 if __name__ == "__main__":
     sys.exit(main())
-

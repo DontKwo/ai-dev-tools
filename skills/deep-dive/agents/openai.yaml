@@ -1,0 +1,3 @@
+interface:
+  display_name: "Deep Dive"
+  short_description: "Survey codebase, spot friction and silent bugs, and write a full design doc..."

@@ -1,9 +1,10 @@
-import ast
 import argparse
+import ast
+from dataclasses import dataclass
+import os
+from pathlib import Path
 import sys
 from typing import List, Optional
-from dataclasses import dataclass
-from pathlib import Path
 
 
 @dataclass
@@ -92,14 +93,36 @@ def compute_complexity(filepath: str, source_code: str) -> List[FunctionComplexi
     return visitor.functions
 
 
+SKIP_DIRS = {".git", ".venv", "venv", "__pycache__", "node_modules", "dist", "build", "target", ".pytest_cache"}
+
+
+def _iter_python_targets(filepaths: List[str]) -> List[Path]:
+    resolved: List[Path] = []
+    seen: set[Path] = set()
+    for raw in filepaths:
+        p = Path(raw)
+        if p.is_dir():
+            for root, dirnames, filenames in os.walk(p):
+                dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS)
+                for fname in sorted(filenames):
+                    if fname.endswith(".py"):
+                        cand = (Path(root) / fname).resolve()
+                        if cand not in seen:
+                            seen.add(cand)
+                            resolved.append(cand)
+        elif p.is_file():
+            cand = p.resolve()
+            if cand not in seen:
+                seen.add(cand)
+                resolved.append(cand)
+    return resolved
+
+
 def analyze_files(filepaths: List[str]) -> List[FunctionComplexity]:
     results: List[FunctionComplexity] = []
-    for filepath in filepaths:
-        path = Path(filepath)
-        if not path.is_file():
-            continue
-        source = path.read_text(encoding="utf-8")
-        results.extend(compute_complexity(filepath, source))
+    for path in _iter_python_targets(filepaths):
+        source = path.read_text(encoding="utf-8", errors="replace")
+        results.extend(compute_complexity(str(path), source))
     return results
 
 

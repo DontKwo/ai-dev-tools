@@ -24,7 +24,7 @@ adt init                  # Run interactive configuration wizard
 ```
 
 ### 2. Lint Changes (`ailint` / `adt lint`)
-Run the 112-rule AST, UI, repo standards, and style linter. By default, it checks only files modified in git:
+Run the 115-rule AST, UI, repo standards, and style linter. By default, it checks only files modified in git:
 ```bash
 adt lint
 ```
@@ -32,7 +32,7 @@ To run with a specific rule profile:
 ```bash
 adt lint --profile safe       # Essential bug, hallucination, and security checks
 adt lint --profile standard   # AST safety and dependencies with relaxed prose checks
-adt lint --profile strict     # Full 112-rule enforcement (default)
+adt lint --profile strict     # Full 115-rule enforcement (default)
 ```
 To run a full audit across the entire repository:
 ```bash
@@ -115,19 +115,19 @@ jobs:
 
 When you need specific diagnostics from the command line:
 
-- **Dead Code Pruner (`aiprune`)**: Identify and clean unused imports and unreferenced functions.
-- **Type Booster (`aiboost`)**: Infer parameter and return type hints based on default values and call sites.
-- **Dependency Guard (`aideps`)**: Scan for undeclared external imports or hallucinated package names.
-- **Encoding Cleaner (`scripts/clean_encoding.py`)**: Repair mojibake and double-encoded UTF-8 sequences.
-- **Codebase Context & Token Reduction (`airepo`, `aitree`, `aislice`, `aicompress`, `aictx`, `aigraph`)**: Generate compact AST symbol trees, directory hierarchies, file slices, compressed CLI/test logs, FTS5 search snippets, and blast-radius impact maps.
-- **Setup Assistant GUI (`adt gui`)**: Configure workspaces visually with live change previews and one-click backups.
+- `aiprune` (Dead Code Pruner): Identify and clean unused imports and unreferenced functions.
+- `aiboost` (Type Booster): Infer parameter and return type hints based on default values and call sites.
+- `aideps` (Dependency Guard): Scan for undeclared external imports or hallucinated package names.
+- `scripts/clean_encoding.py` (Encoding Cleaner): Repair mojibake and double-encoded UTF-8 sequences.
+- `airepo`, `aitree`, `aislice`, `aicompress`, `aictx`, `aigraph`: Generate compact AST symbol trees, directory hierarchies, file slices, compressed CLI/test logs, FTS5 search snippets, and blast-radius impact maps.
+- `adt gui` (Setup Assistant GUI): Configure workspaces visually with live change previews and one-click backups.
 
 ## Power User Reference
 
 - [Developer Manual](DEV_MANUAL.md): Full CLI flags and programmatic APIs for every script.
 - [Rule Files Reference](RULE_FILES.md): Supported assistants, root vs global rule files, and synchronization.
 - [Agent Skills Guide](SKILLS_GUIDE.md): Autonomous agent skills catalog and execution model.
-- [112 Linter Rules Reference](LINTER_RULES.md): Specifications for all 112 linter rules.
+- [115 Linter Rules Reference](LINTER_RULES.md): Specifications for all 115 linter rules.
 - [Setup Guide](SETUP_GUIDE.md): Installation details across operating systems.
 - [Frequently Asked Questions](FAQ.md): Common questions, verification levels, and rule suppressions.
 

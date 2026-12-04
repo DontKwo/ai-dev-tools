@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import fnmatch
+import functools
 import os
 import re
 import sys
@@ -15,6 +16,7 @@ _REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
+from scripts.linter_rules_core import suppressed  # noqa: 12
 from scripts.utils import get_user_home  # noqa: 12
 
 CUSTOM_CONFIG_FILENAME = "linter_custom.yaml"
@@ -362,7 +364,7 @@ def _parse_item_head(rest: str, has_children: bool) -> tuple[Any, bool]:
 
     key_name = _unquote_scalar(stripped[:colon_idx].strip())
     val_part = stripped[colon_idx + 1 :].strip()
-    if not val_part and not has_children and key_name not in _KNOWN_DICT_FIELDS:
+    if not has_children and key_name not in _KNOWN_DICT_FIELDS:
         return stripped, False
 
     item_dict = {}
@@ -590,12 +592,21 @@ def _candidate_config_paths(target_root: Path | None = None, file_path: Path | N
     return candidates
 
 
+_CONFIG_CACHE: dict[tuple[str, str, str], tuple[tuple[tuple[str, int, int], ...], CustomLinterConfig]] = {}
+
+
 def load_custom_linter_config(
     target_root: Path | None = None,
     file_path: Path | None = None,
 ) -> CustomLinterConfig:
     """Discover and merge custom linter YAML configs from repo, user, and target paths."""
-    cfg = CustomLinterConfig()
+    env_custom = os.environ.get("AI_DEV_TOOLS_CUSTOM_CONFIG", "<unset>")
+    env_target = os.environ.get("AI_DEV_TOOLS_TARGET_ROOT", "")
+    root_key = str(target_root.resolve()) if target_root is not None else ""
+    dir_key = str(file_path.parent.resolve()) if file_path is not None else ""
+    cache_key = (root_key + "|" + env_target, dir_key, env_custom)
+
+    existing: list[tuple[Path, int, int]] = []
     seen: set[Path] = set()
     for cand in _candidate_config_paths(target_root=target_root, file_path=file_path):
         try:
@@ -606,15 +617,30 @@ def load_custom_linter_config(
             continue
         seen.add(resolved)
         try:
-            content = resolved.read_text(encoding="utf-8")
+            st = resolved.stat()
         except OSError:
+            continue
+        existing.append((resolved, st.st_mtime_ns, st.st_size))
+
+    sig = tuple((str(p), mtime_ns, size) for p, mtime_ns, size in existing)
+    cached = _CONFIG_CACHE.get(cache_key)
+    if cached is not None and cached[0] == sig:
+        return cached[1]
+
+    cfg = CustomLinterConfig()
+    for resolved, _, _ in existing:
+        try:
+            content = resolved.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
             continue
         parsed = parse_custom_yaml(content)
         _merge_yaml_dict(cfg, parsed)
         cfg.loaded_files.append(resolved)
+    _CONFIG_CACHE[cache_key] = (sig, cfg)
     return cfg
 
 
+@functools.lru_cache(maxsize=256)
 def compile_pattern_regex(
     pattern: str,
     case_sensitive: bool = False,
@@ -646,6 +672,7 @@ def compile_pattern_regex(
     return re.compile(expr, flags)
 
 
+@functools.lru_cache(maxsize=256)
 def _glob_to_regex(clean_pat: str) -> re.Pattern[str]:
     parts: list[str] = ["^"]
     idx = 0
@@ -753,6 +780,64 @@ def _matches_banned_module(imported: str, banned_mods: list[str]) -> bool:
     return False
 
 
+_MULTILINE_ES_IMPORT_RE = re.compile(
+    r"""^\s*(?:import|export)\s+[\s\S]*?\bfrom\s+["']([^"']+)["']""",
+    re.MULTILINE,
+)
+_GO_IMPORT_BLOCK_RE = re.compile(
+    r"""^\s*import\s*\(([\s\S]*?)\)""",
+    re.MULTILINE,
+)
+_GO_IMPORT_ITEM_RE = re.compile(r"""["']([^"']+)["']""")
+
+
+def _strip_non_py_comments(source: str) -> str:
+    """Strip /* ... */ and // comments while preserving string literals and line numbers."""
+    out: list[str] = []
+    idx = 0
+    total = len(source)
+    in_quote = ""
+    in_block = False
+    escaped = False
+    while idx < total:
+        ch = source[idx]
+        if in_block:
+            if source.startswith("*/", idx):
+                in_block = False
+                idx += 2
+                continue
+            if ch == "\n":
+                out.append("\n")
+            idx += 1
+            continue
+        if in_quote:
+            out.append(ch)
+            if escaped:
+                escaped = False
+            elif ch == "\\" and in_quote != "`":
+                escaped = True
+            elif ch == in_quote:
+                in_quote = ""
+            idx += 1
+            continue
+        if ch in ('"', "'", "`"):
+            in_quote = ch
+            out.append(ch)
+            idx += 1
+            continue
+        if source.startswith("/*", idx):
+            in_block = True
+            idx += 2
+            continue
+        if source.startswith("//", idx):
+            while idx < total and source[idx] != "\n":
+                idx += 1
+            continue
+        out.append(ch)
+        idx += 1
+    return "".join(out)
+
+
 def _scan_banned_imports(
     path: Path,
     source: str,
@@ -768,14 +853,39 @@ def _scan_banned_imports(
         return
 
     if path.suffix != ".py":
-        for lineno, line in enumerate(lines, 1):
-            if suppressed_fn(line, 91):
+        stripped_src = _strip_non_py_comments(source)
+        clean_lines = stripped_src.splitlines()
+        flagged_lines: set[int] = set()
+        for lineno, clean_line in enumerate(clean_lines, 1):
+            orig_line = lines[lineno - 1] if lineno - 1 < len(lines) else clean_line
+            if suppressed_fn(orig_line, 91):
                 continue
             for pat in _POLYGLOT_IMPORT_PATTERNS:
-                match = pat.search(line)
+                match = pat.search(clean_line)
                 if match and _matches_banned_module(match.group(1), banned_mods):
                     violations.append((path, lineno, 91))
+                    flagged_lines.add(lineno)
                     break
+        for match in _MULTILINE_ES_IMPORT_RE.finditer(stripped_src):
+            if "\n" not in match.group(0):
+                continue
+            if _matches_banned_module(match.group(1), banned_mods):
+                lineno = stripped_src[: match.start()].count("\n") + 1
+                orig_line = lines[lineno - 1] if lineno - 1 < len(lines) else ""
+                if lineno not in flagged_lines and not suppressed_fn(orig_line, 91):
+                    violations.append((path, lineno, 91))
+                    flagged_lines.add(lineno)
+        if path.suffix.lower() == ".go":
+            for block_m in _GO_IMPORT_BLOCK_RE.finditer(stripped_src):
+                block_start = block_m.start(1)
+                block_body = block_m.group(1)
+                for item_m in _GO_IMPORT_ITEM_RE.finditer(block_body):
+                    if _matches_banned_module(item_m.group(1), banned_mods):
+                        lineno = stripped_src[: block_start + item_m.start()].count("\n") + 1
+                        orig_line = lines[lineno - 1] if lineno - 1 < len(lines) else ""
+                        if lineno not in flagged_lines and not suppressed_fn(orig_line, 91):
+                            violations.append((path, lineno, 91))
+                            flagged_lines.add(lineno)
         return
 
     try:
@@ -787,12 +897,18 @@ def _scan_banned_imports(
         matched = False
         if isinstance(node, ast.Import):
             for alias in node.names:
-                if any(alias.name == mod or alias.name.startswith(mod + ".") for mod in banned_mods):
+                if _matches_banned_module(alias.name, banned_mods):
                     matched = True
                     break
         elif isinstance(node, ast.ImportFrom) and node.module:
-            if any(node.module == mod or node.module.startswith(mod + ".") for mod in banned_mods):
+            if _matches_banned_module(node.module, banned_mods):
                 matched = True
+            else:
+                for alias in node.names:
+                    sub_target = f"{node.module}.{alias.name}"
+                    if _matches_banned_module(sub_target, banned_mods):
+                        matched = True
+                        break
         if matched:
             lineno = getattr(node, "lineno", 1)
             line_text = lines[lineno - 1] if 0 < lineno <= len(lines) else ""
@@ -874,6 +990,8 @@ def scan_custom_rules_for_file(
 
 def apply_custom_replacements(line: str, path: Path, cfg: CustomLinterConfig) -> tuple[str, list[str]]:
     """Apply deterministic custom replace rules marked auto_fix=True to one line."""
+    if suppressed(line, 91, suffix=path.suffix.lower()):
+        return line, []
     changes: list[str] = []
     new_line = line
     is_test = "tests" in path.parts or path.name.startswith("test_")
@@ -886,7 +1004,13 @@ def apply_custom_replacements(line: str, path: Path, cfg: CustomLinterConfig) ->
         compiled = compile_pattern_regex(rule.pattern, rule.case_sensitive, rule.word_boundary, rule.regex)
         if compiled is None:
             continue
-        updated, count = compiled.subn(lambda _match, repl=rule.replacement: repl, new_line)
+        if rule.regex:
+            try:
+                updated, count = compiled.subn(rule.replacement, new_line)
+            except re.error:
+                continue
+        else:
+            updated, count = compiled.subn(lambda _match, repl=rule.replacement: repl, new_line)
         if count > 0:
             new_line = updated
             changes.append(f"Rule 91 (replaced '{rule.pattern}' -> '{rule.replacement}')")

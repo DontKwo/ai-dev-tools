@@ -909,7 +909,7 @@ usage: aitools <command> [options...]
 
 Commands:
   doctor        Run diagnostics on environment, tool configs, and skills
-  lint          Run 112-rule AST, UI, repo standards, and writing style linter
+  lint          Run 115-rule AST, UI, repo standards, and writing style linter
   fix           Run deterministic mechanical auto-fixers
   ui            Multi-framework UI manifest, evidence, and audit manager
   skills        Inspect, status, toggle, and sync agent skills across editors
@@ -940,5 +940,5 @@ Always ensure your code passes the full suite with an exit code of `0`.
 - [Project Overview](../README.md)
 - [Developer Guide](DEVELOPMENT.md)
 - [System Architecture](ARCHITECTURE.md)
-- [112 Linter Rules Reference](LINTER_RULES.md)
+- [115 Linter Rules Reference](LINTER_RULES.md)
 - [Security Policy](../SECURITY.md)

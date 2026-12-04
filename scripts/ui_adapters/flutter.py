@@ -23,7 +23,7 @@ FLUTTER_CONTROLS = {
     "Slider": "slider",
     "TextField": "text_input",
 }
-FLUTTER_CONTROL_RE = re.compile(r"\b(" + "|".join(FLUTTER_CONTROLS.keys()) + r")\b")
+FLUTTER_CONTROL_RE = re.compile(r"\b(" + "|".join(FLUTTER_CONTROLS.keys()) + r")\s*\(")
 KEY_RE = re.compile(r"(?:Key|ValueKey)\s*\(\s*[\"']([^\"']+)[\"']")
 LAYOUT_HAZARD_RE = re.compile(r"SizedBox\s*\(\s*width:\s*\d+.*Text\(")
 COLOR_LITERAL_RE = re.compile(r"Color\s*\(\s*0x[0-9a-fA-F]+\s*\)")
@@ -47,10 +47,14 @@ class FlutterAdapter:
         lines = source.splitlines()
 
         for idx, line in enumerate(lines, 1):
+            stripped = line.lstrip()
+            if stripped.startswith(("import ", "//", "/*")):
+                continue
             m = FLUTTER_CONTROL_RE.search(line)
             if m:
                 widget_name = m.group(1)
-                key_match = KEY_RE.search(line)
+                window = "\n".join(lines[idx - 1 : min(len(lines), idx + 5)])
+                key_match = KEY_RE.search(window)
                 ctrl_id = key_match.group(1) if key_match else f"{path.stem}.{widget_name}_{idx}"
                 c_hash = compute_source_hash(line)
                 facts.controls.append(

@@ -7,12 +7,17 @@ import shutil
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from install_hooks import install_hook as install_git_hook, uninstall_hook as uninstall_git_hook
-from utils import IS_WINDOWS, format_command_path, get_user_home
+if __package__ in (None, ""):
+    _pkg_parent = str(Path(__file__).resolve().parent.parent)
+    if _pkg_parent not in sys.path:
+        sys.path.insert(0, _pkg_parent)
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-LINTER_SCRIPT = REPO_ROOT / "scripts" / "ai_linter.py"
+from scripts.install_hooks import install_hook as install_git_hook, uninstall_hook as uninstall_git_hook
+from scripts.paths import get_package_root, get_scripts_dir
+from scripts.utils import IS_WINDOWS, format_command_path, get_user_home
+
+REPO_ROOT = get_package_root()
+LINTER_SCRIPT = get_scripts_dir() / "ai_linter.py"
 
 
 def get_hook_paths(workspace: Path) -> dict[str, list[Path]]:
@@ -57,9 +62,14 @@ def install_hook(dest: Path, command_str: str, event: str = "PostInvocation") ->
     existing_data: dict = {}
     if dest.is_file():
         try:
-            existing_data = json.loads(dest.read_text(encoding="utf-8"))
+            loaded = json.loads(dest.read_text(encoding="utf-8"))
         except Exception:
-            existing_data = {}
+            print(f"[!] Refusing to overwrite malformed hooks JSON: {dest}")
+            return False
+        if not isinstance(loaded, dict):
+            print(f"[!] Refusing to overwrite non-object hooks JSON: {dest}")
+            return False
+        existing_data = loaded
 
     _prune_other_guard_keys(existing_data)
     hook_entry = build_hook_config(command_str, event)
@@ -149,7 +159,7 @@ def main() -> None:
             print(f"     Event: {args.event} (triggers when task finishes)")
             print(f"     Command: {cmd}")
 
-    if args.git or (args.scope in ("workspace", "both") and (resolved_ws / ".git").is_dir()):
+    if args.git or (not args.remove and args.scope in ("workspace", "both") and (resolved_ws / ".git").exists()):
         if args.remove:
             uninstall_git_hook(resolved_ws)
         else:

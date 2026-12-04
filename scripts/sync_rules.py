@@ -8,18 +8,20 @@ import stat
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from utils import IS_WINDOWS, get_user_home
+if __package__ in (None, ""):
+    _pkg_parent = str(Path(__file__).resolve().parent.parent)
+    if _pkg_parent not in sys.path:
+        sys.path.insert(0, _pkg_parent)
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+from scripts.configure import install_file
+from scripts.paths import get_package_root, get_resource_path, get_scripts_dir
+from scripts.utils import IS_WINDOWS, format_command_path, get_user_home
 
-# Add scripts directory to path to allow importing utils
-sys.path.insert(0, str(REPO_ROOT / "scripts"))
-from utils import format_command_path
-TEMPLATE_PATH = REPO_ROOT / "templates" / "INSTRUCTIONS_TEMPLATE.md"
-ENGINEERING_PATH = REPO_ROOT / "templates" / "ENGINEERING_RULES.md"
-PYTHON_RULES_PATH = REPO_ROOT / "templates" / "PYTHON_RULES.md"
-LINTER_SCRIPT = REPO_ROOT / "scripts" / "ai_linter.py"
+REPO_ROOT = get_package_root()
+TEMPLATE_PATH = get_resource_path("templates", "INSTRUCTIONS_TEMPLATE.md")
+ENGINEERING_PATH = get_resource_path("templates", "ENGINEERING_RULES.md")
+PYTHON_RULES_PATH = get_resource_path("templates", "PYTHON_RULES.md")
+LINTER_SCRIPT = get_scripts_dir() / "ai_linter.py"
 
 
 def get_rule_targets(ws: Path) -> dict[str, list[Path]]:
@@ -93,8 +95,27 @@ def format_for_target(target: Path, expanded: str) -> str:
     return expanded
 
 
+def _should_sync_target(tool_name: str, dest: Path, ws: Path, home: Path) -> bool:
+    if dest.exists():
+        return True
+    known_indicators: dict[str, tuple[Path, ...]] = {
+        "claude": (home / ".claude", ws / ".claude"),
+        "antigravity": (home / ".gemini", ws / ".agent", ws / ".agents"),
+        "cursor": (home / ".cursor", ws / ".cursor"),
+        "cline": (ws / ".clinerules", home / ".clinerules"),
+        "codex": (home / ".codex", ws / ".codex"),
+        "windsurf": (ws / ".windsurfrules", home / ".windsurfrules", home / ".codeium" / "windsurf"),
+        "copilot": (ws / ".github",),
+        "aider": (ws / ".aider.conventions.md", home / ".aider.conventions.md"),
+    }
+    if tool_name in known_indicators:
+        return any(ind.exists() for ind in known_indicators[tool_name])
+    return dest.parent.exists()
+
+
 def sync_rules(source: Path | None, ws: Path, dry_run: bool) -> int:
     targets = get_rule_targets(ws)
+    home = get_user_home()
     if source is not None:
         src_file = source
     elif TEMPLATE_PATH.is_file():
@@ -118,12 +139,17 @@ def sync_rules(source: Path | None, ws: Path, dry_run: bool) -> int:
             if resolved_dest in seen_paths or resolved_dest == src_file.resolve():
                 continue
             seen_paths.add(resolved_dest)
-            if not dest.parent.exists() and not dest.exists():
+            if not _should_sync_target(tool_name, dest, ws, home):
                 continue
             new_text = format_for_target(dest, expanded_rules)
-            if dest.is_file() and dest.read_text(encoding="utf-8", errors="replace") == new_text:
-                continue
-            if dry_run:
+            if dest.is_file():
+                before_text = dest.read_text(encoding="utf-8", errors="replace")
+                if before_text == new_text:
+                    continue
+                install_file(dest, new_text, default_action="append", dry_run=dry_run)
+                if dry_run or dest.read_text(encoding="utf-8", errors="replace") != before_text:
+                    synced_count += 1
+            elif dry_run:
                 print(f"[DRY-RUN] Would update: {dest}")
                 synced_count += 1
             else:

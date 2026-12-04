@@ -30,6 +30,6 @@ The UI validation pipeline operates across three tiers:
 ## Related Documentation
 
 - [Project Overview](../README.md)
-- [112 Linter Rules Reference](LINTER_RULES.md)
+- [115 Linter Rules Reference](LINTER_RULES.md)
 - [Developer Guide](DEVELOPMENT.md)
 - [Security Policy](../SECURITY.md)

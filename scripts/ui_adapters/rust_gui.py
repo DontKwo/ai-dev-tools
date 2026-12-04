@@ -3,7 +3,7 @@
 import re
 from pathlib import Path
 
-from scripts.ui_adapters.base import compute_source_hash
+from scripts.ui_adapters.base import compute_source_hash, iter_project_files
 from scripts.ui_models import BypassPattern, ControlRecord, ScreenRecord, Site, UiFileFacts
 
 RUST_GUI_MARKERS = (
@@ -36,7 +36,7 @@ class RustGuiAdapter:
     extensions: tuple[str, ...] = (".rs", ".slint")
 
     def detect(self, root: Path) -> bool:
-        if any(root.rglob("*.slint")):
+        if iter_project_files(root, suffixes=(".slint",)):
             return True
         cargo = root / "Cargo.toml"
         if cargo.is_file():

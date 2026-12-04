@@ -1,11 +1,12 @@
 import argparse
+import importlib.util
 import json
 import re
 import sys
+import urllib.error
+import urllib.request
 from pathlib import Path
 from typing import List, Tuple
-
-import importlib.util
 
 tomllib = None
 if sys.version_info >= (3, 11):
@@ -85,7 +86,7 @@ def get_pypi_license(package: str) -> str:
     url = f"https://pypi.org/pypi/{package}/json"
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
     try:
-        with urllib.request.urlopen(req) as response:
+        with urllib.request.urlopen(req, timeout=10) as response:
             data = json.loads(response.read().decode("utf-8"))
             return str(data.get("info", {}).get("license", "Unknown"))
     except Exception:
@@ -96,7 +97,7 @@ def get_npm_license(package: str) -> str:
     url = f"https://registry.npmjs.org/{package}"
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
     try:
-        with urllib.request.urlopen(req) as response:
+        with urllib.request.urlopen(req, timeout=10) as response:
             data = json.loads(response.read().decode("utf-8"))
             license_val = data.get("license", "Unknown")
             if isinstance(license_val, dict):

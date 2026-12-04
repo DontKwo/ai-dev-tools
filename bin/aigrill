@@ -1,3 +1,23 @@
-#!/usr/bin/env bash
-# Grilling shortcut
-exec "$(dirname "$0")/../scripts/grill_user.py" "$@"
+#!/usr/bin/env sh
+SOURCE="$0"
+case "$SOURCE" in
+    */*) ;;
+    *) SOURCE="$(command -v -- "$SOURCE" 2>/dev/null || printf '%s\n' "$SOURCE")" ;;
+esac
+while [ -L "$SOURCE" ]; do
+    DIR="$(cd -P -- "$(dirname -- "$SOURCE")" && pwd)"
+    TARGET="$(readlink "$SOURCE")"
+    case "$TARGET" in
+        /*) SOURCE="$TARGET" ;;
+        *) SOURCE="$DIR/$TARGET" ;;
+    esac
+done
+SCRIPT_DIR="$(cd -P -- "$(dirname -- "$SOURCE")" && pwd)"
+SCRIPT_PATH="$SCRIPT_DIR/../scripts/grill_user.py"
+if command -v uv >/dev/null 2>&1; then
+    exec uv run --no-project python "$SCRIPT_PATH" "$@"
+elif command -v python3 >/dev/null 2>&1; then
+    exec python3 "$SCRIPT_PATH" "$@"
+else
+    exec python "$SCRIPT_PATH" "$@"
+fi

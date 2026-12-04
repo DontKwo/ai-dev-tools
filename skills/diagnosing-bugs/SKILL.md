@@ -1,9 +1,6 @@
 ---
 name: diagnosing-bugs
-description: >-
-  Run a hypothesis-driven debugging loop with a minimal reproduction command,
-  tagged instrumentation, and regression test verification. Use when debugging
-  failing tests, runtime exceptions, regressions, flaky behavior, or unclear bugs.
+description: Hypothesis-driven debugging with minimal repro command, tagged probes, sibling-defect sweep, and regression test.
 ---
 
 # Diagnosing bugs
@@ -12,7 +9,7 @@ Isolate root causes through falsifiable hypotheses and fast reproduction loops i
 
 ## Phase 1: Establish a tight reproduction loop
 
-Define a single fast command that proves the bug fails (red) and passes after a fix (green):
+Define a single fast command that proves the bug fails (red) and passes after a fix (green). Use `adt compress --run -- ...` on noisy test output:
 
 ```bash
 aitools test
@@ -44,11 +41,11 @@ log.debug("[DEBUG-4f9a] parser state=%r offset=%d", state, offset)
 
 Run the Phase 1 command, inspect captured values, and cross out disproven hypotheses until one concrete mechanism explains every symptom.
 
-## Phase 5: Lock in a regression test and fix the root cause
+## Phase 5: Lock in a regression test and sweep sibling defects
 
 1. Add a clean test at the public interface seam that reproduces the minimized case (see [tdd](../tdd/SKILL.md)).
 2. Verify the new test fails before the code change.
-3. Implement the minimal root-cause fix (skip symptom patches or silent fallbacks).
+3. Implement the minimal root-cause fix (skip symptom patches or silent fallbacks) and grep sibling modules for the same failure pattern.
 4. Re-run the full relevant test suite (`aitools test`).
 
 ## Phase 6: Strip instrumentation and verify cleanliness

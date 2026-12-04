@@ -1,3 +1,4 @@
+import importlib
 import os
 import sys
 import tempfile
@@ -23,8 +24,6 @@ class TestImportGraph(unittest.TestCase):
     def tearDown(self) -> None:
         """Clean up temporary directory."""
         self.temp_dir.cleanup()
-        import importlib
-        import sys
         if 'import_graph' in sys.modules:
             importlib.reload(sys.modules['import_graph'])
 

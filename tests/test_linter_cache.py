@@ -129,6 +129,21 @@ class TestLinterCache(unittest.TestCase):
                 ai_linter.main()
                 mock_scan.assert_called_once_with(str(self.dummy_file))
 
+    def test_cache_invalidation_on_config_key_change(self) -> None:
+        """Changing custom config hash or profile flags must invalidate cached file entries."""
+        test_args = ["ai_linter.py", str(self.dummy_file)]
+        with patch.object(sys, "argv", test_args):
+            ai_linter.main()
+
+        cache_data = json.loads(self.cache_path.read_text(encoding="utf-8"))
+        cache_data[str(self.dummy_file)]["cfg_hash"] = "stale_cfg_hash_value"
+        self.cache_path.write_text(json.dumps(cache_data), encoding="utf-8")
+
+        with patch.object(sys, "argv", test_args):
+            with patch("scripts.ai_linter.scan_single_file", wraps=ai_linter.scan_single_file) as mock_scan:
+                ai_linter.main()
+                mock_scan.assert_called_once_with(str(self.dummy_file))
+
 
 if __name__ == "__main__":
     unittest.main()

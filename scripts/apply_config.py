@@ -14,10 +14,12 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
-REPO_ROOT = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))
-sys.path.insert(0, str(REPO_ROOT / "scripts"))
+if __package__ in (None, ""):
+    _pkg_parent = str(Path(__file__).resolve().parent.parent)
+    if _pkg_parent not in sys.path:
+        sys.path.insert(0, _pkg_parent)
 
-from configure import (
+from scripts.configure import (
     SKILL_BUNDLES,
     _split_frontmatter,
     build_instructions,
@@ -25,10 +27,13 @@ from configure import (
     configure_skills,
     get_tool_definitions,
 )
-from install_hooks import install_hook, uninstall_hook
-from tools_config import BUILTIN_PROFILES
-from utils import get_user_home
-from yaml_utils import load_yaml_file, validate_config_schema
+from scripts.install_hooks import install_hook, uninstall_hook
+from scripts.paths import get_package_root, get_resource_path
+from scripts.tools_config import BUILTIN_PROFILES
+from scripts.utils import get_user_home
+from scripts.yaml_utils import load_yaml_file, validate_config_schema
+
+REPO_ROOT = get_package_root()
 
 STATE_MANIFEST_FILE = ".adt-state.json"
 BEGIN_MARKER = "<!-- BEGIN AI-DEV-TOOLS -->"
@@ -246,14 +251,24 @@ def build_plan_from_config(
 
     targets_toggle = config_dict.get("targets", {})
     rule_items: list[RuleActionItem] = []
+    seen_targets: set[Path] = set()
 
     for tool_key in chosen_tools:
         if tool_key not in all_tool_defs:
             continue
         definition = all_tool_defs[tool_key]
-        dest_candidates = definition["global_paths"] if scope_val == "global" else definition["workspace_paths"]
+        if scope_val == "global":
+            dest_candidates = list(definition["global_paths"])
+        elif scope_val == "both":
+            dest_candidates = list(definition["global_paths"]) + list(definition["workspace_paths"])
+        else:
+            dest_candidates = list(definition["workspace_paths"])
 
         for target_dest in dest_candidates:
+            resolved_dest = target_dest.resolve()
+            if resolved_dest in seen_targets:
+                continue
+            seen_targets.add(resolved_dest)
             if isinstance(targets_toggle, dict) and targets_toggle:
                 fname_key = target_dest.name.lower().replace(".", "_").replace("-", "_")
                 stripped_key = fname_key.strip("_")
@@ -268,7 +283,7 @@ def build_plan_from_config(
             exists_flag = target_dest.exists()
             size_val = target_dest.stat().st_size if exists_flag else 0
             instructions_body = build_instructions(
-                frontmatter=definition.get("frontmatter", ""),
+                frontmatter=definition.get("frontmatter", "") if target_dest.suffix == ".mdc" else "",
                 workspace=workspace_dir,
             )
 
@@ -326,6 +341,8 @@ def build_plan_from_config(
     bundle_selected = (
         str(skills_section.get("bundle", "all")) if isinstance(skills_section, dict) else "all"
     )
+    if bundle_selected.strip().lower() == "none":
+        skills_active = False
 
     hooks_section = config_dict.get("hooks", {})
     hook_active = (
@@ -417,6 +434,35 @@ def format_plan_preview(plan: ConfigExecutionPlan, show_diff: bool = False) -> s
     return "\n".join(lines)
 
 
+def _record_manifest_path(target_path: Path, workspace_directory: Path) -> str:
+    resolved_target = target_path.resolve()
+    resolved_ws = workspace_directory.resolve()
+    try:
+        return str(resolved_target.relative_to(resolved_ws))
+    except ValueError:
+        return str(resolved_target)
+
+
+def _resolve_manifest_path(raw_path: str, resolved_workspace: Path, allow_home: bool = False) -> Path:
+    candidate = Path(raw_path)
+    if candidate.is_absolute():
+        resolved = candidate.resolve()
+    else:
+        resolved = (resolved_workspace / candidate).resolve()
+    try:
+        resolved.relative_to(resolved_workspace)
+        return resolved
+    except ValueError:
+        if allow_home:
+            resolved_home = get_user_home().resolve()
+            try:
+                resolved.relative_to(resolved_home)
+                return resolved
+            except ValueError as home_err:
+                _ = home_err
+    raise ValueError(f"Security error: manifest path '{raw_path}' escapes allowed boundary")
+
+
 def execute_plan(plan: ConfigExecutionPlan, dry_run: bool = False) -> tuple[int, int]:
     workspace_directory = Path(plan.workspace_path)
     user_home = get_user_home()
@@ -431,11 +477,29 @@ def execute_plan(plan: ConfigExecutionPlan, dry_run: bool = False) -> tuple[int,
         try:
             if plan.scope == "workspace":
                 validate_workspace_path(target_file, workspace_directory)
+            else:
+                try:
+                    validate_workspace_path(target_file, workspace_directory)
+                except ValueError:
+                    validate_workspace_path(target_file, user_home)
+
+            if item.file_exists and item.action_type == "skip":
+                print(f"[-] Skipped existing file: {target_file}")
+                recorded_files.append(
+                    {
+                        "path": _record_manifest_path(target_file, workspace_directory),
+                        "action": "skipped",
+                        "backup_path": None,
+                        "owned_markers": False,
+                    }
+                )
+                success_count += 1
+                continue
 
             backup_path_str: str | None = None
             if item.file_exists and item.action_type == "overwrite" and not dry_run:
                 backup_dest = create_safe_backup(target_file)
-                backup_path_str = str(backup_dest.relative_to(workspace_directory))
+                backup_path_str = _record_manifest_path(backup_dest, workspace_directory)
                 print(f"[BACKUP] Created collision-safe backup: {backup_dest}")
 
             if dry_run:
@@ -447,7 +511,7 @@ def execute_plan(plan: ConfigExecutionPlan, dry_run: bool = False) -> tuple[int,
 
             recorded_files.append(
                 {
-                    "path": str(target_file.relative_to(workspace_directory)),
+                    "path": _record_manifest_path(target_file, workspace_directory),
                     "action": "created" if not item.file_exists else item.action_type,
                     "backup_path": backup_path_str,
                     "owned_markers": True,
@@ -466,7 +530,7 @@ def execute_plan(plan: ConfigExecutionPlan, dry_run: bool = False) -> tuple[int,
             sys.stderr.write(f"[ERROR] Failed to configure MCP servers: {exc}\n")
             failure_count += 1
 
-    if plan.skills_enabled:
+    if plan.skills_enabled and plan.skill_bundle.strip().lower() != "none":
         try:
             chosen_bundle_skills = SKILL_BUNDLES.get(plan.skill_bundle, None) if plan.skill_bundle != "all" else None
             configure_skills(
@@ -528,12 +592,20 @@ def uninstall_configuration(
     print(f"\n>>> Uninstalling AI-Dev-Tools Configuration ({'DRY-RUN' if dry_run else 'LIVE'})...")
 
     files_to_process: list[dict[str, Any]] = []
+    manifest_dict: dict[str, Any] = {}
     if manifest_path.is_file():
         try:
-            manifest_dict = json.loads(manifest_path.read_text(encoding="utf-8"))
-            files_to_process = list(manifest_dict.get("files", []))
+            loaded = json.loads(manifest_path.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                manifest_dict = loaded
+                files_to_process = list(manifest_dict.get("files", []))
         except Exception:
             files_to_process = []
+
+    uninstall_scope = str(manifest_dict.get("scope", "workspace")).lower()
+    if uninstall_scope not in ("workspace", "global", "both"):
+        uninstall_scope = "workspace"
+    allow_home = uninstall_scope in ("global", "both")
 
     if not files_to_process:
         all_defs = get_tool_definitions(resolved_workspace)
@@ -542,17 +614,26 @@ def uninstall_configuration(
                 if target_path.exists():
                     files_to_process.append({"path": str(target_path.relative_to(resolved_workspace))})
 
-    for file_record in files_to_process:
+    for file_record in reversed(files_to_process):
         relative_path = file_record.get("path", "")
         if not relative_path:
             continue
-        target_path = resolved_workspace / relative_path
+        try:
+            target_path = _resolve_manifest_path(relative_path, resolved_workspace, allow_home=allow_home)
+        except ValueError as sec_err:
+            sys.stderr.write(f"[ERROR] {sec_err}\n")
+            failure_count += 1
+            continue
         if not target_path.exists():
             continue
 
         try:
             backup_rel = file_record.get("backup_path")
-            backup_file = resolved_workspace / backup_rel if backup_rel else None
+            backup_file = (
+                _resolve_manifest_path(backup_rel, resolved_workspace, allow_home=allow_home)
+                if backup_rel
+                else None
+            )
 
             if restore_backups and backup_file and backup_file.is_file():
                 if dry_run:
@@ -568,7 +649,7 @@ def uninstall_configuration(
             if BEGIN_MARKER in current_text and END_MARKER in current_text:
                 pattern = rf"\n*{re.escape(BEGIN_MARKER)}.*?{re.escape(END_MARKER)}\n*"
                 cleaned_text = re.sub(pattern, "\n\n", current_text, flags=re.DOTALL)
-                _, remaining_body = _split_frontmatter(cleaned_text.strip())
+                _, remaining_body = _split_frontmatter(cleaned_text.lstrip("\n"))
                 if not remaining_body.strip():
                     if dry_run:
                         print(f"[DRY-RUN] Would remove owned instruction file: {target_path}")
@@ -588,8 +669,16 @@ def uninstall_configuration(
             sys.stderr.write(f"[ERROR] Failed to clean {target_path}: {exc}\n")
             failure_count += 1
 
+    if manifest_dict.get("mcp_enabled", True):
+        try:
+            configure_mcp_servers(REPO_ROOT, scope=uninstall_scope, workspace=resolved_workspace, dry_run=dry_run, remove=True)
+            success_count += 1
+        except Exception as exc:
+            sys.stderr.write(f"[ERROR] Failed to remove MCP servers: {exc}\n")
+            failure_count += 1
+
     try:
-        configure_skills(REPO_ROOT, scope="workspace", workspace=resolved_workspace, dry_run=dry_run, remove=True)
+        configure_skills(REPO_ROOT, scope=uninstall_scope, workspace=resolved_workspace, dry_run=dry_run, remove=True)
         success_count += 1
     except Exception as exc:
         sys.stderr.write(f"[ERROR] Failed to remove skills: {exc}\n")
@@ -622,7 +711,7 @@ def parse_cli_args() -> argparse.Namespace:
         "--config",
         "-c",
         type=Path,
-        default=REPO_ROOT / "config.yaml",
+        default=get_resource_path("config.yaml"),
         help="Path to YAML configuration file (default: config.yaml)",
     )
     parser.add_argument(

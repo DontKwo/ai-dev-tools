@@ -23,3 +23,8 @@ Eliminate conversational fluff and repetitive prose while keeping code, commands
 
 4. **Preserve Exactness**:
    - File paths, command strings, numbers, code blocks, and error messages remain verbatim.
+
+## Automation
+
+- CLI: `adt compress --caveman --file <path>` or `adt compress --caveman --filter -`
+- MCP: `compress_command_output` with `{"caveman": true, "command": "...", "raw_output": "..."}` or `{"caveman": true, "run_args": [...]}`

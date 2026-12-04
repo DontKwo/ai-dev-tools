@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import subprocess
 import sys
 import unittest
 from unittest.mock import patch
@@ -16,6 +17,7 @@ from scripts.token_compressor import (
     compress_git_status,
     compress_test_output,
     main as compressor_main,
+    run_and_compress,
     stdin_has_data,
 )
 
@@ -151,6 +153,42 @@ class TestTokenCompressor(unittest.TestCase):
             self.assertTrue(stdin_has_data())
         with patch("sys.platform", "linux"), patch("select.select", return_value=([], [], [])):
             self.assertFalse(stdin_has_data())
+
+    def test_pytest_failures_preserved_and_binary_safe(self) -> None:
+        raw_pytest = (
+            "===== test session starts =====\n"
+            + "\n".join(f"tests/test_ok_{idx}.py::test_pass PASSED" for idx in range(15))
+            + "\n===== FAILURES =====\n"
+            "_____ test_boom _____\n"
+            "    assert 1 == 2\n"
+            "E   AssertionError: assert 1 == 2\n"
+            "===== 1 failed, 15 passed in 0.42s =====\n"
+        )
+        compressed = compress_test_output(raw_pytest)
+        self.assertIn("FAILURES", compressed)
+        self.assertIn("AssertionError", compressed)
+
+        binary_out, _ = compress_command_output("cat blob.bin", "\x00\x01\x02binary")
+        self.assertIn("Binary output omitted", binary_out)
+
+    def test_run_and_compress_handles_timeout_and_missing_executable(self) -> None:
+        with patch("subprocess.run", side_effect=subprocess.TimeoutExpired(cmd="slow", timeout=5)):
+            code, out, _ = run_and_compress(["slow"], timeout_sec=5)
+            self.assertEqual(code, 124)
+            self.assertIn("timed out", out)
+
+        with patch("subprocess.run", side_effect=FileNotFoundError("no such binary")):
+            code, out, _ = run_and_compress(["missing-bin"])
+            self.assertEqual(code, 1)
+            self.assertIn("execution failed", out.lower())
+
+    def test_vitest_failure_and_caveman_compress(self) -> None:
+        vitest_fail = " Test Files  1 failed (1)\n Tests  1 failed | 2 passed\nSyntaxError: Unexpected token\n"
+        res = compress_test_output(vitest_fail)
+        self.assertFalse(res.startswith("[PASS]"))
+        self.assertIn("failed", res)
+        caveman_out, _ = compress_command_output("echo", "Certainly! Keep in mind that ok.", caveman=True)
+        self.assertEqual(caveman_out.strip(), "ok.")
 
 
 if __name__ == "__main__":

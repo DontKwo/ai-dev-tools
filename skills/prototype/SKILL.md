@@ -1,10 +1,6 @@
 ---
 name: prototype
-description: >-
-  Build fast throwaway single-file HTML logic simulators or multi-variant UI
-  explorations to validate ideas before writing production code. Use when the
-  user wants to explore UI layouts, test state transitions visually, or spike
-  an interaction flow.
+description: Build fast throwaway single-file HTML logic simulators or multi-variant UI spikes to validate flows before production code.
 ---
 
 # Prototype fast and throw away

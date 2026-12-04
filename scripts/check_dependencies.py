@@ -2,16 +2,12 @@
 """Hallucinated Dependency Scanner.
 Scans Python codebases for AI-generated hallucinated imports, undeclared packages,
 and unused dependencies across requirements.txt, pyproject.toml, and setup.py.
-
-Guarantees 100% safety:
-- Accurate Standard Library resolution across all Python versions.
-- Automatic detection of local project modules and packages.
-- Dynamic environment inspection via importlib.metadata.
-- Common import-to-distribution alias resolution (yaml -> PyYAML, PIL -> Pillow, etc.).
 """
-import ast
 import argparse
+import ast
+import importlib.metadata
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -21,7 +17,11 @@ try:
 except ImportError:
     tomllib = None  # type: ignore[assignment]
 
-# Built-in fallback stdlib modules for robust cross-version compatibility
+IGNORED_DEP_DIRS = {
+    ".git", ".venv", "venv", "__pycache__", "build", "dist", ".pytest_cache", ".ruff_cache",
+}
+MAX_PY_SOURCE_BYTES = 5 * 1024 * 1024
+
 FALLBACK_STDLIB = {
     "__future__", "_thread", "abc", "argparse", "array", "ast", "asyncio", "atexit",
     "base64", "bdb", "binascii", "bisect", "builtins", "bz2", "calendar", "cmath",
@@ -53,7 +53,6 @@ FALLBACK_STDLIB = {
     "xml", "xmlrpc", "zipapp", "zipfile", "zipimport", "zlib", "zoneinfo",
 }
 
-# Common import alias -> package distribution mapping
 KNOWN_IMPORT_ALIASES: dict[str, str] = {
     "yaml": "pyyaml",
     "pil": "pillow",
@@ -84,71 +83,89 @@ def get_stdlib_modules() -> set[str]:
     return stdlib
 
 
+def _iter_python_files(root: Path) -> list[Path]:
+    if root.is_file():
+        return [root] if root.suffix == ".py" and not root.is_symlink() else []
+    if not root.is_dir():
+        return []
+    collected: list[Path] = []
+    for cur_root, dirs, filenames in os.walk(root, followlinks=False):
+        cur_path = Path(cur_root)
+        dirs[:] = sorted(d for d in dirs if d not in IGNORED_DEP_DIRS and not (cur_path / d).is_symlink())
+        for fname in sorted(filenames):
+            if not fname.endswith(".py"):
+                continue
+            cand = cur_path / fname
+            if not cand.is_symlink() and cand.is_file():
+                collected.append(cand)
+    return collected
+
+
 def find_local_modules(project_root: Path) -> set[str]:
     """Find all local module and package names defined within the project root."""
     local_names: set[str] = set()
-
+    root_resolved = project_root.resolve()
     try:
-        for item in project_root.rglob("*.py"):
-            parts = item.parts
-            if any(part in (".git", ".venv", "venv", "__pycache__", "build", "dist", ".pytest_cache", ".ruff_cache") for part in parts):
-                continue
+        for item in _iter_python_files(root_resolved):
             local_names.add(item.stem)
             for parent in item.parents:
-                if parent == project_root or project_root in parent.parents:
+                if parent == root_resolved or root_resolved in parent.parents:
                     local_names.add(parent.name)
-    except PermissionError:
+    except (PermissionError, OSError):
         return local_names
-
     return local_names
 
 
 def extract_imports_from_file(file_path: Path) -> set[str]:
     """Extract top-level imported package names from a Python source file."""
     try:
+        if file_path.is_symlink() or not file_path.is_file():
+            return set()
+        if file_path.stat().st_size > MAX_PY_SOURCE_BYTES:
+            return set()
+        with open(file_path, "rb") as fh:
+            if b"\x00" in fh.read(1024):
+                return set()
         content = file_path.read_text(encoding="utf-8", errors="replace")
         tree = ast.parse(content, filename=str(file_path))
-    except (SyntaxError, UnicodeDecodeError):
+    except (SyntaxError, UnicodeDecodeError, OSError):
         return set()
 
     imported_pkgs: set[str] = set()
-
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for alias in node.names:
-                base = alias.name.split(".")[0]
-                imported_pkgs.add(base)
+                imported_pkgs.add(alias.name.split(".")[0])
         elif isinstance(node, ast.ImportFrom):
-            # Ignore relative imports (level > 0, e.g. from . import foo)
             if node.level > 0:
                 continue
             if node.module:
-                base = node.module.split(".")[0]
-                imported_pkgs.add(base)
-
+                imported_pkgs.add(node.module.split(".")[0])
     return imported_pkgs
 
 
 def clean_package_name(raw_name: str) -> str:
     """Normalize a package requirement string to its canonical lowercased identifier."""
-    # Remove environment markers: ; python_version >= '3.8'
-    name = raw_name.split(";")[0].strip()
-    # Remove version operators: ==, >=, <=, ~=, !=, <, >
-    name = re.split(r"[=><~]", name)[0].strip()
-    # Remove extras: requests[security] -> requests
+    no_comment = raw_name.split("#", 1)[0].strip()
+    name = no_comment.split(";")[0].strip()
+    name = re.split(r"[!=><~]", name)[0].strip()
     name = re.sub(r"\[.*?\]", "", name).strip()
     return name.lower().replace("-", "_")
 
 
 def parse_requirements_file(req_file: Path) -> set[str]:
     """Parse dependencies from a requirements.txt file."""
-    if not req_file.exists():
+    if not req_file.is_file():
         return set()
 
     declared: set[str] = set()
-    for line in req_file.read_text(encoding="utf-8", errors="replace").splitlines():
+    try:
+        raw_lines = req_file.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return declared
+    for line in raw_lines:
         line = line.strip()
-        if not line or line.startswith("#") or line.startswith("-r"):
+        if not line or line.startswith("#") or line.startswith("-"):
             continue
         cleaned = clean_package_name(line)
         if cleaned:
@@ -158,13 +175,18 @@ def parse_requirements_file(req_file: Path) -> set[str]:
 
 def parse_pyproject_toml(pyproject_file: Path) -> set[str]:
     """Parse dependencies from a pyproject.toml file."""
-    if not pyproject_file.exists():
+    if not pyproject_file.is_file():
         return set()
 
     declared: set[str] = set()
+    try:
+        raw_text = pyproject_file.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return declared
+
     if tomllib is not None:
         try:
-            parsed = tomllib.loads(pyproject_file.read_text(encoding="utf-8"))
+            parsed = tomllib.loads(raw_text)
             project_data = parsed.get("project", {})
             for raw_dep in project_data.get("dependencies", []):
                 cleaned = clean_package_name(raw_dep)
@@ -182,12 +204,11 @@ def parse_pyproject_toml(pyproject_file: Path) -> set[str]:
                     if cleaned:
                         declared.add(cleaned)
             return declared
-        except Exception as parse_err:
+        except (ValueError, TypeError, AttributeError) as parse_err:
             del parse_err
 
-    content = pyproject_file.read_text(encoding="utf-8", errors="replace")
     in_deps_section = False
-    for line in content.splitlines():
+    for line in raw_text.splitlines():
         trimmed = line.strip()
         if trimmed.startswith("[") and trimmed.endswith("]"):
             section = trimmed.lower()
@@ -207,20 +228,15 @@ def parse_pyproject_toml(pyproject_file: Path) -> set[str]:
 def get_declared_dependencies(project_root: Path) -> set[str]:
     """Collect all declared dependencies from requirements.txt, pyproject.toml, etc."""
     declared: set[str] = set()
-
-    # Search for requirement files
     for req_candidate in ["requirements.txt", "requirements-dev.txt"]:
         declared.update(parse_requirements_file(project_root / req_candidate))
 
-    # Search in requirements/ subfolder
     req_dir = project_root / "requirements"
     if req_dir.is_dir():
         for req_file in req_dir.glob("*.txt"):
             declared.update(parse_requirements_file(req_file))
 
-    # Search pyproject.toml
     declared.update(parse_pyproject_toml(project_root / "pyproject.toml"))
-
     return declared
 
 
@@ -234,7 +250,6 @@ def get_installed_distributions() -> dict[str, str]:
                 res[imp_name.lower().replace("-", "_")] = dist_names[0].lower().replace("-", "_")
         return res
     except Exception:
-        # Fallback to distribution list
         try:
             return {
                 dist_pkg.metadata["Name"].lower().replace("-", "_"): dist_pkg.metadata["Name"].lower().replace("-", "_")
@@ -257,24 +272,13 @@ def scan_dependencies(
     local_modules = find_local_modules(root)
     declared_deps = get_declared_dependencies(root)
     installed_map = get_installed_distributions()
+    installed_dist_values = set(installed_map.values())
 
-    # Collect all python files
-    py_files: list[Path] = []
-    if target_path.is_file():
-        if target_path.suffix == ".py":
-            py_files.append(target_path)
-    else:
-        for p in target_path.rglob("*.py"):
-            parts = p.parts
-            if any(part in (".git", ".venv", "venv", "__pycache__", "build", "dist") for part in parts):
-                continue
-            py_files.append(p)
-
+    py_files = _iter_python_files(target_path)
     imported_pkgs: set[str] = set()
     for pf in py_files:
         imported_pkgs.update(extract_imports_from_file(pf))
 
-    # Filter out stdlib and local modules
     third_party_imports = {
         pkg
         for pkg in imported_pkgs
@@ -290,39 +294,32 @@ def scan_dependencies(
 
     for pkg in third_party_imports:
         norm_pkg = pkg.lower().replace("-", "_")
-        # Check alias
         canonical_name = KNOWN_IMPORT_ALIASES.get(norm_pkg, norm_pkg)
 
-        # Is it in declared dependencies?
         is_declared = (
             norm_pkg in declared_deps
             or canonical_name in declared_deps
             or pkg in declared_deps
         )
 
-        # Is it installed in Python environment?
         is_installed = (
             norm_pkg in installed_map
             or canonical_name in installed_map
-            or any(canonical_name in dist for dist in installed_map.values())
+            or canonical_name in installed_dist_values
         )
 
         if not is_declared and not is_installed:
-            # Hallucinated: neither declared nor installed
             hallucinated.add(pkg)
         elif not is_declared and is_installed:
-            # Undeclared: installed locally but not saved to dependencies
             undeclared.add(pkg)
         else:
             resolved_declared.add(canonical_name)
             resolved_declared.add(norm_pkg)
 
-    # Check for unused declared dependencies
+    known_aliases = {KNOWN_IMPORT_ALIASES.get(pkg.lower().replace("-", "_"), pkg.lower().replace("-", "_")) for pkg in third_party_imports}
     unused_declared = {
-        dep
-        for dep in declared_deps
-        if dep not in resolved_declared
-        and dep not in [KNOWN_IMPORT_ALIASES.get(p, p) for p in third_party_imports]
+        dep for dep in declared_deps
+        if dep not in resolved_declared and dep not in known_aliases
     }
 
     return {
@@ -364,14 +361,14 @@ def main() -> int:
     project_root = Path(args.project_root).resolve() if args.project_root else target_path
 
     if not target_path.exists():
-        print(f"Error: Target path does not exist: {target_path}", file=sys.stderr)
+        sys.stderr.write(f"Error: Target path does not exist: {target_path}\n")
         return 1
 
     results = scan_dependencies(target_path, project_root=project_root)
 
     if args.json:
         serializable = {k: sorted(list(v)) for k, v in results.items()}
-        print(json.dumps(serializable, indent=2))
+        sys.stdout.write(json.dumps(serializable, indent=2) + "\n")
         if results["hallucinated"] or (args.strict and results["undeclared"]):
             return 1
         return 0
@@ -379,43 +376,40 @@ def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         try:
             sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-        except OSError:
-            has_issues = False
+        except OSError as reconf_err:
+            _ = reconf_err
 
-    print(f"Scanning dependencies in: {target_path}\n")
-
+    sys.stdout.write(f"Scanning dependencies in: {target_path}\n\n")
     has_issues = False
 
     if results["hallucinated"]:
         has_issues = True
-        print("[!] HALLUCINATED / NON-EXISTENT PACKAGES (High Risk):")
-        print("   These imports are neither declared in requirements/pyproject nor installed in your environment.")
+        sys.stdout.write("[!] HALLUCINATED / NON-EXISTENT PACKAGES (High Risk):\n")
+        sys.stdout.write("   These imports are neither declared in requirements/pyproject nor installed in your environment.\n")
         for pkg in sorted(results["hallucinated"]):
-            print(f"   [!] {pkg}")
-        print()
+            sys.stdout.write(f"   [!] {pkg}\n")
+        sys.stdout.write("\n")
 
     if results["undeclared"]:
         if args.strict:
             has_issues = True
-        print("[WARN] UNDECLARED DEPENDENCIES (Missing from requirements.txt / pyproject.toml):")
-        print("   These packages are installed locally, but missing from project dependency files.")
+        sys.stdout.write("[WARN] UNDECLARED DEPENDENCIES (Missing from requirements.txt / pyproject.toml):\n")
+        sys.stdout.write("   These packages are installed locally, but missing from project dependency files.\n")
         for pkg in sorted(results["undeclared"]):
-            print(f"   [-] {pkg}")
-        print()
+            sys.stdout.write(f"   [-] {pkg}\n")
+        sys.stdout.write("\n")
 
     if results["unused_declared"]:
-        print("[INFO] UNUSED DECLARED DEPENDENCIES:")
-        print("   These packages are declared in requirements/pyproject but never imported in code.")
+        sys.stdout.write("[INFO] UNUSED DECLARED DEPENDENCIES:\n")
+        sys.stdout.write("   These packages are declared in requirements/pyproject but never imported in code.\n")
         for pkg in sorted(results["unused_declared"]):
-            print(f"   [?] {pkg}")
-        print()
+            sys.stdout.write(f"   [?] {pkg}\n")
+        sys.stdout.write("\n")
 
     if not results["hallucinated"] and not results["undeclared"]:
-        print("[OK] Clean: All third-party imports are legitimately installed and declared.")
+        sys.stdout.write("[OK] Clean: All third-party imports are legitimately installed and declared.\n")
 
-    if has_issues:
-        return 1
-    return 0
+    return 1 if has_issues else 0
 
 
 if __name__ == "__main__":

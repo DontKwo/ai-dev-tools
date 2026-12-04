@@ -153,6 +153,7 @@ def run_external_typos(target: Path) -> str | None:
 
 
 def scan_target(target: Path, use_external: bool = True, ignore: set[str] | None = None) -> dict[Path, list[tuple[int, str, str, str]]]:
+    _ = use_external
     findings: dict[Path, list[tuple[int, str, str, str]]] = {}
     if target.is_file():
         hits = audit_file_native(target, ignore)

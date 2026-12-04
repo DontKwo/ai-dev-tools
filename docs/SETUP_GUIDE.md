@@ -14,7 +14,7 @@ The setup script configures four integration layers:
    - If a target instruction file already exists, choose overwrite, idempotent append, or skip.
 
 2. **Automated Linter and MCP Server**
-   - `scripts/ai_linter.py`: 112-rule universal multi-language, UI, and prose validation script.
+   - `scripts/ai_linter.py`: 115-rule universal multi-language, UI, and prose validation script.
    - `mcp/server.py`: Standard Model Context Protocol server exposing 27 native tools.
 
 3. **Global Terminal Shortcuts**

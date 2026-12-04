@@ -43,7 +43,7 @@ Browse release notes on [All Releases](https://github.com/DontKwo/ai-dev-tools/r
 
 - **Multi-Assistant Setup**: Configures `CLAUDE.md`, `AGENTS.md`, `.cursorrules`, `.clinerules`, and Copilot rules together.
 - **Built-In Safety Backups**: Saves `.bak` copies before overwriting existing files and supports clean one-click uninstall.
-- **112 Automated Checks**: Keeps codebases clean, strongly typed, and uniform across repositories.
+- **115 Automated Checks**: Keeps codebases clean, strongly typed, and uniform across repositories.
 - **100% Local**: No accounts, cloud syncing, or subscriptions required.
 
 ---
@@ -66,7 +66,7 @@ Browse release notes on [All Releases](https://github.com/DontKwo/ai-dev-tools/r
 ### AI & Technical Documentation
 - [AI Agent Rules](AGENTS.md)
 - [System Architecture](docs/ARCHITECTURE.md)
-- [112 Linter Rules Reference](docs/LINTER_RULES.md)
+- [115 Linter Rules Reference](docs/LINTER_RULES.md)
 - [Developer Manual](docs/DEV_MANUAL.md)
 - [Agent Skills Guide](docs/SKILLS_GUIDE.md)
 - [Rule Files Reference](docs/RULE_FILES.md)
