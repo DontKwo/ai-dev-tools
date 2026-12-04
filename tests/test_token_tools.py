@@ -3,7 +3,9 @@
 import shutil
 import tempfile
 import unittest
+from io import StringIO
 from pathlib import Path
+from unittest.mock import patch
 
 from scripts.redact_diff import redact_diff_content
 from scripts.token_budget import (
@@ -11,6 +13,7 @@ from scripts.token_budget import (
     analyze_file,
     estimate_tokens,
     format_token_distribution,
+    print_budget_report,
     scan_directory,
 )
 
@@ -172,10 +175,6 @@ class TestTokenBudget(unittest.TestCase):
         self.assertEqual(output, "No tokens to distribute.")
 
     def test_single_file_budget_displays_filename(self) -> None:
-        from io import StringIO
-        from unittest.mock import patch
-        from scripts.token_budget import print_budget_report
-
         single_file = self.temp_dir / "example_doc.md"
         single_file.write_text("# Hello\nSample tokens\n", encoding="utf-8")
         results = scan_directory(single_file)

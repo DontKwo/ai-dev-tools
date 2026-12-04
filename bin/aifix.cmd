@@ -1,7 +1,9 @@
 @echo off
-where uv >nul 2>&1
+set "ROOT=%~dp0.."
+where uv >nul 2>nul
 if %errorlevel% equ 0 (
-    uv run --no-project python "%~dp0..\scripts\lint_fixer.py" %*
+    uv run --no-project python "%ROOT%\scripts\lint_fixer.py" %*
 ) else (
-    python "%~dp0..\scripts\lint_fixer.py" %*
+    python "%ROOT%\scripts\lint_fixer.py" %*
 )
+exit /b %errorlevel%

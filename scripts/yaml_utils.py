@@ -37,6 +37,26 @@ def _parse_scalar(value_str: str) -> Any:
     return raw_val
 
 
+def _strip_yaml_comment(raw: str) -> str:
+    in_single = False
+    in_double = False
+    i = 0
+    while i < len(raw):
+        ch = raw[i]
+        if ch == "'" and not in_double:
+            if in_single and i + 1 < len(raw) and raw[i + 1] == "'":
+                i += 2
+                continue
+            in_single = not in_single
+        elif ch == '"' and not in_single:
+            if ch == '"' and (i == 0 or raw[i - 1] != "\\"):
+                in_double = not in_double
+        elif ch == "#" and not in_single and not in_double:
+            return raw[:i].rstrip()
+        i += 1
+    return raw.rstrip()
+
+
 def parse_yaml(text: str) -> dict[str, Any]:
     if yaml is not None:
         result = yaml.safe_load(text)
@@ -45,7 +65,7 @@ def parse_yaml(text: str) -> dict[str, Any]:
     lines = text.splitlines()
     cleaned: list[tuple[int, str]] = []
     for raw in lines:
-        stripped = raw.split("#", 1)[0].rstrip()
+        stripped = _strip_yaml_comment(raw)
         if stripped.strip():
             indent = len(stripped) - len(stripped.lstrip(" "))
             cleaned.append((indent, stripped.strip()))

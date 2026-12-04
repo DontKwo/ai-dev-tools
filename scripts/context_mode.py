@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 import re
 import sqlite3
@@ -12,20 +13,30 @@ import subprocess
 import sys
 from typing import Any
 
-SCRIPTS_DIR = Path(__file__).resolve().parent
-if str(SCRIPTS_DIR) not in sys.path:
-    sys.path.insert(0, str(SCRIPTS_DIR))
+if hasattr(sys.stdout, "reconfigure"):
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except Exception as reconf_err:
+        _ = reconf_err
 
-from token_compressor import compress_command_output  # noqa: 12
+if __package__ in (None, ""):
+    _pkg_parent = str(Path(__file__).resolve().parent.parent)
+    if _pkg_parent not in sys.path:
+        sys.path.insert(0, _pkg_parent)
+
+from scripts.token_compressor import compress_command_output  # noqa: 12
 
 DEFAULT_DB_NAME = ".ai_context_index.sqlite"
 INDEXABLE_SUFFIXES = {
     ".py", ".ts", ".tsx", ".js", ".jsx", ".rs", ".kt", ".java", ".cs", ".ps1",
+    ".go", ".c", ".cpp", ".h", ".hpp", ".dart", ".swift", ".vue", ".svelte", ".sql", ".rb", ".php",
     ".md", ".txt", ".yaml", ".yml", ".toml", ".json", ".html", ".css", ".sh",
 }
 SKIP_DIRS = {
     ".git", ".venv", "venv", "node_modules", "__pycache__", "dist", "build",
-    "target", ".pytest_cache", ".mypy_cache", ".ruff_cache", ".gradle",
+    "target", ".pytest_cache", ".mypy_cache", ".ruff_cache", ".gradle", ".ai_checkpoints",
+    ".agent", ".agents", ".claude", ".cline", ".codex", ".cursor", ".windsurf",
+    ".next", ".nuxt", "coverage", ".tox", ".eggs", "out",
 }
 
 
@@ -34,6 +45,8 @@ def _open_db(root_dir: Path, db_path: Path | None = None) -> sqlite3.Connection:
     resolved_db = (db_path or (root_dir / DEFAULT_DB_NAME)).resolve()
     resolved_db.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(resolved_db))
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA busy_timeout=5000")
     conn.execute(
         "CREATE VIRTUAL TABLE IF NOT EXISTS docs_fts "
         "USING fts5(rel_path, title, body, tokenize='porter unicode61')"
@@ -51,6 +64,14 @@ def _open_db(root_dir: Path, db_path: Path | None = None) -> sqlite3.Connection:
     return conn
 
 
+def _open_db_readonly(resolved_db: Path) -> sqlite3.Connection | None:
+    if not resolved_db.is_file():
+        return None
+    conn = sqlite3.connect(f"file:{resolved_db}?mode=ro", uri=True)
+    conn.execute("PRAGMA busy_timeout=5000")
+    return conn
+
+
 def ctx_execute(
     cmd: list[str],
     cwd: Path | None = None,
@@ -61,24 +82,34 @@ def ctx_execute(
     if not cmd:
         return {"exit_code": 1, "summary": "No command provided.", "original_chars": 0, "compressed_chars": 20, "savings_pct": 0.0}
 
-    proc = subprocess.run(
-        cmd,
-        cwd=str(cwd) if cwd else None,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        timeout=timeout_sec,
-        check=False,
-    )
+    try:
+        proc = subprocess.run(
+            cmd,
+            cwd=str(cwd) if cwd else None,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout_sec,
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        msg = f"Command timed out after {timeout_sec}s: {' '.join(cmd)}"
+        return {"exit_code": 124, "summary": msg, "original_chars": 0, "compressed_chars": len(msg), "savings_pct": 0.0}
+    except OSError as err:
+        msg = f"Command execution failed: {err}"
+        return {"exit_code": 1, "summary": msg, "original_chars": 0, "compressed_chars": len(msg), "savings_pct": 0.0}
     raw_combined = proc.stdout + (("\n" + proc.stderr) if proc.stderr else "")
     compressed_text, savings_ratio = compress_command_output(" ".join(cmd), raw_combined)
     lines = compressed_text.splitlines()
-    if len(lines) > max_lines and max_lines >= 10:
-        head_count = max_lines // 2
-        tail_count = max_lines - head_count
-        omitted = len(lines) - max_lines
-        lines = lines[:head_count] + [f"... [{omitted} lines omitted by ctx_execute] ..."] + lines[-tail_count:]
+    if max_lines > 0 and len(lines) > max_lines:
+        if max_lines < 10:
+            lines = lines[:max_lines]
+        else:
+            head_count = max_lines // 2
+            tail_count = max_lines - head_count
+            omitted = len(lines) - max_lines
+            lines = lines[:head_count] + [f"... [{omitted} lines omitted by ctx_execute] ..."] + lines[-tail_count:]
     summary = "\n".join(lines)
     return {
         "exit_code": proc.returncode,
@@ -95,38 +126,51 @@ def index_workspace(root_dir: Path, db_path: Path | None = None) -> dict[str, in
     conn = _open_db(resolved_root, db_path=db_path)
     try:
         existing_meta = {
-            row[0]: float(row[1])
-            for row in conn.execute("SELECT rel_path, mtime FROM files_meta").fetchall()
+            row[0]: (float(row[1]), int(row[2]))
+            for row in conn.execute("SELECT rel_path, mtime, size FROM files_meta").fetchall()
         }
         seen_paths: set[str] = set()
         indexed_count = 0
         skipped_count = 0
 
-        for candidate in resolved_root.rglob("*"):
-            if not candidate.is_file() or candidate.suffix.lower() not in INDEXABLE_SUFFIXES:
-                continue
-            if any(part in SKIP_DIRS for part in candidate.parts):
-                continue
-            stat_info = candidate.stat()
-            if stat_info.st_size > 256_000:
-                continue
-            rel_path = candidate.relative_to(resolved_root).as_posix()
-            seen_paths.add(rel_path)
-            if rel_path in existing_meta and abs(existing_meta[rel_path] - stat_info.st_mtime) < 1e-3:
-                skipped_count += 1
-                continue
-            text = candidate.read_text(encoding="utf-8", errors="replace")
-            first_line = text.splitlines()[0].strip() if text.splitlines() else candidate.name
-            conn.execute("DELETE FROM docs_fts WHERE rel_path = ?", (rel_path,))
-            conn.execute(
-                "INSERT INTO docs_fts (rel_path, title, body) VALUES (?, ?, ?)",
-                (rel_path, first_line[:120], text),
-            )
-            conn.execute(
-                "INSERT OR REPLACE INTO files_meta (rel_path, mtime, size) VALUES (?, ?, ?)",
-                (rel_path, float(stat_info.st_mtime), int(stat_info.st_size)),
-            )
-            indexed_count += 1
+        for dirpath, dirnames, filenames in os.walk(resolved_root):
+            dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS)
+            cur_dir = Path(dirpath)
+            for fname in sorted(filenames):
+                candidate = cur_dir / fname
+                if candidate.suffix.lower() not in INDEXABLE_SUFFIXES:
+                    continue
+                try:
+                    stat_info = candidate.stat()
+                except OSError:
+                    continue
+                if stat_info.st_size > 256_000:
+                    continue
+                rel_path = candidate.relative_to(resolved_root).as_posix()
+                seen_paths.add(rel_path)
+                prev_meta = existing_meta.get(rel_path)
+                if prev_meta and abs(prev_meta[0] - stat_info.st_mtime) < 1e-3 and prev_meta[1] == int(stat_info.st_size):
+                    skipped_count += 1
+                    continue
+                try:
+                    with open(candidate, "rb") as fh:
+                        if b"\x00" in fh.read(1024):
+                            seen_paths.discard(rel_path)
+                            continue
+                except OSError:
+                    continue
+                text = candidate.read_text(encoding="utf-8", errors="replace")
+                first_line = text.splitlines()[0].strip() if text.splitlines() else candidate.name
+                conn.execute("DELETE FROM docs_fts WHERE rel_path = ?", (rel_path,))
+                conn.execute(
+                    "INSERT INTO docs_fts (rel_path, title, body) VALUES (?, ?, ?)",
+                    (rel_path, first_line[:120], text),
+                )
+                conn.execute(
+                    "INSERT OR REPLACE INTO files_meta (rel_path, mtime, size) VALUES (?, ?, ?)",
+                    (rel_path, float(stat_info.st_mtime), int(stat_info.st_size)),
+                )
+                indexed_count += 1
 
         stale_paths = set(existing_meta.keys()) - seen_paths
         for stale in stale_paths:
@@ -140,7 +184,7 @@ def index_workspace(root_dir: Path, db_path: Path | None = None) -> dict[str, in
 
 def _sanitize_fts_query(query_text: str) -> str:
     """Convert raw user query text into safe FTS5 prefix search tokens."""
-    tokens = re.findall(r"[A-Za-z0-9_]+", query_text)
+    tokens = re.findall(r"[^\W]+", query_text)
     return " ".join(f'"{tok}"' for tok in tokens)
 
 
@@ -154,14 +198,16 @@ def search_index(
     """Query local FTS5 index with BM25 ranking and return compact matched snippets."""
     resolved_root = root_dir.resolve()
     resolved_db = (db_path or (resolved_root / DEFAULT_DB_NAME)).resolve()
-    if auto_index and not resolved_db.is_file():
+    if auto_index:
         index_workspace(resolved_root, db_path=resolved_db)
 
     fts_query = _sanitize_fts_query(query)
     if not fts_query:
         return []
 
-    conn = _open_db(resolved_root, db_path=resolved_db)
+    conn = _open_db_readonly(resolved_db)
+    if conn is None:
+        return []
     try:
         rows = conn.execute(
             "SELECT rel_path, title, snippet(docs_fts, 2, '>>>', '<<<', '...', 20), bm25(docs_fts) "
@@ -172,6 +218,9 @@ def search_index(
             {"path": row[0], "title": row[1], "snippet": row[2], "score": round(float(row[3]), 4)}
             for row in rows
         ]
+    except sqlite3.Error as err:
+        sys.stderr.write(f"[context_mode] Search error: {err}\n")
+        return []
     finally:
         conn.close()
 
@@ -213,17 +262,26 @@ def build_continuity_summary(
     finally:
         conn.close()
 
-    git_res = subprocess.run(
-        ["git", "status", "-sb"],
-        cwd=str(resolved_root),
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    git_stdout = ""
+    try:
+        git_res = subprocess.run(
+            ["git", "status", "-sb"],
+            cwd=str(resolved_root),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=10,
+            check=False,
+        )
+        if git_res.returncode == 0 and git_res.stdout.strip():
+            git_stdout = git_res.stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        git_stdout = ""
     lines = [f"# Session Continuity Summary: {resolved_root.name}"]
-    if git_res.returncode == 0 and git_res.stdout.strip():
+    if git_stdout:
         lines.append("## Git State")
-        lines.extend(git_res.stdout.strip().splitlines()[:15])
+        lines.extend(git_stdout.splitlines()[:15])
     lines.append("## Recent Events")
     if not rows:
         lines.append("- No recorded session events yet.")
@@ -266,7 +324,9 @@ def main(argv: list[str] | None = None) -> int:
 
     args = parser.parse_args(argv)
     if args.cmd == "exec":
-        cmd_parts = [part for part in args.command if part != "--"]
+        cmd_parts = list(args.command)
+        if cmd_parts and cmd_parts[0] == "--":
+            cmd_parts = cmd_parts[1:]
         payload = ctx_execute(cmd_parts, cwd=args.cwd, max_lines=args.max_lines)
         sys.stdout.write(json.dumps(payload, indent=2) + "\n")
         return int(payload["exit_code"])
@@ -277,7 +337,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "search":
         if args.reindex:
             index_workspace(args.target)
-        hits = search_index(args.query, args.target, limit=args.limit)
+        hits = search_index(args.query, args.target, limit=args.limit, auto_index=not args.reindex)
         sys.stdout.write(json.dumps(hits, indent=2) + "\n")
         return 0
     if args.cmd == "record":

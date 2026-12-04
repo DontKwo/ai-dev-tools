@@ -10,7 +10,8 @@ from scripts.ui_models import (
     Site,
     UiFileFacts,
 )
-from scripts.ui_adapters.base import compute_source_hash
+from scripts.linter_rules_core import iter_markup_open_tags
+from scripts.ui_adapters.base import compute_source_hash, iter_project_files, scan_ambiguous_mass_unit_sites
 
 ANDROID_CONTROLS = {
     "Button": "button",
@@ -21,7 +22,7 @@ ANDROID_CONTROLS = {
     "SeekBar": "slider",
     "EditText": "text_input",
 }
-COMPOSE_CONTROL_RE = re.compile(r"\b(Button|IconButton|TextButton|OutlinedButton)\b")
+COMPOSE_CONTROL_RE = re.compile(r"\b(Button|IconButton|TextButton|OutlinedButton)\s*\(")
 TEST_TAG_RE = re.compile(r"testTag\s*\(\s*[\"']([^\"']+)[\"']")
 LAYOUT_HAZARD_RE = re.compile(r"<AbsoluteLayout\b|android:layout_width=\"\d+dp\"[^>]*android:maxLines=\"1\"")
 COLOR_LITERAL_RE = re.compile(r"#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b")
@@ -34,7 +35,7 @@ class AndroidAdapter:
     def detect(self, root: Path) -> bool:
         if (root / "AndroidManifest.xml").is_file():
             return True
-        return any(root.rglob("AndroidManifest.xml")) or any(root.rglob("build.gradle*"))
+        return bool(iter_project_files(root, filenames={"AndroidManifest.xml"}, name_prefixes=("build.gradle",)))
 
     def extract(self, path: Path, source: str) -> UiFileFacts:
         if path.suffix == ".xml":
@@ -78,8 +79,12 @@ class AndroidAdapter:
         lines = source.splitlines()
 
         for idx, line in enumerate(lines, 1):
+            stripped = line.lstrip()
+            if stripped.startswith(("import ", "package ", "//", "/*")):
+                continue
             if COMPOSE_CONTROL_RE.search(line):
-                tag_match = TEST_TAG_RE.search(line)
+                window = "\n".join(lines[idx - 1 : min(len(lines), idx + 6)])
+                tag_match = TEST_TAG_RE.search(window)
                 ctrl_id = tag_match.group(1) if tag_match else f"{path.stem}.compose_{idx}"
                 c_hash = compute_source_hash(line)
                 facts.controls.append(
@@ -135,11 +140,17 @@ class AndroidAdapter:
 
     def missing_tooltip_sites(self, path: Path, source: str) -> list[Site]:
         sites: list[Site] = []
-        for idx, line in enumerate(source.splitlines(), 1):
-            if "<ImageButton" in line and "contentDescription" not in line and "tooltipText" not in line:
-                sites.append(Site(file=path, line=idx, code=35, message="ImageButton missing contentDescription or tooltipText"))
-            elif "IconButton(" in line and "contentDescription" not in source[max(0, source.find(line) - 10):source.find(line) + 250]:
-                sites.append(Site(file=path, line=idx, code=35, message="Compose IconButton missing tooltip or contentDescription"))
+        if path.suffix.lower() == ".xml":
+            for tag in iter_markup_open_tags(source):
+                if tag.tag == "ImageButton" and "contentDescription" not in tag.attrs and "tooltipText" not in tag.attrs:
+                    sites.append(Site(file=path, line=tag.line, code=35, message="ImageButton missing contentDescription or tooltipText"))
+            return sites
+        lines = source.splitlines()
+        for idx, line in enumerate(lines, 1):
+            if "IconButton(" in line:
+                window = "\n".join(lines[idx - 1 : min(len(lines), idx + 10)])
+                if "contentDescription" not in window:
+                    sites.append(Site(file=path, line=idx, code=35, message="Compose IconButton missing tooltip or contentDescription"))
         return sites
 
     def design_token_sites(self, path: Path, source: str) -> list[Site]:
@@ -166,8 +177,4 @@ class AndroidAdapter:
         return sites
 
     def ambiguous_unit_sites(self, path: Path, source: str) -> list[Site]:
-        sites: list[Site] = []
-        for idx, line in enumerate(source.splitlines(), 1):
-            if re.search(r'["\'][^"\']*\btons?\b[^"\']*["\']', line, re.IGNORECASE):
-                sites.append(Site(file=path, line=idx, code=90, message="Ambiguous mass unit ('tons') in UI"))
-        return sites
+        return scan_ambiguous_mass_unit_sites(path, source)

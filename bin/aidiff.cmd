@@ -1,7 +1,9 @@
 @echo off
-where uv >nul 2>&1
+set "ROOT=%~dp0.."
+where uv >nul 2>nul
 if %errorlevel% equ 0 (
-    uv run --no-project python "%~dp0..\scripts\redact_diff.py" %*
+    uv run --no-project python "%ROOT%\scripts\redact_diff.py" %*
 ) else (
-    python "%~dp0..\scripts\redact_diff.py" %*
+    python "%ROOT%\scripts\redact_diff.py" %*
 )
+exit /b %errorlevel%

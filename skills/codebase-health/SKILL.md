@@ -1,7 +1,6 @@
 ---
 name: codebase-health
-description: >-
-  Audit and improve codebase quality by pruning unused imports and dead code, inferring type annotations, auditing variable naming quality, and checking for identifier typos. Use when refactoring, cleaning modules, or preparing releases.
+description: Prune unused imports and dead code, infer type annotations, audit variable names, and check identifier typos.
 ---
 
 # Codebase Health

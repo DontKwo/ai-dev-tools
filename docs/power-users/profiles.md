@@ -15,11 +15,11 @@ AI-Dev-Tools provides preconfigured rule profiles to balance linter strictness a
 
 ---
 
-## Detailed Profile Profiles
+## Profile Details
 
-### 1. Full / Strict (`configs/full.yaml`)
+### 1. Full / Strict (`configs/full.yaml` / `configs/strict.yaml`)
 - **Intent**: Maximum code quality, strict typing, zero prose bloat.
-- **Rules Enforced**: All 91 rules active.
+- **Rules Enforced**: `full` enables all 115 rules; `strict` enforces AST safety, typing, anti-slop, UI static checks, and repo standards.
 - **Key Constraints**:
   - Functions require explicit parameter and return type hints.
   - Ban on single-letter variables (`k, v, x`).
@@ -28,7 +28,7 @@ AI-Dev-Tools provides preconfigured rule profiles to balance linter strictness a
 
 ### 2. Standard (`configs/standard.yaml`)
 - **Intent**: Balanced quality checks for standard team environments.
-- **Skipped Rules**: 1 (em dash), 5 (passive voice), 17 (type comment), 38 (single-letter variable).
+- **Skipped Rules**: 1 (em dash), 5 (negative parallelism), 17 (multi-line comment length), 38 (single-letter variable).
 - **Key Constraints**:
   - AST security checks remain fully active.
   - Undeclared dependency and hallucination checks active.
@@ -57,5 +57,5 @@ AI-Dev-Tools provides preconfigured rule profiles to balance linter strictness a
 - [Project Overview](../../README.md)
 - [CLI Reference](cli-reference.md)
 - [YAML Configuration Guide](yaml-guide.md)
-- [112 Linter Rules Reference](../LINTER_RULES.md)
+- [115 Linter Rules Reference](../LINTER_RULES.md)
 - [Security Policy](../../SECURITY.md)

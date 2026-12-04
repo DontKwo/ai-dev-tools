@@ -10,7 +10,7 @@ from scripts.ui_models import (
     Site,
     UiFileFacts,
 )
-from scripts.ui_adapters.base import compute_source_hash
+from scripts.ui_adapters.base import compute_source_hash, iter_project_files
 
 WX_CONTROLS = {"Button", "CheckBox", "ToggleButton", "ComboBox", "TextCtrl"}
 
@@ -20,7 +20,7 @@ class WxPythonAdapter:
     extensions: tuple[str, ...] = (".py",)
 
     def detect(self, root: Path) -> bool:
-        for py_path in root.rglob("*.py"):
+        for py_path in iter_project_files(root, suffixes=(".py",)):
             try:
                 head = py_path.read_text(encoding="utf-8", errors="ignore")[:1000]
                 if "import wx" in head or "from wx" in head:

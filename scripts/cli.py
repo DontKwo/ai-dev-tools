@@ -6,10 +6,16 @@ import subprocess
 import sys
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-SCRIPTS_DIR = REPO_ROOT / "scripts"
-sys.path.insert(0, str(SCRIPTS_DIR))
-from tools_config import generate_default_config, resolve_linter_profile  # noqa: 12
+if __package__ in (None, ""):
+    _pkg_parent = str(Path(__file__).resolve().parent.parent)
+    if _pkg_parent not in sys.path:
+        sys.path.insert(0, _pkg_parent)
+
+from scripts.paths import get_package_root, get_scripts_dir  # noqa: 12
+from scripts.tools_config import generate_default_config, resolve_linter_profile  # noqa: 12
+
+REPO_ROOT = get_package_root()
+SCRIPTS_DIR = get_scripts_dir()
 
 COMMAND_MAP: dict[str, str] = {
     "doctor": "doctor.py",
@@ -73,6 +79,8 @@ COMMAND_MAP: dict[str, str] = {
     "humanize": "humanizer_tool.py",
     "memory": "memory_tool.py",
     "design": "ui_ux_search.py",
+    "deep-dive": "deep_dive.py",
+    "continue": "continue_work.py",
 }
 
 COMMAND_ALIASES: dict[str, str] = {
@@ -93,6 +101,9 @@ COMMAND_ALIASES: dict[str, str] = {
     "human": "humanize",
     "mem": "memory",
     "ui-search": "design",
+    "survey": "deep-dive",
+    "deepdive": "deep-dive",
+    "resume": "continue",
 }
 
 
@@ -101,7 +112,7 @@ def print_usage() -> None:
     print("Usage: adt <command> [options...]\n")
     print("Core & Verification:")
     print("  doctor        Run diagnostics on environment, tool configs, and skills")
-    print("  lint          Run 112-rule AST, UI, repo standards, and writing style linter (--profile safe|standard|strict)")
+    print("  lint          Run 115-rule AST, UI, repo standards, and writing style linter (--profile safe|standard|strict)")
     print("  fix           Run deterministic mechanical auto-fixers")
     print("  ui            Multi-framework UI manifest, evidence, and audit manager")
     print("  test          Run smart AST-driven test runner")
@@ -115,7 +126,9 @@ def print_usage() -> None:
     print("  vars          Audit single-letter and uninformative identifiers")
     print("  spell         Audit code identifiers and comments for spelling errors")
     print("  type-coverage Calculate type annotation coverage percentages")
-    print("  grill         Interrogate plans, architecture, and tradeoffs\n")
+    print("  grill         Interrogate plans, architecture, and tradeoffs")
+    print("  deep-dive     Survey repository, spot defects/UI friction, and scaffold design doc")
+    print("  continue      Inspect live files and state to finish interrupted plans after cutoff\n")
     print("Context & Optimization:")
     print("  repo-map      Generate compact AST symbol and dependency trees")
     print("  compress      Compress noisy terminal and test output (RTK filter)")

@@ -1,7 +1,23 @@
 #!/usr/bin/env sh
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+SOURCE="$0"
+case "$SOURCE" in
+    */*) ;;
+    *) SOURCE="$(command -v -- "$SOURCE" 2>/dev/null || printf '%s\n' "$SOURCE")" ;;
+esac
+while [ -L "$SOURCE" ]; do
+    DIR="$(cd -P -- "$(dirname -- "$SOURCE")" && pwd)"
+    TARGET="$(readlink "$SOURCE")"
+    case "$TARGET" in
+        /*) SOURCE="$TARGET" ;;
+        *) SOURCE="$DIR/$TARGET" ;;
+    esac
+done
+SCRIPT_DIR="$(cd -P -- "$(dirname -- "$SOURCE")" && pwd)"
+SCRIPT_PATH="$SCRIPT_DIR/../scripts/doctor.py"
 if command -v uv >/dev/null 2>&1; then
-    exec uv run --no-project python3 "$SCRIPT_DIR/../scripts/doctor.py" "$@"
+    exec uv run --no-project python "$SCRIPT_PATH" "$@"
+elif command -v python3 >/dev/null 2>&1; then
+    exec python3 "$SCRIPT_PATH" "$@"
 else
-    exec python3 "$SCRIPT_DIR/../scripts/doctor.py" "$@"
+    exec python "$SCRIPT_PATH" "$@"
 fi

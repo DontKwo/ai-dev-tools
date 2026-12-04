@@ -13,6 +13,7 @@ from apply_config import (
     build_plan_from_config,
     execute_plan,
     format_plan_preview,
+    uninstall_configuration,
 )
 from yaml_utils import load_yaml_file
 
@@ -139,6 +140,34 @@ class TestApplyConfig(unittest.TestCase):
         self.assertTrue(plan.mcp_enabled)
         self.assertTrue(plan.skills_enabled)
         self.assertTrue(plan.git_hook_enabled)
+
+    def test_skip_mode_bundle_none_and_traversal_guard(self) -> None:
+        existing_md = self.ws_dir / "CLAUDE.md"
+        existing_md.write_text("# Keep User Content\n", encoding="utf-8")
+        skip_cfg = {
+            "scope": "workspace",
+            "write_mode": "skip",
+            "tools": {"claude": True},
+            "skills": {"enabled": True, "bundle": "none"},
+            "mcp": {"enabled": False},
+            "hooks": {"git_pre_commit": False},
+        }
+        plan = build_plan_from_config(skip_cfg, self.ws_dir, home_dir=self.home_dir)
+        self.assertFalse(plan.skills_enabled)
+        execute_plan(plan, dry_run=False)
+        self.assertEqual(existing_md.read_text(encoding="utf-8"), "# Keep User Content\n")
+
+        escaped_target = self.ws_dir.parent / "outside_escape_test.txt"
+        escaped_target.write_text("<!-- BEGIN AI-DEV-TOOLS -->\nx\n<!-- END AI-DEV-TOOLS -->\n", encoding="utf-8")
+        try:
+            manifest = self.ws_dir / ".adt-state.json"
+            manifest.write_text('{"scope": "workspace", "files": [{"path": "../outside_escape_test.txt"}]}', encoding="utf-8")
+            _, errors = uninstall_configuration(self.ws_dir, dry_run=False)
+            self.assertGreaterEqual(errors, 1)
+            self.assertTrue(escaped_target.exists())
+        finally:
+            if escaped_target.exists():
+                escaped_target.unlink()
 
 
 if __name__ == "__main__":

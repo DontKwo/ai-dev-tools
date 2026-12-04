@@ -83,7 +83,7 @@ hooks:
 
 ### `profile`
 Controls which coding standards and linter checks are enforced:
-- `full` / `strict`: All 91 rules active. Strict AST validation, type annotations, dead code elimination, and writing hygiene.
+- `full` / `strict`: All 115 rules active. Strict AST validation, type annotations, dead code elimination, and writing hygiene.
 - `standard`: Balanced profile. Core AST safety, dependency guards, and secret checks with relaxed prose and comment rules.
 - `safe`: Recommended for existing repositories. Bug prevention, package validation, and secret sanitization with zero stylistic churn.
 - `minimal`: Minimalist safety profile.

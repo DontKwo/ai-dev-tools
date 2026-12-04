@@ -11,6 +11,12 @@ import sys
 import urllib.error
 import urllib.request
 
+if hasattr(sys.stdout, "reconfigure"):
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except Exception as reconf_err:
+        _ = reconf_err
+
 USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
 BOT_CHALLENGE_PATTERNS = [
     r"cf-turnstile",
@@ -37,14 +43,22 @@ class CleanMarkdownParser(HTMLParser):
         self.current_row: list[str] = []
         self.current_cell: list[str] = []
         self.in_table = False
+        self.in_cell = 0
         self.in_pre = False
         self.code_lang = ""
         self.list_depth = 0
         self.ordered_counters: list[int] = []
 
+    def _emit(self, chunk: str) -> None:
+        if self.in_table and self.in_cell > 0:
+            self.current_cell.append(chunk)
+        else:
+            self.output.append(chunk)
+
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         tag_lower = tag.lower()
-        self.tag_stack.append(tag_lower)
+        if tag_lower not in VOID_HTML_TAGS:
+            self.tag_stack.append(tag_lower)
         attr_dict = {k.lower(): v for k, v in attrs if v is not None}
 
         if tag_lower in self.ignored_tags:
@@ -57,9 +71,13 @@ class CleanMarkdownParser(HTMLParser):
             level = int(tag_lower[1])
             self.output.append(f"\n\n{'#' * level} ")
         elif tag_lower == "p":
-            self.output.append("\n\n")
+            if self.in_table and self.in_cell > 0:
+                if self.current_cell:
+                    self.current_cell.append(" ")
+            else:
+                self.output.append("\n\n")
         elif tag_lower == "br":
-            self.output.append("\n")
+            self._emit(" " if (self.in_table and self.in_cell > 0) else "\n")
         elif tag_lower == "blockquote":
             self.output.append("\n\n> ")
         elif tag_lower == "hr":
@@ -104,21 +122,27 @@ class CleanMarkdownParser(HTMLParser):
                             if self.output and self.output[-1] == "\n" and len(self.output) >= 2 and self.output[-2] == "\n\n```":
                                 self.output[-1] = f"{self.code_lang}\n"
             else:
-                self.output.append("`")
+                self._emit("`")
         elif tag_lower in ("strong", "b"):
-            self.output.append("**")
+            self._emit("**")
         elif tag_lower in ("em", "i"):
-            self.output.append("*")
+            self._emit("*")
         elif tag_lower == "table":
             self.in_table = True
+            self.in_cell = 0
             self.table_rows = []
         elif tag_lower == "tr":
+            self.in_cell = 0
             self.current_row = []
         elif tag_lower in ("th", "td"):
-            self.current_cell = []
+            self.in_cell += 1
+            if self.in_cell == 1:
+                self.current_cell = []
 
     def handle_endtag(self, tag: str) -> None:
         tag_lower = tag.lower()
+        if tag_lower in VOID_HTML_TAGS:
+            return
         if tag_lower in self.ignored_tags and self.ignore_depth > 0:
             self.ignore_depth -= 1
             if self.tag_stack:
@@ -132,7 +156,8 @@ class CleanMarkdownParser(HTMLParser):
         if tag_lower in ("h1", "h2", "h3", "h4", "h5", "h6"):
             self.output.append("\n")
         elif tag_lower == "p":
-            self.output.append("\n")
+            if not (self.in_table and self.in_cell > 0):
+                self.output.append("\n")
         elif tag_lower == "ul":
             self.list_depth = max(0, self.list_depth - 1)
             self.output.append("\n")
@@ -145,19 +170,24 @@ class CleanMarkdownParser(HTMLParser):
             self.in_pre = False
             self.output.append("\n```\n\n")
         elif tag_lower == "code" and not self.in_pre:
-            self.output.append("`")
+            self._emit("`")
         elif tag_lower in ("strong", "b"):
-            self.output.append("**")
+            self._emit("**")
         elif tag_lower in ("em", "i"):
-            self.output.append("*")
+            self._emit("*")
         elif tag_lower in ("th", "td") and self.in_table:
-            cell_text = "".join(self.current_cell).strip().replace("\n", " ")
-            self.current_row.append(cell_text)
+            if self.in_cell > 0:
+                self.in_cell -= 1
+            if self.in_cell == 0:
+                cell_text = "".join(self.current_cell).strip().replace("\n", " ").replace("|", "\\|")
+                self.current_row.append(cell_text)
         elif tag_lower == "tr" and self.in_table:
+            self.in_cell = 0
             if self.current_row:
                 self.table_rows.append(self.current_row)
         elif tag_lower == "table" and self.in_table:
             self.in_table = False
+            self.in_cell = 0
             self._flush_table()
 
         if self.tag_stack:
@@ -166,8 +196,8 @@ class CleanMarkdownParser(HTMLParser):
     def handle_data(self, data: str) -> None:
         if self.ignore_depth > 0:
             return
-        if self.in_table and self.tag_stack and self.tag_stack[-1] in ("th", "td"):
-            self.current_cell.append(data)
+        if self.in_table and self.in_cell > 0:
+            self.current_cell.append(re.sub(r"[ \t]+", " ", data))
             return
         if self.in_pre:
             self.output.append(data)
@@ -202,42 +232,85 @@ def check_anti_bot_challenge(content: str) -> bool:
     return False
 
 
+VOID_HTML_TAGS = {
+    "area", "base", "br", "col", "embed", "hr", "img", "input",
+    "link", "meta", "param", "source", "track", "wbr",
+}
+
+
+class _ContainerExtractor(HTMLParser):
+    """Extract the full nested HTML subtree matching a selector or semantic container."""
+
+    def __init__(self, selector: str | None = None) -> None:
+        super().__init__(convert_charrefs=False)
+        self.selector = selector
+        self.capturing = False
+        self.depth = 0
+        self.target_tag = ""
+        self.chunks: list[str] = []
+
+    def _matches(self, tag: str, attrs: list[tuple[str, str | None]]) -> bool:
+        attr_map = {k.lower(): (v or "") for k, v in attrs}
+        if self.selector:
+            if self.selector.startswith("#"):
+                return attr_map.get("id", "").lower() == self.selector[1:].lower()
+            if self.selector.startswith("."):
+                classes = attr_map.get("class", "").split()
+                return self.selector[1:].lower() in [c.lower() for c in classes]
+            return tag == self.selector.lower()
+        return tag in ("main", "article") or attr_map.get("role", "").lower() == "main"
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        tag_low = tag.lower()
+        if not self.capturing and self._matches(tag_low, attrs):
+            self.capturing = True
+            self.target_tag = tag_low
+            self.depth = 1
+            self.chunks.append(self.get_starttag_text() or f"<{tag}>")
+            if tag_low in VOID_HTML_TAGS:
+                self.capturing = False
+                self.depth = 0
+            return
+        if self.capturing:
+            self.chunks.append(self.get_starttag_text() or f"<{tag}>")
+            if tag_low == self.target_tag and tag_low not in VOID_HTML_TAGS:
+                self.depth += 1
+
+    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        _ = attrs
+        if self.capturing:
+            self.chunks.append(self.get_starttag_text() or f"<{tag} />")
+
+    def handle_endtag(self, tag: str) -> None:
+        if not self.capturing:
+            return
+        self.chunks.append(f"</{tag}>")
+        if tag.lower() == self.target_tag:
+            self.depth -= 1
+            if self.depth <= 0:
+                self.capturing = False
+
+    def handle_data(self, data: str) -> None:
+        if self.capturing:
+            self.chunks.append(data)
+
+    def handle_entityref(self, name: str) -> None:
+        if self.capturing:
+            self.chunks.append(f"&{name};")
+
+    def handle_charref(self, name: str) -> None:
+        if self.capturing:
+            self.chunks.append(f"&#{name};")
+
+
 def isolate_target_container(html_source: str, selector: str | None = None) -> str:
     """Isolate main article content or match a targeted CSS class/id container."""
-    if selector:
-        # Match id selector #foo
-        if selector.startswith("#"):
-            elem_id = re.escape(selector[1:])
-            pattern = rf"(<[\w]+[^>]*id=[\"']{elem_id}[\"'][^>]*>[\s\S]*?</[\w]+>)"
-            match = re.search(pattern, html_source, re.IGNORECASE)
-            if match:
-                return match.group(1)
-        # Match class selector .foo
-        elif selector.startswith("."):
-            class_name = re.escape(selector[1:])
-            pattern = rf"(<[\w]+[^>]*class=[\"'][^\"']*\b{class_name}\b[^\"']*[\"'][^>]*>[\s\S]*?</[\w]+>)"
-            match = re.search(pattern, html_source, re.IGNORECASE)
-            if match:
-                return match.group(1)
-        # Match tag name selector (main, article, etc.)
-        else:
-            tag_name = re.escape(selector.lower())
-            pattern = rf"(<{tag_name}\b[^>]*>[\s\S]*?</{tag_name}>)"
-            match = re.search(pattern, html_source, re.IGNORECASE)
-            if match:
-                return match.group(1)
-
-    # Automatic container discovery: look for main, article, or role=main
-    for candidate in ("main", "article"):
-        pattern = rf"(<{candidate}\b[^>]*>[\s\S]*?</{candidate}>)"
-        match = re.search(pattern, html_source, re.IGNORECASE)
-        if match:
-            return match.group(1)
-
-    role_main = re.search(r"(<[\w]+[^>]*role=[\"']main[\"'][^>]*>[\s\S]*?</[\w]+>)", html_source, re.IGNORECASE)
-    if role_main:
-        return role_main.group(1)
-
+    candidates = [selector] if selector else ["main", "article", None]
+    for cand in candidates:
+        extractor = _ContainerExtractor(cand)
+        extractor.feed(html_source)
+        if extractor.chunks:
+            return "".join(extractor.chunks)
     return html_source
 
 
@@ -270,8 +343,11 @@ def extract_from_url(url: str, selector: str | None = None, format_type: str = "
     try:
         with urllib.request.urlopen(req, timeout=timeout) as response:
             charset = response.headers.get_content_charset() or "utf-8"
-            raw_data = response.read()
-            html_text = raw_data.decode(charset, errors="replace")
+            raw_data = response.read(5 * 1024 * 1024)
+            try:
+                html_text = raw_data.decode(charset, errors="replace")
+            except (LookupError, UnicodeDecodeError):
+                html_text = raw_data.decode("utf-8", errors="replace")
             return extract_from_html(html_text, selector=selector, format_type=format_type)
     except urllib.error.HTTPError as error:
         if error.code in (401, 403):

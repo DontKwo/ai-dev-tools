@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -40,7 +41,7 @@ BUILTIN_PROFILES: dict[str, dict[str, Any]] = {
     "strict": {
         "level": "strict",
         "skip": [],
-        "description": "All 91 rules active. Strict AST safety, writing hygiene, and code structure.",
+        "description": "Strict AST safety, security, writing hygiene, UI static rules, and repo standards.",
     },
     "standard": {
         "level": "standard",
@@ -49,8 +50,18 @@ BUILTIN_PROFILES: dict[str, dict[str, Any]] = {
     },
     "safe": {
         "level": "standard",
-        "skip": [1, 2, 3, 4, 5, 6, 7, 8, 11, 17, 18, 19, 23, 24, 25, 28, 31, 33, 34, 38],
+        "skip": [1, 2, 3, 4, 5, 6, 7, 8, 11, 17, 18, 19, 23, 24, 25, 28, 31, 33, 34, 38, 41, 44, 113],
         "description": "Essential bug, hallucination, and security checks without opinionated styling.",
+    },
+    "minimal": {
+        "level": "safe",
+        "skip": [],
+        "description": "Minimal setup: safe AST protections only.",
+    },
+    "full": {
+        "level": "full",
+        "skip": [],
+        "description": "All 115 rules active including runtime evidence and cross-file UI matrices.",
     },
 }
 
@@ -155,7 +166,7 @@ def generate_default_config() -> str:
         "disabled = []",
         "",
         "[linter]",
-        "# Profile presets: 'strict' (default, 91 rules), 'standard' (relaxed style), 'safe' (bugs/safety only)",
+        "# Profile presets: 'strict' (default, 115 rules), 'standard' (relaxed style), 'safe' (bugs/safety only)",
         'profile = "strict"',
         "# Verification level override: standard, strict, full",
         'level = "strict"',
@@ -191,7 +202,15 @@ def load_tools_config(root_or_file: Path | None = None) -> AiToolsConfig:
     if root_or_file is not None:
         target = Path(root_or_file).resolve()
         if target.is_file():
-            candidate_paths.append(target)
+            if target.suffix.lower() == ".toml" or target.name in (".aitools.toml", "ai-dev-tools.toml", "pyproject.toml"):
+                candidate_paths.append(target)
+            else:
+                search_root = target.parent
+                candidate_paths.extend([
+                    search_root / ".aitools.toml",
+                    search_root / "ai-dev-tools.toml",
+                    search_root / "pyproject.toml",
+                ])
         else:
             candidate_paths.extend([
                 target / ".aitools.toml",
@@ -298,42 +317,57 @@ def _build_config_from_dict(data: dict[str, Any], path: Path) -> AiToolsConfig:
     return cfg
 
 
+def _toml_value(raw_value: Any) -> str:
+    if isinstance(raw_value, bool):
+        return "true" if raw_value else "false"
+    if isinstance(raw_value, int):
+        return str(raw_value)
+    if isinstance(raw_value, str):
+        return json.dumps(raw_value)
+    if isinstance(raw_value, list):
+        return "[" + ", ".join(_toml_value(item) for item in raw_value) + "]"
+    return json.dumps(str(raw_value))
+
+
 def save_tools_config(path: Path, config: AiToolsConfig) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     lines = [
         "# Developer AI Development Tools Configuration",
         "",
         "[tools]",
-        f"configured = {config.tools!r}",
+        f"configured = {_toml_value(config.tools)}",
         "",
         "[skills]",
-        f"targets = {config.skill_targets!r}",
-        f"enabled = {config.enabled_skills!r}",
-        f"disabled = {config.disabled_skills!r}",
+        f"targets = {_toml_value(config.skill_targets)}",
+        f"enabled = {_toml_value(config.enabled_skills)}",
+        f"disabled = {_toml_value(config.disabled_skills)}",
         "",
         "[linter]",
-        f'profile = "{config.linter_profile}"',
-        f'level = "{config.linter_level}"',
-        f"diff_only = {str(config.linter_diff_only).lower()}",
-        f"disable = {config.linter_disable!r}",
-        f"enable = {config.linter_enable!r}",
-        f"skip = {config.linter_skip!r}",
-        f"only = {config.linter_only!r}",
-        f'ui_evidence = "{config.linter_ui_evidence}"',
+        f"profile = {_toml_value(config.linter_profile)}",
+        f"level = {_toml_value(config.linter_level)}",
+        f"diff_only = {_toml_value(config.linter_diff_only)}",
+        f"disable = {_toml_value(config.linter_disable)}",
+        f"enable = {_toml_value(config.linter_enable)}",
+        f"skip = {_toml_value(config.linter_skip)}",
+        f"only = {_toml_value(config.linter_only)}",
+        f"ui_evidence = {_toml_value(config.linter_ui_evidence)}",
         "",
     ]
     if config.linter_profiles:
         for pname, pdata in config.linter_profiles.items():
             lines.append(f"[linter.profiles.{pname}]")
             for k, v in pdata.items():
-                if isinstance(v, str):
-                    lines.append(f'{k} = "{v}"')
-                else:
-                    lines.append(f"{k} = {v!r}")
+                lines.append(f"{k} = {_toml_value(v)}")
             lines.append("")
     lines.extend([
         "[ui]",
-        f"frameworks = {config.ui_frameworks!r}",
+        f"frameworks = {_toml_value(config.ui_frameworks)}",
         "",
     ])
+    if config.single_os:
+        lines.extend([
+            "[project]",
+            f"single_os = {_toml_value(config.single_os)}",
+            "",
+        ])
     path.write_text("\n".join(lines), encoding="utf-8")

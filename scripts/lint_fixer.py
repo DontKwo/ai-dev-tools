@@ -10,10 +10,14 @@ Em dashes (Code 1) are NEVER automatically replaced.
 Rule 1 mandates completely rewriting the sentence, which cannot be automated safely.
 """
 import argparse
+import ast
 import difflib
+import io
+import os
 import re
 import shutil
 import sys
+import tokenize
 from pathlib import Path
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -27,6 +31,7 @@ from scripts.custom_linter import (  # noqa: 12
     apply_custom_replacements,
     load_custom_linter_config,
 )
+from scripts.linter_rules_core import suppressed  # noqa: 12
 
 # Safe Unicode translation table (Rule 2)
 UNICODE_REPLACEMENTS = {
@@ -56,10 +61,22 @@ EMOJI_RE = re.compile(
 # Rule 15 patterns
 EQ_NONE_RE = re.compile(r"==\s*None\b")
 NE_NONE_RE = re.compile(r"!=\s*None\b")
+YODA_EQ_NONE_RE = re.compile(r"\bNone\s*==\s*([A-Za-z_][A-Za-z0-9_.]*)")
+YODA_NE_NONE_RE = re.compile(r"\bNone\s*!=\s*([A-Za-z_][A-Za-z0-9_.]*)")
 
 
-# Rule 41 pattern
-AI_BANNER_RE = re.compile(r"^(?:#+|//+|/\*|\*+|<!--|--)\s*([#=*\-]{5,})\s*(?:#+|\*+|\*/|-->)?$|^([#=]{5,})\s*$")
+# Rule 41 pattern (require matching close for block comments)
+AI_BANNER_RE = re.compile(
+    r"^(?:#+|//+|<!--|--)\s*([#=*\-]{5,})\s*(?:#+|-->)?$"
+    r"|^/\*\s*([#=*\-]{5,})\s*\*/$"
+    r"|^([#=]{5,})\s*$"
+)
+_HASH_COMMENT_SUFFIXES = {".py", ".rb", ".sh", ".bash", ".zsh", ".ps1"}
+_CODE_QUOTE_SUFFIXES = {
+    ".py", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".c", ".cpp", ".cc", ".cxx",
+    ".h", ".hpp", ".hh", ".rs", ".go", ".java", ".kt", ".cs", ".swift", ".dart",
+    ".php", ".rb", ".sh", ".bash", ".zsh", ".ps1", ".css", ".scss", ".less", ".sql", ".lua",
+}
 
 # Rule 80 patterns (raw JSX/HTML unicode escapes)
 JSX_FILE_SUFFIXES = {".jsx", ".tsx", ".html", ".htm", ".vue", ".svelte", ".astro", ".mdx"}
@@ -75,9 +92,223 @@ JSX_UNICODE_REPLACEMENTS: tuple[tuple[str, str], ...] = (
     ("\\u2248", "≈"),
     ("\\u2212", "-"),
 )
-JSX_RAW_ESCAPE_CONTEXT_RE = re.compile(
-    r"(?:(?:>|\})[^<{\n]*\\u[0-9a-fA-F]{4}|\\u[0-9a-fA-F]{4}[^<}\n]*<)"
-)
+_COMP_OPS = {"==", "!=", "<", "<=", ">", ">=", "is", "in"}
+_SAFE_YODA_FOLLOWERS = {":", ")", "]", "}", ",", ";", "and", "or", "if", "else"}
+
+
+def _fix_python_none_tokens(line: str) -> tuple[str, list[str]]:
+    """Replace == None / != None / safe Yoda None comparisons outside strings and comments."""
+    try:
+        tokens = list(tokenize.generate_tokens(io.StringIO(line).readline))
+    except (tokenize.TokenError, IndentationError):
+        return line, []
+
+    code_tokens = [tok for tok in tokens if tok.type not in (tokenize.NL, tokenize.NEWLINE, tokenize.ENDMARKER, tokenize.INDENT, tokenize.DEDENT, tokenize.COMMENT)]
+    replacements: list[tuple[int, int, str, str]] = []
+    idx = 0
+    while idx < len(code_tokens):
+        if (
+            idx + 1 < len(code_tokens)
+            and code_tokens[idx].type == tokenize.OP
+            and code_tokens[idx].string in ("==", "!=")
+            and code_tokens[idx + 1].type == tokenize.NAME
+            and code_tokens[idx + 1].string == "None"
+        ):
+            prev_chained = idx >= 2 and code_tokens[idx - 2].string in _COMP_OPS
+            next_chained = idx + 2 < len(code_tokens) and code_tokens[idx + 2].string in (_COMP_OPS | {"not"})
+            if not prev_chained and not next_chained:
+                op_tok, none_tok = code_tokens[idx], code_tokens[idx + 1]
+                if op_tok.start[0] == 1 and none_tok.end[0] == 1:
+                    need_space = op_tok.start[1] > 0 and line[op_tok.start[1] - 1] not in (" ", "\t", "(", "[", "{")
+                    prefix = " " if need_space else ""
+                    repl_text = f"{prefix}is None" if op_tok.string == "==" else f"{prefix}is not None"
+                    desc = "Rule 15 ('== None' -> 'is None')" if op_tok.string == "==" else "Rule 15 ('!= None' -> 'is not None')"
+                    replacements.append((op_tok.start[1], none_tok.end[1], repl_text, desc))
+            idx += 2
+            continue
+
+        if (
+            idx + 2 < len(code_tokens)
+            and code_tokens[idx].type == tokenize.NAME
+            and code_tokens[idx].string == "None"
+            and code_tokens[idx + 1].type == tokenize.OP
+            and code_tokens[idx + 1].string in ("==", "!=")
+            and code_tokens[idx + 2].type == tokenize.NAME
+        ):
+            none_tok = code_tokens[idx]
+            op_tok = code_tokens[idx + 1]
+            rhs_end_idx = idx + 2
+            while (
+                rhs_end_idx + 2 < len(code_tokens)
+                and code_tokens[rhs_end_idx + 1].type == tokenize.OP
+                and code_tokens[rhs_end_idx + 1].string == "."
+                and code_tokens[rhs_end_idx + 2].type == tokenize.NAME
+            ):
+                rhs_end_idx += 2
+            prev_chained = idx >= 1 and code_tokens[idx - 1].string in _COMP_OPS
+            follower = code_tokens[rhs_end_idx + 1].string if rhs_end_idx + 1 < len(code_tokens) else None
+            follower_ok = follower is None or follower in _SAFE_YODA_FOLLOWERS
+            rhs_end_tok = code_tokens[rhs_end_idx]
+            if not prev_chained and follower_ok and none_tok.start[0] == 1 and rhs_end_tok.end[0] == 1:
+                rhs_expr = line[code_tokens[idx + 2].start[1] : rhs_end_tok.end[1]]
+                repl_text = f"{rhs_expr} is None" if op_tok.string == "==" else f"{rhs_expr} is not None"
+                desc = "Rule 15 ('None == x' -> 'x is None')" if op_tok.string == "==" else "Rule 15 ('None != x' -> 'x is not None')"
+                replacements.append((none_tok.start[1], rhs_end_tok.end[1], repl_text, desc))
+            idx = rhs_end_idx + 1
+            continue
+
+        idx += 1
+
+    if not replacements:
+        return line, []
+
+    updated = line
+    changes: list[str] = []
+    for start_col, end_col, repl_text, desc in reversed(replacements):
+        updated = updated[:start_col] + repl_text + updated[end_col:]
+        changes.insert(0, desc)
+    return updated, changes
+
+
+def _multiline_string_lines(content: str) -> set[int]:
+    """Return 1-based line numbers that fall inside multi-line Python strings or f-strings."""
+    skip_lines: set[int] = set()
+    fstring_start_tok = getattr(tokenize, "FSTRING_START", None)
+    fstring_end_tok = getattr(tokenize, "FSTRING_END", None)
+    fstring_stack: list[int] = []
+    try:
+        for tok in tokenize.generate_tokens(io.StringIO(content).readline):
+            if tok.type == tokenize.STRING and tok.start[0] != tok.end[0]:
+                skip_lines.update(range(tok.start[0], tok.end[0] + 1))
+            elif fstring_start_tok is not None and tok.type == fstring_start_tok:
+                fstring_stack.append(tok.start[0])
+            elif fstring_end_tok is not None and tok.type == fstring_end_tok and fstring_stack:
+                start_ln = fstring_stack.pop()
+                if tok.end[0] > start_ln:
+                    skip_lines.update(range(start_ln, tok.end[0] + 1))
+    except (tokenize.TokenError, IndentationError):
+        return set()
+    return skip_lines
+
+
+def _normalize_unicode_safe(line: str, suffix: str) -> tuple[str, list[str]]:
+    changes: list[str] = []
+    is_code = suffix in _CODE_QUOTE_SUFFIXES
+    if not is_code:
+        new_line = line
+        for bad_char, good_char in UNICODE_REPLACEMENTS.items():
+            if bad_char in new_line:
+                new_line = new_line.replace(bad_char, good_char)
+                changes.append(f"Rule 2 (normalized unicode '{bad_char}' -> '{good_char}')")
+        return new_line, changes
+
+    out: list[str] = []
+    in_quote = ""
+    escaped = False
+    is_hash = suffix in _HASH_COMMENT_SUFFIXES
+    for idx, ch in enumerate(line):
+        if not in_quote:
+            if (is_hash and ch == "#") or (not is_hash and line.startswith("//", idx)):
+                tail = line[idx:]
+                for bad_char, good_char in UNICODE_REPLACEMENTS.items():
+                    if bad_char in tail:
+                        tail = tail.replace(bad_char, good_char)
+                        changes.append(f"Rule 2 (normalized unicode '{bad_char}' -> '{good_char}')")
+                out.append(tail)
+                return "".join(out), changes
+            if ch in ('"', "'", "`"):
+                in_quote = ch
+                out.append(ch)
+                continue
+        else:
+            if escaped:
+                escaped = False
+                out.append(ch)
+                continue
+            if ch == "\\" and in_quote != "`":
+                escaped = True
+                out.append(ch)
+                continue
+            if ch == in_quote:
+                in_quote = ""
+                out.append(ch)
+                continue
+
+        if ch in UNICODE_REPLACEMENTS:
+            good_char = UNICODE_REPLACEMENTS[ch]
+            if in_quote and good_char == in_quote and in_quote != "`":
+                out.append("\\" + good_char)
+            else:
+                out.append(good_char)
+            changes.append(f"Rule 2 (normalized unicode '{ch}' -> '{good_char}')")
+        else:
+            out.append(ch)
+    return "".join(out), changes
+
+
+def _fix_jsx_text_escapes(line: str) -> tuple[str, list[str]]:
+    """Replace literal \\uXXXX escapes only in JSX/HTML text segments between >/} and <."""
+    stripped = line.lstrip()
+    if stripped.startswith(("//", "/*", "import ", "export ", "const ", "let ", "var ", "if ", "for ", "while ")):
+        return line, []
+    if "<" not in line and "}" not in line:
+        return line, []
+
+    # Replace only inside >...< or }...< segments outside quotes and {...}
+    changes: list[str] = []
+    out: list[str] = []
+    n = len(line)
+    idx = 0
+    in_tag = False
+    brace_depth = 0
+    in_quote = ""
+    escaped = False
+    while idx < n:
+        ch = line[idx]
+        if in_quote:
+            out.append(ch)
+            if escaped:
+                escaped = False
+            elif ch == "\\" and in_quote != "`":
+                escaped = True
+            elif ch == in_quote:
+                in_quote = ""
+            idx += 1
+            continue
+        if in_tag or brace_depth > 0:
+            out.append(ch)
+            if ch in ('"', "'", "`"):
+                in_quote = ch
+            elif ch == "{":
+                brace_depth += 1
+            elif ch == "}" and brace_depth > 0:
+                brace_depth -= 1
+            elif ch == ">" and brace_depth == 0:
+                in_tag = False
+            idx += 1
+            continue
+        if ch == "<":
+            in_tag = True
+            out.append(ch)
+            idx += 1
+            continue
+        if ch == "{":
+            brace_depth += 1
+            out.append(ch)
+            idx += 1
+            continue
+        matched_esc = False
+        for escape_seq, literal_char in JSX_UNICODE_REPLACEMENTS:
+            if line.startswith(escape_seq, idx):
+                out.append(literal_char)
+                changes.append(f"Rule 80 (replaced raw JSX escape '{escape_seq}')")
+                idx += len(escape_seq)
+                matched_esc = True
+                break
+        if not matched_esc:
+            out.append(ch)
+            idx += 1
+    return "".join(out), changes
 
 
 def fix_line(
@@ -87,34 +318,36 @@ def fix_line(
     fix_emojis: bool,
     fix_banners: bool = True,
     custom_config: CustomLinterConfig | None = None,
+    skip_python_ops: bool = False,
+    in_block_comment: bool = False,
 ) -> tuple[str, list[str]]:
     changes: list[str] = []
     new_line = line
+    suf = path.suffix.lower()
+    eol = "\r\n" if line.endswith("\r\n") else ("\n" if line.endswith("\n") else "")
 
     # Check for em dash (Rule 1) - explicitly refuse automated fix
     if "\u2014" in line:
         print(f"  [!] Skipped Rule 1 (em dash) at {path.name}:{lineno} - Manual sentence rewrite required by linter rules.")  # noqa: 25
         return line, changes
 
+    if suppressed(line, None, suffix=suf):
+        return line, changes
+
     # 1. Rule 2: Safe Unicode normalization
-    for bad_char, good_char in UNICODE_REPLACEMENTS.items():
-        if bad_char in new_line:
-            new_line = new_line.replace(bad_char, good_char)
-            changes.append(f"Rule 2 (normalized unicode '{bad_char}' -> '{good_char}')")
+    if not suppressed(line, 2, suffix=suf):
+        new_line, uni_changes = _normalize_unicode_safe(new_line, suf)
+        changes.extend(uni_changes)
 
     # 2. Rule 3: Emoji removal (only if explicitly enabled)
-    if fix_emojis and EMOJI_RE.search(new_line):
+    if fix_emojis and not suppressed(line, 3, suffix=suf) and EMOJI_RE.search(new_line):
         new_line = EMOJI_RE.sub("", new_line)
         changes.append("Rule 3 (removed emoji)")
 
-    # 3. Rule 15: == None and != None in Python files
-    if path.suffix == ".py":
-        if EQ_NONE_RE.search(new_line):
-            new_line = EQ_NONE_RE.sub("is None", new_line)
-            changes.append("Rule 15 ('== None' -> 'is None')")
-        if NE_NONE_RE.search(new_line):
-            new_line = NE_NONE_RE.sub("is not None", new_line)
-            changes.append("Rule 15 ('!= None' -> 'is not None')")
+    # 3. Rule 15: == None and != None in Python files (token-aware)
+    if suf == ".py" and not skip_python_ops and not suppressed(line, 15, suffix=suf):
+        new_line, op_changes = _fix_python_none_tokens(new_line)
+        changes.extend(op_changes)
 
     # 4. Rule 41: Heavy divider banners
     banner_suffixes = {
@@ -122,30 +355,30 @@ def fix_line(
         ".h", ".hpp", ".hh", ".rs", ".go", ".java", ".kt", ".cs", ".swift", ".dart",
         ".php", ".rb", ".sh", ".bash", ".zsh", ".ps1", ".css", ".scss", ".less", ".sql", ".lua",
     }
-    if fix_banners and path.suffix.lower() in banner_suffixes:
-        if AI_BANNER_RE.match(new_line.strip()):
-            indent = line[: len(line) - len(line.lstrip())]
-            if path.suffix.lower() in (".css", ".scss", ".less"):
-                banner_comment = "/* --- */"
-            elif path.suffix.lower() in (".sql", ".lua"):
-                banner_comment = "-- ---"
-            elif path.suffix.lower() in (".py", ".rb", ".sh", ".bash", ".zsh", ".ps1"):
-                banner_comment = "# ---"
-            else:
-                banner_comment = "// ---"
-            new_line = f"{indent}{banner_comment}\n"
-            changes.append("Rule 41 (condensed heavy divider banner)")
+    if fix_banners and not skip_python_ops and not in_block_comment and suf in banner_suffixes and not suppressed(line, 41, suffix=suf):
+        stripped_banner = new_line.strip()
+        banner_match = AI_BANNER_RE.match(stripped_banner)
+        if banner_match:
+            is_bare_eq = banner_match.group(3) is not None and stripped_banner.startswith("=")
+            if not is_bare_eq:
+                indent = line[: len(line) - len(line.lstrip())]
+                if suf in (".css", ".scss", ".less"):
+                    banner_comment = "/* --- */"
+                elif suf in (".sql", ".lua"):
+                    banner_comment = "-- ---"
+                elif suf in _HASH_COMMENT_SUFFIXES:
+                    banner_comment = "# ---"
+                else:
+                    banner_comment = "// ---"
+                new_line = f"{indent}{banner_comment}{eol}"
+                changes.append("Rule 41 (condensed heavy divider banner)")
 
     # 5. Rule 80: Raw unicode escapes rendered literally in JSX/HTML markup
-    stripped_line = new_line.lstrip()
-    if path.suffix.lower() in JSX_FILE_SUFFIXES and not stripped_line.startswith("//"):
-        if JSX_RAW_ESCAPE_CONTEXT_RE.search(new_line):
-            for escape_seq, literal_char in JSX_UNICODE_REPLACEMENTS:
-                if escape_seq in new_line:
-                    new_line = new_line.replace(escape_seq, literal_char)
-                    changes.append(f"Rule 80 (replaced raw JSX escape '{escape_seq}')")
+    if suf in JSX_FILE_SUFFIXES and not suppressed(line, 80, suffix=suf):
+        new_line, jsx_changes = _fix_jsx_text_escapes(new_line)
+        changes.extend(jsx_changes)
 
-    if custom_config is not None and custom_config.replace:
+    if custom_config is not None and custom_config.replace and not suppressed(line, 91, suffix=suf):
         replaced_line, custom_changes = apply_custom_replacements(new_line, path, custom_config)
         if custom_changes:
             new_line = replaced_line
@@ -155,24 +388,55 @@ def fix_line(
 
 
 def condense_docstrings(content: str) -> tuple[str, int]:
-    # Rule 40: Condense bloated docstrings on simple functions
-    count = 0
-    pattern = re.compile(
-        r'("""|\'\'\')([^\n]*?)\n\s*(?:Args|Parameters|Returns|Raises):\s*\n[\s\S]*?\1',
-        re.MULTILINE,
-    )
+    """Condense bloated Args/Returns docstrings on simple Python functions (<= 5 body stmts)."""
+    try:
+        tree = ast.parse(content)
+    except SyntaxError:
+        return content, 0
 
-    def repl(m: re.Match) -> str:
-        nonlocal count
-        count += 1
-        quote = m.group(1)
-        summary = m.group(2).strip()
-        if not summary:
-            summary = "Perform calculation."
-        return f'{quote}{summary}{quote}'
+    lines = content.splitlines(keepends=True)
+    line_starts: list[int] = []
+    pos = 0
+    for ln in lines:
+        line_starts.append(pos)
+        pos += len(ln)
 
-    new_content = pattern.sub(repl, content)
-    return new_content, count
+    def _to_offset(lineno: int, col: int) -> int:
+        return line_starts[lineno - 1] + col
+
+    edits: list[tuple[int, int, str]] = []
+    doc_section_re = re.compile(r"\n\s*(?:Args|Parameters|Returns|Raises):\s*\n", re.MULTILINE)
+    for node in ast.walk(tree):
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        if len(node.body) > 5 or not node.body:
+            continue
+        first = node.body[0]
+        if not (isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant) and isinstance(first.value.value, str)):
+            continue
+        doc_val = first.value.value
+        if not doc_section_re.search(doc_val):
+            continue
+        start_off = _to_offset(first.lineno, first.col_offset)
+        end_off = _to_offset(first.end_lineno or first.lineno, first.end_col_offset or first.col_offset)
+        raw_lit = content[start_off:end_off]
+        quote = '"""' if raw_lit.lstrip("rRuUfFbB").startswith('"""') else ("'''" if raw_lit.lstrip("rRuUfFbB").startswith("'''") else None)
+        if quote is None:
+            continue
+        summary = next((ln.strip() for ln in doc_val.splitlines() if ln.strip()), "Perform calculation.")
+        if summary.endswith("\\"):
+            summary += " "
+        if summary.endswith(quote[0]):
+            summary = summary[:-1] + "\\" + quote[0]
+        edits.append((start_off, end_off, f"{quote}{summary}{quote}"))
+
+    if not edits:
+        return content, 0
+
+    updated = content
+    for start_off, end_off, repl_str in sorted(edits, key=lambda item: item[0], reverse=True):
+        updated = updated[:start_off] + repl_str + updated[end_off:]
+    return updated, len(edits)
 
 
 def rollback_backups(target: Path) -> int:
@@ -208,8 +472,10 @@ def fix_file(
 
     active_custom_cfg = custom_config if custom_config is not None else load_custom_linter_config(file_path=path)
     lines = content.splitlines(keepends=True)
+    multiline_str_lines = _multiline_string_lines(content) if path.suffix == ".py" else set()
     modified_lines = []
     total_fixes = 0
+    in_block_comment = False
 
     for line_index, line in enumerate(lines, 1):
         fixed, changes = fix_line(
@@ -219,7 +485,14 @@ def fix_file(
             fix_emojis,
             fix_banners,
             custom_config=active_custom_cfg,
+            skip_python_ops=(line_index in multiline_str_lines),
+            in_block_comment=in_block_comment,
         )
+        if path.suffix.lower() not in _HASH_COMMENT_SUFFIXES:
+            if not in_block_comment and "/*" in line and "*/" not in line[line.find("/*") + 2 :]:
+                in_block_comment = True
+            elif in_block_comment and "*/" in line:
+                in_block_comment = False
         if changes:
             total_fixes += len(changes)
             print(f"  {path.name}:{line_index} -> {', '.join(changes)}")  # noqa: 25
@@ -232,6 +505,13 @@ def fix_file(
         if doc_fixes > 0:
             total_fixes += doc_fixes
             print(f"  {path.name} -> Condensed {doc_fixes} bloated docstring(s) (Rule 40)")  # noqa: 25
+
+    if total_fixes > 0 and path.suffix == ".py":
+        try:
+            ast.parse(updated_text)
+        except SyntaxError as err:
+            print(f"  [!] Aborted fix for {path}: generated invalid Python syntax ({err})", file=sys.stderr)  # noqa: 25
+            return 0
 
     if total_fixes > 0 and show_diff:
         diff_lines = list(
@@ -262,7 +542,7 @@ process_file = fix_file
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Apply guaranteed safe fixes for ai-linter.")
-    parser.add_argument("target", help="File or directory to fix")
+    parser.add_argument("target", nargs="?", default=".", help="File or directory to fix (default: .)")
     parser.add_argument("--dry-run", action="store_true", help="Preview fixes without modifying files")
     parser.add_argument("--diff", action="store_true", help="Display unified diff of proposed changes")
     parser.add_argument("--backup", action="store_true", help="Create .bak backup before modifying any file")
@@ -288,9 +568,18 @@ def main() -> None:
         ".c", ".cpp", ".cc", ".cxx", ".h", ".hpp", ".hh", ".rs", ".go", ".java", ".kt", ".cs",
         ".dart", ".swift", ".rb", ".php", ".lua", ".sql", ".sh", ".bash", ".zsh", ".ps1",
     }
-    files = [target] if target.is_file() else [
-        candidate for candidate in target.rglob("*") if candidate.is_file() and candidate.suffix.lower() in scan_suffixes
-    ]
+    skip_dirs = {".git", ".venv", "venv", "node_modules", "__pycache__", "dist", "build", "target", ".mypy_cache", ".pytest_cache"}
+    if target.is_file():
+        files = [target]
+    else:
+        files = []
+        for cur_root, dirs, filenames in os.walk(target):
+            dirs[:] = [d for d in dirs if d not in skip_dirs]
+            base = Path(cur_root)
+            for fname in filenames:
+                cand = base / fname
+                if cand.suffix.lower() in scan_suffixes:
+                    files.append(cand)
 
     print("=" * 60)  # noqa: 25
     print("           Developer's AI Tools Safe Auto-Fixer")  # noqa: 25
@@ -302,8 +591,6 @@ def main() -> None:
     target_root = target if target.is_dir() else target.parent
     custom_cfg = load_custom_linter_config(target_root=target_root)
     for file_target in files:
-        if any(skip in file_target.parts for skip in {".git", ".venv", "node_modules", "__pycache__"}):
-            continue
         total_changes += fix_file(
             file_target,
             args.dry_run,

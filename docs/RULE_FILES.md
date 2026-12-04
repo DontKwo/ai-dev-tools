@@ -30,7 +30,7 @@ These files exist in the repository so that fresh clones, external contributors,
 | **Cursor IDE** | `~/.cursorrules` | `.cursorrules` & `.cursor/rules/developer-rules.mdc` | Includes Cursor MDC frontmatter |
 | **Cline & Roo Code** | `~/.clinerules` | `.clinerules` | Standard markdown rules |
 | **Google Antigravity (AGY)** | `~/.gemini/config/AGENTS.md` | `AGENTS.md` & `.agent/rules/user_rules.md` | Native Antigravity rules and skills |
-| **OpenAI Codex & ChatGPT** | `~/.codex/instructions.md` | `AGENTS.md` & `OPENAI.md` | Universal agent markdown convention |
+| **OpenAI Codex & ChatGPT** | `~/.codex/instructions.md` | `AGENTS.md` | Universal agent markdown convention |
 | **Windsurf IDE** | `~/.windsurfrules` | `.windsurfrules` | Codeium / Windsurf configuration |
 | **GitHub Copilot** | N/A | `.github/copilot-instructions.md` | Workspace copilot instructions |
 | **Aider CLI** | `~/.aider.conventions.md` | `.aider.conventions.md` | Aider conventions format |
@@ -67,5 +67,5 @@ This test checks that each rule file contains required sections for quality, tes
 - [Project Overview](../README.md)
 - [Agent Skills Guide](SKILLS_GUIDE.md)
 - [Developer Guide](DEVELOPMENT.md)
-- [112 Linter Rules Reference](LINTER_RULES.md)
+- [115 Linter Rules Reference](LINTER_RULES.md)
 - [Security Policy](../SECURITY.md)

@@ -1,7 +1,9 @@
 @echo off
-where uv >nul 2>&1
+set "ROOT=%~dp0.."
+where uv >nul 2>nul
 if %errorlevel% equ 0 (
-    uv run --no-project python "%~dp0..\scripts\boost_types.py" %*
+    uv run --no-project python "%ROOT%\scripts\boost_types.py" %*
 ) else (
-    python "%~dp0..\scripts\boost_types.py" %*
+    python "%ROOT%\scripts\boost_types.py" %*
 )
+exit /b %errorlevel%

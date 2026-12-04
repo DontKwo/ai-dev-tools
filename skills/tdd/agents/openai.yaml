@@ -1,3 +1,3 @@
 interface:
   display_name: "TDD"
-  short_description: "Execute vertical red-green-refactor TDD cycles against observable public seam..."
+  short_description: "Vertical red-green-refactor TDD cycles against observable public seams with..."

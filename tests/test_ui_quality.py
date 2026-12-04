@@ -556,6 +556,56 @@ class TestUiQuality(unittest.TestCase):
         diff_files = collect_git_diff_files(str(self.root))
         self.assertIn(sub_py.resolve(), [f.resolve() for f in diff_files])
 
+    def test_noqa_suppression_honors_rule_code(self) -> None:
+        """Rule-specific noqa must not suppress unrelated UI rules."""
+        mismatch = self.root / "mismatch_noqa.py"
+        mismatch.write_text(
+            "from PyQt6.QtWidgets import QMessageBox\nQMessageBox.critical(self, 'Err', str(err))  # noqa: 999\n",
+            encoding="utf-8",
+        )
+        matched = self.root / "matched_noqa.py"
+        matched.write_text(
+            "from PyQt6.QtWidgets import QMessageBox\nQMessageBox.critical(self, 'Err', str(err))  # noqa: 61\n",
+            encoding="utf-8",
+        )
+        manifest = UiManifest()
+        cfg = UiConfig()
+        codes_mismatch = [item[2] for item in evaluate_static_rules(self.root, manifest, cfg, files=[mismatch])]
+        codes_matched = [item[2] for item in evaluate_static_rules(self.root, manifest, cfg, files=[matched])]
+        self.assertIn(61, codes_mismatch)
+        self.assertNotIn(61, codes_matched)
+
+    def test_rules_55_56_57_60_68_75_static_ui(self) -> None:
+        """Verify WCAG contrast, target size, concatenated alerts, async submit lock, and reduced motion."""
+        css_file = self.root / "tokens.css"
+        css_file.write_text(
+            ":root {\n"
+            "  --app-bg: #ffffff;\n"
+            "  --app-text: #d0d0d0;\n"
+            "}\n"
+            ".btn { height: 18px; outline: none; }\n"
+            "@keyframes pulse { from { opacity: 0.2; } to { opacity: 1; } }\n",
+            encoding="utf-8",
+        )
+        py_async = self.root / "async_slot.py"
+        py_async.write_text(
+            "from PyQt6.QtWidgets import QMessageBox\n"
+            "QMessageBox.information(self, 'Info', 'Hello ' + user_name)\n"
+            "async def on_save_clicked() -> None:\n"
+            "    requests.get('https://example.com')\n",
+            encoding="utf-8",
+        )
+        bad_html = self.root / "panel.html"
+        bad_html.write_text(
+            "<input id='userField' type='text' />\n"
+            "<script>async function submitOrder() { await fetch('/api/order'); }</script>\n",
+            encoding="utf-8",
+        )
+        manifest = UiManifest()
+        cfg = UiConfig()
+        codes = {item[2] for item in evaluate_static_rules(self.root, manifest, cfg, files=[css_file, py_async, bad_html])}
+        self.assertTrue({55, 56, 57, 60, 62, 68, 75}.issubset(codes), f"Missing codes in {codes}")
+
 
 if __name__ == "__main__":
     unittest.main()

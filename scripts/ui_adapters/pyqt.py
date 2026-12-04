@@ -11,7 +11,7 @@ from scripts.ui_models import (
     Site,
     UiFileFacts,
 )
-from scripts.ui_adapters.base import compute_source_hash
+from scripts.ui_adapters.base import compute_source_hash, iter_project_files, scan_ambiguous_mass_unit_sites
 
 PYQT_IMPORTS = ("PyQt5", "PyQt6", "PySide2", "PySide6")
 QT_CONTROLS = {
@@ -32,7 +32,7 @@ QT_CONTROLS = {
     "ClickableImagePreview": "icon_button",
 }
 SCREEN_CLASSES = {"QMainWindow", "QDialog", "QWizard", "QWizardPage", "QWidget"}
-FIXED_GEOMETRY_RE = re.compile(r"\b(setFixedSize|setFixedWidth|setGeometry|move)\s*\(")
+FIXED_GEOMETRY_RE = re.compile(r"\b(setFixedSize|setFixedWidth|setGeometry)\s*\(")
 HEX_COLOR_RE = re.compile(r"#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b")
 PX_STYLE_RE = re.compile(r"\b\d+px\b")
 
@@ -42,14 +42,14 @@ class PyQtAdapter:
     extensions: tuple[str, ...] = (".py", ".ui", ".qml")
 
     def detect(self, root: Path) -> bool:
-        for py_path in root.rglob("*.py"):
+        for py_path in iter_project_files(root, suffixes=(".py",)):
             try:
                 head = py_path.read_text(encoding="utf-8", errors="ignore")[:2000]
                 if any(pkg in head for pkg in PYQT_IMPORTS):
                     return True
             except OSError:
                 continue
-        return any(root.rglob("*.ui"))
+        return bool(iter_project_files(root, suffixes=(".ui",)))
 
     def extract(self, path: Path, source: str) -> UiFileFacts:
         if path.suffix == ".ui":
@@ -184,13 +184,28 @@ class PyQtAdapter:
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
                 if node.func.attr == "setToolTip" and node.args:
                     arg = node.args[0]
-                    if isinstance(arg, (ast.Constant, ast.JoinedStr)):
+                    if (isinstance(arg, ast.Constant) and isinstance(arg.value, str) and arg.value.strip()) or isinstance(arg, ast.JoinedStr):
                         sites.append(Site(file=path, line=node.lineno, code=23, message="Inline literal tooltip"))
         return sites
 
     def layout_hazards(self, path: Path, source: str) -> list[Site]:
         sites: list[Site] = []
         if path.suffix == ".py" and not any(pkg in source for pkg in PYQT_IMPORTS):
+            return sites
+        if path.suffix == ".py":
+            try:
+                tree = ast.parse(source)
+            except SyntaxError:
+                return sites
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+                    attr = node.func.attr
+                    if attr in ("setFixedSize", "setFixedWidth", "setGeometry"):
+                        sites.append(Site(file=path, line=node.lineno, code=54, message="Fixed geometry call causes layout hazard"))
+                    elif attr == "move":
+                        recv = getattr(node.func.value, "id", "")
+                        if recv != "shutil":
+                            sites.append(Site(file=path, line=node.lineno, code=54, message="Fixed geometry call causes layout hazard"))
             return sites
         for idx, line in enumerate(source.splitlines(), 1):
             if FIXED_GEOMETRY_RE.search(line):
@@ -218,6 +233,15 @@ class PyQtAdapter:
         sites: list[Site] = []
         if "theme" in path.name.lower():
             return sites
+        if path.suffix == ".py":
+            try:
+                tree = ast.parse(source)
+            except SyntaxError:
+                return sites
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Constant) and isinstance(node.value, str) and HEX_COLOR_RE.search(node.value):
+                    sites.append(Site(file=path, line=node.lineno, code=28, message="Hardcoded hex color outside theme module"))
+            return sites
         for idx, line in enumerate(source.splitlines(), 1):
             if HEX_COLOR_RE.search(line):
                 sites.append(Site(file=path, line=idx, code=28, message="Hardcoded hex color outside theme module"))
@@ -226,6 +250,15 @@ class PyQtAdapter:
     def design_token_sites(self, path: Path, source: str) -> list[Site]:
         sites: list[Site] = []
         if "theme" in path.name.lower():
+            return sites
+        if path.suffix == ".py":
+            try:
+                tree = ast.parse(source)
+            except SyntaxError:
+                return sites
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Constant) and isinstance(node.value, str) and PX_STYLE_RE.search(node.value):
+                    sites.append(Site(file=path, line=node.lineno, code=58, message="Hardcoded pixel literal outside theme"))
             return sites
         for idx, line in enumerate(source.splitlines(), 1):
             if PX_STYLE_RE.search(line):
@@ -247,8 +280,4 @@ class PyQtAdapter:
         return sites
 
     def ambiguous_unit_sites(self, path: Path, source: str) -> list[Site]:
-        sites: list[Site] = []
-        for idx, line in enumerate(source.splitlines(), 1):
-            if re.search(r'["\'][^"\']*\btons?\b[^"\']*["\']', line, re.IGNORECASE):
-                sites.append(Site(file=path, line=idx, code=90, message="Ambiguous mass unit ('tons') in UI"))
-        return sites
+        return scan_ambiguous_mass_unit_sites(path, source)

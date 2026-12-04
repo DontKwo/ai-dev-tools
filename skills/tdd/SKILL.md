@@ -1,9 +1,6 @@
 ---
 name: tdd
-description: >-
-  Execute vertical red-green-refactor TDD cycles against observable public seams
-  with disciplined mocking. Use when writing features, fixing bugs, writing
-  regression tests, or refactoring code behind an interface seam.
+description: Vertical red-green-refactor TDD cycles against observable public seams with disciplined mocking.
 ---
 
 # Test-driven development
@@ -22,7 +19,7 @@ Load [tests.md](tests.md) when designing test cases and assertions. Load [mockin
 ## Cycle
 
 1. **Agree on the seam**: Identify the public entrypoint and expected observable outcome for this slice.
-2. **Red**: Write one minimal failing test for that slice and run `aitools test` (or the targeted test runner) to verify it fails for the right reason.
+2. **Red**: Write one minimal failing test for that slice and run `aitools test` (compress noisy logs via `adt compress --run -- ...`) to verify it fails for the right reason.
 3. **Green**: Write the smallest clean production implementation that makes the test pass.
-4. **Refactor**: Consolidate duplicate logic, clarify types and names, and re-run tests to confirm green.
+4. **Refactor**: Consolidate duplicate logic, clarify types and names, sweep sibling modules for identical bugs, and re-run tests to confirm green.
 5. **Lint and repeat**: Run `aitools lint --diff --level strict` cleanly, then start the next vertical slice.

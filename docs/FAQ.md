@@ -31,5 +31,5 @@ You can audit all suppressions in your codebase by running the linter with the `
 - [Project Overview](../README.md)
 - [User Guide](USER_GUIDE.md)
 - [Desktop Installation Guide](INSTALLATION.md)
-- [112 Linter Rules Reference](LINTER_RULES.md)
+- [115 Linter Rules Reference](LINTER_RULES.md)
 - [Security Policy](../SECURITY.md)

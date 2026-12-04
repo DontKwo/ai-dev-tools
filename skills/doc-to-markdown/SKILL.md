@@ -1,7 +1,6 @@
 ---
 name: doc-to-markdown
-description: >-
-  Convert documents including PDF, DOCX, XLSX, PPTX, CSV, HTML, and IPYNB into structured, token-efficient Markdown tables and text without external dependencies. Use when parsing or ingesting non-code documentation.
+description: Convert PDF, DOCX, XLSX, PPTX, CSV, HTML, and IPYNB files to structured Markdown without external dependencies.
 ---
 
 # Document to Markdown
@@ -20,10 +19,10 @@ Extract clean Markdown from diverse document formats using Python standard libra
 
 ## Command
 
-Convert an individual file or an entire directory of documents:
+Convert an individual file or document:
 
 ```bash
-aitools md <file_or_dir> [--out <output_file>]
+aitools md <file> [--output <output_file>] [--max-pages <N>] [--max-lines <N>] [--meta]
 ```
 
 Options:

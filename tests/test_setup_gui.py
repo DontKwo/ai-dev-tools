@@ -119,6 +119,19 @@ class TestSetupGui(unittest.TestCase):
             with urllib.request.urlopen(f"{srv.url}setup_gui_theme.css", timeout=5.0) as css_resp:
                 css_txt = css_resp.read().decode("utf-8")
                 self.assertIn("--astryx-primary", css_txt)
+                self.assertIn(":focus-visible", css_txt)
+                self.assertIn("44px", css_txt)
+
+            bad_json_req = urllib.request.Request(
+                f"{srv.url}api/preset",
+                data=b"{invalid json",
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with self.assertRaises(urllib.error.HTTPError) as json_ctx:
+                urllib.request.urlopen(bad_json_req, timeout=5.0)
+            self.assertEqual(json_ctx.exception.code, 400)
+            self.assertIn("error", json.loads(json_ctx.exception.read().decode("utf-8")))
             req = urllib.request.Request(
                 f"{srv.url}api/preset",
                 data=json.dumps({"name": "safe", "state": srv.model.to_state_dict()}).encode("utf-8"),
@@ -128,6 +141,47 @@ class TestSetupGui(unittest.TestCase):
             with urllib.request.urlopen(req, timeout=5.0) as res:
                 payload = json.loads(res.read().decode("utf-8"))
                 self.assertEqual(payload["state"]["profile_level"], "safe")
+
+            bad_req = urllib.request.Request(
+                f"{srv.url}api/preview",
+                data=json.dumps({"workspace": str(self.ws_dir / "missing_dir")}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with self.assertRaises(urllib.error.HTTPError) as ctx:
+                urllib.request.urlopen(bad_req, timeout=5.0)
+            self.assertEqual(ctx.exception.code, 400)
+            err_payload = json.loads(ctx.exception.read().decode("utf-8"))
+            self.assertIn("does not exist", err_payload.get("error", ""))
+
+            with urllib.request.urlopen(srv.url, timeout=5.0) as ui_resp:
+                html_txt = ui_resp.read().decode("utf-8")
+                self.assertIn("115 Rules", html_txt)
+                self.assertIn("setBusy", html_txt)
+                self.assertIn('role="status"', html_txt)
+                self.assertIn('role="tablist"', html_txt)
+                self.assertIn('role="tab"', html_txt)
+                self.assertIn('role="tabpanel"', html_txt)
+
+            bad_preset_req = urllib.request.Request(
+                f"{srv.url}api/preset",
+                data=json.dumps({"name": "../../etc/passwd"}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with self.assertRaises(urllib.error.HTTPError) as preset_ctx:
+                urllib.request.urlopen(bad_preset_req, timeout=5.0)
+            self.assertEqual(preset_ctx.exception.code, 400)
+
+            csrf_req = urllib.request.Request(
+                f"{srv.url}api/preset",
+                data=json.dumps({"name": "safe"}).encode("utf-8"),
+                headers={"Content-Type": "application/json", "Origin": "http://evil.example"},
+                method="POST",
+            )
+            with self.assertRaises(urllib.error.HTTPError) as csrf_ctx:
+                urllib.request.urlopen(csrf_req, timeout=5.0)
+            self.assertEqual(csrf_ctx.exception.code, 403)
         finally:
             srv.stop()
 

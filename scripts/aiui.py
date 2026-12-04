@@ -14,17 +14,19 @@ import time
 import urllib.request
 from pathlib import Path
 
-_REPO_ROOT = Path(__file__).resolve().parent.parent
-if str(_REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(_REPO_ROOT))
+if __package__ in (None, ""):
+    _pkg_parent = str(Path(__file__).resolve().parent.parent)
+    if _pkg_parent not in sys.path:
+        sys.path.insert(0, _pkg_parent)
 
+from scripts.paths import get_resource_path  # noqa: 12
 from scripts.ui_combinations import generate_required_cases  # noqa: 12
 from scripts.ui_config import UiConfig, load_ui_config  # noqa: 12
 from scripts.ui_engine import build_manifest, evaluate_evidence_rules, evaluate_static_rules  # noqa: 12
 from scripts.ui_evidence import load_ui_evidence  # noqa: 12
 from scripts.ui_models import UiManifest  # noqa: 12
 
-TEMPLATE_DIR = Path(__file__).resolve().parent.parent / "templates" / "ui_audit"
+TEMPLATE_DIR = get_resource_path("templates", "ui_audit")
 
 
 def init_framework(target_dir: Path, framework: str) -> int:

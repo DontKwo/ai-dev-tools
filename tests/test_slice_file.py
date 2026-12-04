@@ -1,8 +1,12 @@
+from contextlib import redirect_stderr
+import io
+import shutil
+import tempfile
 import unittest
 from pathlib import Path
-import tempfile
-import shutil
+from unittest.mock import patch
 
+from scripts import slice_file
 from scripts.slice_file import get_file_slice
 
 
@@ -93,6 +97,19 @@ class TestSliceFile(unittest.TestCase):
         non_existent = Path(self.temp_dir) / "does_not_exist.txt"
         with self.assertRaises(FileNotFoundError):
             get_file_slice(non_existent)
+
+    def test_binary_file_rejected_and_windows_drive_path_cli(self) -> None:
+        bin_file = Path(self.temp_dir) / "image.bin"
+        bin_file.write_bytes(b"\x89PNG\x00\x00\x00\rIHDR")
+        with self.assertRaises(ValueError):
+            get_file_slice(bin_file)
+
+        err_buf = io.StringIO()
+        with patch("sys.argv", ["slice_file.py", r"Z:\nonexistent_folder_123\demo.py"]), redirect_stderr(err_buf):
+            exit_code = slice_file.main()
+        self.assertEqual(exit_code, 1)
+        self.assertIn("does not exist", err_buf.getvalue())
+        self.assertNotIn("Invalid line range", err_buf.getvalue())
 
 
 if __name__ == "__main__":

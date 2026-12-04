@@ -4,15 +4,29 @@ Builds a compressed AST-level structural map of codebases for LLM context.
 """
 import argparse
 import ast
+import os
 import re
+import sys
 from pathlib import Path
+
+if hasattr(sys.stdout, "reconfigure"):
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except Exception as reconf_err:
+        _ = reconf_err
+
+MAX_MAP_FILE_BYTES = 1_048_576
 
 DEFAULT_SKIP_DIRS = {
     ".git", ".venv", "venv", "__pycache__", "node_modules", ".pytest_cache",
-    ".mypy_cache", "dist", "build", ".next", ".nuxt", ".cache", "target", "vendor",
+    ".mypy_cache", ".ruff_cache", "dist", "build", ".next", ".nuxt", ".cache", "target", "vendor",
+    ".agent", ".agents", ".claude", ".cline", ".codex", ".cursor", ".windsurf",
 }
 
-SUPPORTED_EXTENSIONS = {".py", ".js", ".jsx", ".ts", ".tsx", ".rs", ".go", ".cpp", ".hpp", ".h"}
+SUPPORTED_EXTENSIONS = {
+    ".py", ".js", ".jsx", ".ts", ".tsx", ".rs", ".go", ".cpp", ".hpp", ".h",
+    ".kt", ".kts", ".java", ".cs", ".swift", ".dart", ".vue", ".svelte", ".ps1",
+}
 
 
 def extract_python_symbols(path: Path) -> dict:
@@ -124,40 +138,101 @@ def extract_regex_symbols(path: Path) -> dict[str, list[str]]:
         for match in func_pattern.finditer(source_code):
             symbols["functions"].append(match.group(1))
 
+    elif suffix in {".kt", ".kts"}:
+        for match in re.finditer(r"^\s*(?:class|interface|object|data\s+class|sealed\s+class)\s+([A-Za-z0-9_]+)", source_code, re.MULTILINE):
+            symbols["classes"].append(match.group(1))
+        for match in re.finditer(r"^\s*(?:suspend\s+)?fun\s+(?:<[^>]*>\s*)?([A-Za-z0-9_]+)\s*\(", source_code, re.MULTILINE):
+            symbols["functions"].append(match.group(1))
+
+    elif suffix in {".java", ".cs"}:
+        for match in re.finditer(r"^\s*(?:public|private|protected|internal|abstract|sealed|static|\s)*(?:class|interface|struct|record|enum)\s+([A-Za-z0-9_]+)", source_code, re.MULTILINE):
+            symbols["classes"].append(match.group(1))
+        for match in re.finditer(r"^\s*(?:public|private|protected|internal|static|async|virtual|override|\s)+[A-Za-z0-9_<>\[\]?]+\s+([A-Za-z0-9_]+)\s*\(", source_code, re.MULTILINE):
+            if match.group(1) not in {"if", "for", "while", "switch", "catch", "return"}:
+                symbols["functions"].append(match.group(1))
+
+    elif suffix in {".swift", ".dart"}:
+        for match in re.finditer(r"^\s*(?:public|private|internal|final|abstract|\s)*(?:class|struct|enum|protocol|actor|extension|mixin)\s+([A-Za-z0-9_]+)", source_code, re.MULTILINE):
+            symbols["classes"].append(match.group(1))
+        fn_rx = r"^\s*(?:public|private|internal|override|\s)*func\s+([A-Za-z0-9_]+)\s*\(" if suffix == ".swift" else r"^\s*(?:Future<[^>]+>|Stream<[^>]+>|void|int|double|String|bool|Widget|[A-Z]\w*)\s+([a-zA-Z_]\w*)\s*\("
+        for match in re.finditer(fn_rx, source_code, re.MULTILINE):
+            symbols["functions"].append(match.group(1))
+
+    elif suffix in {".vue", ".svelte"}:
+        for match in re.finditer(r"^\s*(?:export\s+)?(?:async\s+)?function\s+([A-Za-z0-9_$]+)\s*\(", source_code, re.MULTILINE):
+            symbols["functions"].append(match.group(1))
+
+    elif suffix == ".ps1":
+        for match in re.finditer(r"^\s*(?:function|filter)\s+([A-Za-z0-9_-]+)", source_code, re.MULTILINE | re.IGNORECASE):
+            symbols["functions"].append(match.group(1))
+
     return symbols
 
 
 def _format_func_sig(node: ast.FunctionDef | ast.AsyncFunctionDef) -> str:
     args = []
+    for arg_node in getattr(node.args, "posonlyargs", []):
+        ann = f": {ast.unparse(arg_node.annotation)}" if arg_node.annotation else ""
+        args.append(f"{arg_node.arg}{ann}")
+    if getattr(node.args, "posonlyargs", []):
+        args.append("/")
     for arg_node in node.args.args:
         ann = f": {ast.unparse(arg_node.annotation)}" if arg_node.annotation else ""
         args.append(f"{arg_node.arg}{ann}")
+    if node.args.vararg is not None:
+        ann = f": {ast.unparse(node.args.vararg.annotation)}" if node.args.vararg.annotation else ""
+        args.append(f"*{node.args.vararg.arg}{ann}")
+    elif node.args.kwonlyargs:
+        args.append("*")
+    for arg_node in node.args.kwonlyargs:
+        ann = f": {ast.unparse(arg_node.annotation)}" if arg_node.annotation else ""
+        args.append(f"{arg_node.arg}{ann}")
+    if node.args.kwarg is not None:
+        ann = f": {ast.unparse(node.args.kwarg.annotation)}" if node.args.kwarg.annotation else ""
+        args.append(f"**{node.args.kwarg.arg}{ann}")
     ret_str = f" -> {ast.unparse(node.returns)}" if node.returns else ""
     prefix = "async " if isinstance(node, ast.AsyncFunctionDef) else ""
     return f"{prefix}def {node.name}({', '.join(args)}){ret_str}"
+
+
+def _is_text_within_cap(path: Path) -> bool:
+    try:
+        if path.stat().st_size > MAX_MAP_FILE_BYTES:
+            return False
+        with open(path, "rb") as fh:
+            return b"\x00" not in fh.read(1024)
+    except OSError:
+        return False
 
 
 def generate_map(root: Path, max_lines: int = 300) -> str:
     lines = [f"# Codebase Symbol & Dependency Map: {root.name}"]
     lines.append(f"# Generated for fast token-efficient AI context\n")
 
-    files = []
-    for p in root.rglob("*"):
-        if not p.is_file() or p.suffix not in SUPPORTED_EXTENSIONS:
-            continue
-        if any(part in DEFAULT_SKIP_DIRS for part in p.parts):
-            continue
-        files.append(p)
+    files: list[Path] = []
+    if root.is_file():
+        base_root = root.parent
+        if root.suffix.lower() in SUPPORTED_EXTENSIONS and _is_text_within_cap(root):
+            files.append(root)
+    else:
+        base_root = root
+        for dirpath, dirnames, filenames in os.walk(root):
+            dirnames[:] = sorted(d for d in dirnames if d not in DEFAULT_SKIP_DIRS)
+            cur_dir = Path(dirpath)
+            for fname in filenames:
+                p = cur_dir / fname
+                if p.suffix.lower() in SUPPORTED_EXTENSIONS and _is_text_within_cap(p):
+                    files.append(p)
 
-    files.sort(key=lambda f: str(f.relative_to(root)))
+    files.sort(key=lambda f: f.relative_to(base_root).as_posix())
 
     for f in files:
         if len(lines) >= max_lines:
             lines.append("... [truncated to fit token budget]")
             break
 
-        rel_path = f.relative_to(root)
-        if f.suffix == ".py":
+        rel_path = f.relative_to(base_root).as_posix()
+        if f.suffix.lower() == ".py":
             syms = extract_python_symbols(f)
             if not syms or (not syms["classes"] and not syms["functions"]):
                 continue
@@ -177,14 +252,15 @@ def generate_map(root: Path, max_lines: int = 300) -> str:
         else:
             regex_syms = extract_regex_symbols(f)
             has_regex_syms = any(regex_syms.values())
+            if not has_regex_syms:
+                continue
             lines.append(f"{rel_path}:")
-            if has_regex_syms:
-                if regex_syms.get("exports"):
-                    lines.append(f"  exports: {', '.join(regex_syms['exports'][:5])}")
-                for cls_name in regex_syms.get("classes", [])[:8]:
-                    lines.append(f"  class/type {cls_name}")
-                for func_name in regex_syms.get("functions", [])[:10]:
-                    lines.append(f"  fn {func_name}")
+            if regex_syms.get("exports"):
+                lines.append(f"  exports: {', '.join(regex_syms['exports'][:5])}")
+            for cls_name in regex_syms.get("classes", [])[:8]:
+                lines.append(f"  class/type {cls_name}")
+            for func_name in regex_syms.get("functions", [])[:10]:
+                lines.append(f"  fn {func_name}")
             lines.append("")
 
     return "\n".join(lines)

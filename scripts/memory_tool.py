@@ -4,10 +4,25 @@ from __future__ import annotations
 
 import argparse
 from datetime import datetime, timezone
+import os
 from pathlib import Path
+import sys
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-MEMORY_DIR = REPO_ROOT / "memory"
+if __package__ in (None, ""):
+    _pkg_parent = str(Path(__file__).resolve().parent.parent)
+    if _pkg_parent not in sys.path:
+        sys.path.insert(0, _pkg_parent)
+
+from scripts.paths import get_package_root, is_repo_checkout
+
+REPO_ROOT = get_package_root()
+_ENV_MEM = os.environ.get("ADT_MEMORY_DIR", "").strip()
+if _ENV_MEM:
+    MEMORY_DIR = Path(_ENV_MEM).expanduser()
+elif is_repo_checkout():
+    MEMORY_DIR = REPO_ROOT / "memory"
+else:
+    MEMORY_DIR = Path.cwd() / "memory"
 
 
 def ensure_memory_dir() -> Path:
@@ -17,6 +32,19 @@ def ensure_memory_dir() -> Path:
     return MEMORY_DIR
 
 
+def _validate_project_file(project_name: str) -> Path:
+    cleaned = project_name.strip()
+    if not cleaned or "/" in cleaned or "\\" in cleaned or ".." in cleaned or cleaned in (".", ".."):
+        raise ValueError(f"Invalid project name '{project_name}'")
+    projects_root = (MEMORY_DIR / "projects").resolve()
+    target = (projects_root / f"{cleaned}.md").resolve()
+    try:
+        target.relative_to(projects_root)
+    except ValueError as err:
+        raise ValueError(f"Project name '{project_name}' escapes memory projects directory") from err
+    return target
+
+
 def get_memory_summary() -> str:
     """Returns combined summary of global user preferences and repo profiles."""
     ensure_memory_dir()
@@ -24,16 +52,25 @@ def get_memory_summary() -> str:
 
     for name in ("user-profile.md", "preferences.md"):
         path = MEMORY_DIR / name
-        if path.is_file():
-            text = path.read_text(encoding="utf-8", errors="replace").strip()
-            summary_parts.append(f"### {name}\n{text}")
+        if path.is_file() and not path.is_symlink():
+            try:
+                text = path.read_text(encoding="utf-8", errors="replace").strip()
+                summary_parts.append(f"### {name}\n{text}")
+            except OSError:
+                continue
 
     projects_dir = MEMORY_DIR / "projects"
-    project_files = list(projects_dir.glob("*.md"))
+    project_files = sorted(
+        (p for p in projects_dir.glob("*.md") if p.is_file() and not p.is_symlink()),
+        key=lambda p: p.name.lower(),
+    )
     if project_files:
         summary_parts.append("### Project Contexts")
         for pf in project_files:
-            summary_parts.append(f"- {pf.name}: {pf.stat().st_size} bytes")
+            try:
+                summary_parts.append(f"- {pf.name}: {pf.stat().st_size} bytes")
+            except OSError:
+                continue
 
     return "\n\n".join(summary_parts) if summary_parts else "No persistent memory records found."
 
@@ -46,17 +83,17 @@ def search_memory(query: str) -> list[tuple[str, str, int]]:
     if not keywords:
         return results
 
-    all_files = list(MEMORY_DIR.glob("*.md")) + list((MEMORY_DIR / "projects").glob("*.md"))
+    all_files = sorted(MEMORY_DIR.glob("*.md")) + sorted((MEMORY_DIR / "projects").glob("*.md"))
 
     for f in all_files:
-        if not f.is_file():
+        if f.is_symlink() or not f.is_file():
             continue
         try:
             lines = f.read_text(encoding="utf-8", errors="replace").splitlines()
         except OSError:
             continue
 
-        for idx, line in enumerate(lines, start=1):
+        for _idx, line in enumerate(lines, start=1):
             line_lower = line.lower()
             matches = sum(1 for kw in keywords if kw in line_lower)
             if matches > 0:
@@ -68,25 +105,30 @@ def search_memory(query: str) -> list[tuple[str, str, int]]:
 
 def record_memory(topic: str, note: str, project_name: str | None = None) -> None:
     """Appends a new dated note to preferences or project memory."""
+    clean_topic = topic.strip()
+    clean_note = note.strip()
+    if not clean_topic or not clean_note:
+        raise ValueError("Both topic and note must be non-empty")
+
     ensure_memory_dir()
     now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
-    if project_name:
-        target_file = MEMORY_DIR / "projects" / f"{project_name}.md"
+    if project_name is not None:
+        target_file = _validate_project_file(project_name)
     else:
         target_file = MEMORY_DIR / "preferences.md"
 
-    entry = f"\n- **{now_str} [{topic}]**: {note}\n"
+    entry = f"\n- **{now_str} [{clean_topic}]**: {clean_note}\n"
 
     if target_file.exists():
-        with target_file.open("a", encoding="utf-8") as f:
-            f.write(entry)
+        with target_file.open("a", encoding="utf-8") as fh:
+            fh.write(entry)
     else:
         content = f"# Persistent Memory: {project_name or 'Preferences'}\n{entry}"
         target_file.write_text(content, encoding="utf-8")
 
 
-def main() -> None:
+def main() -> int:
     parser = argparse.ArgumentParser(description="Persistent two-tier memory manager.")
     subparsers = parser.add_subparsers(dest="subcommand", help="Memory actions")
 
@@ -105,19 +147,27 @@ def main() -> None:
     if args.subcommand == "search":
         matches = search_memory(args.query)
         if not matches:
-            print(f"No memory matches found for '{args.query}'")
-            return
-        print(f"Found {len(matches)} matches:")
-        for filename, snippet, score in matches[:15]:
-            print(f"  [{filename}] {snippet}")
-    elif args.subcommand == "summary":
-        print(get_memory_summary())
-    elif args.subcommand == "record":
-        record_memory(args.topic, args.note, project_name=args.project)
-        print(f"[OK] Memory recorded under topic '{args.topic}'")
-    else:
-        parser.print_help()
+            sys.stdout.write(f"No memory matches found for '{args.query}'\n")
+            return 0
+        sys.stdout.write(f"Found {len(matches)} matches:\n")
+        for filename, snippet, _score in matches[:15]:
+            sys.stdout.write(f"  [{filename}] {snippet}\n")
+        return 0
+    if args.subcommand == "summary":
+        sys.stdout.write(get_memory_summary() + "\n")
+        return 0
+    if args.subcommand == "record":
+        try:
+            record_memory(args.topic, args.note, project_name=args.project)
+        except (ValueError, OSError) as err:
+            sys.stderr.write(f"Error recording memory: {err}\n")
+            return 1
+        sys.stdout.write(f"[OK] Memory recorded under topic '{args.topic}'\n")
+        return 0
+
+    parser.print_help()
+    return 1
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

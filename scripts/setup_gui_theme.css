@@ -1,5 +1,5 @@
 :root {
-  color-scheme: dark light;
+  color-scheme: dark;
   --astryx-bg: #0f172a;
   --astryx-surface: #1e293b;
   --astryx-surface-alt: #273449;
@@ -15,12 +15,13 @@
 }
 
 [data-theme="light"] {
+  color-scheme: light;
   --astryx-bg: #f8fafc;
   --astryx-surface: #ffffff;
   --astryx-surface-alt: #f1f5f9;
   --astryx-border: #cbd5e1;
-  --astryx-primary: #0284c7;
-  --astryx-primary-hover: #0369a1;
+  --astryx-primary: #0369a1;
+  --astryx-primary-hover: #075985;
   --astryx-primary-text: #ffffff;
   --astryx-danger: #dc2626;
   --astryx-text: #0f172a;
@@ -48,7 +49,12 @@ button {
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  min-height: 36px;
+  min-height: 44px;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 button:hover {
@@ -70,6 +76,13 @@ button.danger {
   color: var(--astryx-danger);
 }
 
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--astryx-primary);
+  outline-offset: 2px;
+}
+
 input[type="text"],
 select {
   background-color: var(--astryx-bg);
@@ -78,7 +91,18 @@ select {
   border-radius: 8px;
   padding: 8px 10px;
   font-size: 13px;
-  min-height: 36px;
+  min-height: 44px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+input[type="checkbox"] {
+  width: 24px;
+  height: 24px;
+  color: var(--astryx-text);
+  accent-color: var(--astryx-primary);
+  cursor: pointer;
+  flex-shrink: 0;
 }
 
 .app-shell {
@@ -92,6 +116,7 @@ select {
 
 .topbar {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 16px;
@@ -139,7 +164,8 @@ select {
 }
 
 .grow {
-  flex: 1 1 280px;
+  flex: 1 1 240px;
+  min-width: 0;
 }
 
 .tabs {
@@ -156,15 +182,17 @@ select {
 
 .grid-2 {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr));
   gap: 12px;
 }
 
 .check-item {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   padding: 6px 0;
+  min-height: 44px;
   font-size: 13px;
 }
 
@@ -178,6 +206,11 @@ select {
   max-height: 260px;
   overflow: auto;
   white-space: pre-wrap;
+  user-select: text;
+}
+
+.mt-gap {
+  margin-top: var(--astryx-gap);
 }
 
 .footer-actions {
@@ -190,8 +223,21 @@ select {
 .status-banner {
   font-size: 13px;
   color: var(--astryx-muted);
+  user-select: text;
+}
+
+.status-banner.error {
+  color: var(--astryx-danger);
+  font-weight: 600;
 }
 
 .hidden {
   display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
 }

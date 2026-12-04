@@ -17,6 +17,7 @@ def format_command_path(path: Path) -> str:
     home = get_user_home()
     home_str = str(home)
     path_str = str(path)
+    raw_resolved = str(path.resolve()) if path.exists() else path_str
     if home_str and home_str not in ("/", "\\", "."):
         try:
             rel = path.resolve().relative_to(home.resolve())
@@ -24,7 +25,7 @@ def format_command_path(path: Path) -> str:
             path_str = f"{env_prefix}{os.sep}{rel}" if str(rel) != "." else env_prefix
         except (ValueError, OSError):
             path_str = str(path)
-    if " " in path_str:
+    if " " in path_str or " " in raw_resolved or " " in str(path):
         return f'"{path_str}"'
     return path_str
 

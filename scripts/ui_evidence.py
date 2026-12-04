@@ -49,10 +49,10 @@ def load_ui_evidence(path: Path, manifest: UiManifest | None = None) -> UiEviden
     for item in data.get("interactions", []):
         ctrl_id = str(item.get("control_id", ""))
         rec_hash = str(item.get("source_hash", ""))
-        # Check staleness: if source hash is recorded and differs from manifest, ignore
+        # Check staleness: require matching source_hash when manifest control defines one
         if manifest_hashes and ctrl_id in manifest_hashes:
             expected_hash = manifest_hashes[ctrl_id]
-            if rec_hash and rec_hash != expected_hash:
+            if expected_hash and (not rec_hash or rec_hash != expected_hash):
                 continue
 
         evidence.interactions.append(

@@ -93,7 +93,7 @@ def _apply_rounded_mask(image_rgba: Any, radius_ratio: float = 0.18) -> Any:
     draw_ctx = draw_cls.Draw(mask)
     draw_ctx.rounded_rectangle([(0, 0), (side - 1, side - 1)], radius=radius_px, fill=255)
     alpha = image_rgba.getchannel("A")
-    combined_mask = mask.point(lambda val: val)
+    combined_mask = mask.point(lambda mask_val: mask_val)
     for row_idx in range(side):
         for col_idx in range(side):
             alpha_val = alpha.getpixel((col_idx, row_idx))

@@ -158,5 +158,19 @@ class TestInstallAntigravityHooks(unittest.TestCase):
         install_hooks.uninstall_hook(self.temp_path, hook_type="pre-push")
         self.assertFalse(pre_push.exists())
 
+    def test_non_shell_git_hook_and_malformed_json_preserved(self) -> None:
+        hooks_dir = self.temp_path / ".git" / "hooks"
+        hooks_dir.mkdir(parents=True)
+        py_hook = hooks_dir / "pre-commit"
+        original_hook = "#!/usr/bin/env python3\nimport sys\nsys.exit(0)\n"
+        py_hook.write_text(original_hook, encoding="utf-8")
+        install_hooks.install_hook(self.temp_path, action="append")
+        self.assertEqual(py_hook.read_text(encoding="utf-8"), original_hook)
+
+        bad_json = self.temp_path / "hooks.json"
+        bad_json.write_text("{corrupt json", encoding="utf-8")
+        self.assertFalse(install_antigravity_hooks.install_hook(bad_json, "cmd"))
+        self.assertEqual(bad_json.read_text(encoding="utf-8"), "{corrupt json")
+
 if __name__ == "__main__":
     unittest.main()

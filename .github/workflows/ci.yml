@@ -67,10 +67,21 @@ jobs:
       - name: Run unit tests
         run: uv run --no-project python -m unittest discover tests
 
-      - name: Verify unified CLI & WebView GUI self-test
+      - name: Verify unified CLI, launchers, packaging, and WebView GUI self-test
         run: |
           uv run --no-project python scripts/cli.py --help
           uv run --no-project python scripts/setup_gui.py --self-test
+          uv run --no-project python -m unittest tests.test_packaging_cleanroom tests.test_shell_and_hooks_posix -v
+
+      - name: Verify native OS wrapper script
+        shell: bash
+        run: |
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            cmd.exe //c "bin\adt.cmd --help"
+          else
+            sh bin/adt --help
+            sh setup.sh --help
+          fi
 
   build:
     name: Build Setup GUI (${{ matrix.os }})

@@ -6,10 +6,18 @@ import argparse
 import csv
 import json
 from pathlib import Path
+import sys
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-DATA_DIR = REPO_ROOT / "skills" / "ui-ux-pro-max" / "data"
-IMPECCABLE_DIR = REPO_ROOT / "skills" / "impeccable" / "reference"
+if __package__ in (None, ""):
+    _pkg_parent = str(Path(__file__).resolve().parent.parent)
+    if _pkg_parent not in sys.path:
+        sys.path.insert(0, _pkg_parent)
+
+from scripts.paths import get_package_root, get_resource_path
+
+REPO_ROOT = get_package_root()
+DATA_DIR = get_resource_path("skills", "ui-ux-pro-max", "data")
+IMPECCABLE_DIR = get_resource_path("skills", "impeccable", "reference")
 
 
 def search_csv_data(query: str, filename: str) -> list[dict[str, str]]:
@@ -105,9 +113,22 @@ def main() -> None:
     if results["styles"] and args.category in ("all", "styles"):
         print("--- Visual Aesthetics & Styles ---")
         for item in results["styles"][:5]:
-            name = item.get("Style", item.get("name", "Style"))
-            desc = item.get("Description", item.get("summary", ""))
+            name = item.get("Style Category") or item.get("Style") or item.get("name", "Style")
+            desc = item.get("Keywords") or item.get("Best For") or item.get("Description") or item.get("summary", "")
             print(f"  [{name}]: {desc}")
+        print()
+
+    if results["typography"] and args.category in ("all", "typography"):
+        print("--- Font Pairings & Typography ---")
+        for item in results["typography"][:5]:
+            pairing = item.get("Font Pairing Name") or item.get("name", "Pairing")
+            heading = item.get("Heading Font", "")
+            body = item.get("Body Font", "")
+            best_for = item.get("Best For", "")
+            fonts = f"{heading} + {body}".strip(" +")
+            detail = f" ({fonts})" if fonts else ""
+            suffix = f" - {best_for}" if best_for else ""
+            print(f"  [{pairing}{detail}]{suffix}")
         print()
 
     if results["colors"] and args.category in ("all", "colors"):
@@ -119,8 +140,8 @@ def main() -> None:
     if results["ux_guidelines"] and args.category in ("all", "ux"):
         print("--- UX Guidelines & Heuristics ---")
         for item in results["ux_guidelines"][:5]:
-            title = item.get("Title", item.get("Guideline", "Guideline"))
-            rule = item.get("Rule", item.get("Description", ""))
+            title = item.get("Issue") or item.get("Category") or item.get("Title") or item.get("Guideline", "Guideline")
+            rule = item.get("Do") or item.get("Description") or item.get("Rule", "")
             print(f"  [{title}]: {rule}")
         print()
 

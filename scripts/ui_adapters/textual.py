@@ -10,9 +10,11 @@ from scripts.ui_models import (
     Site,
     UiFileFacts,
 )
-from scripts.ui_adapters.base import compute_source_hash
+from scripts.ui_adapters.base import compute_source_hash, iter_project_files, scan_hex_color_sites
 
 TEXTUAL_CONTROLS = {"Button", "Input", "Select", "Checkbox", "RadioButton", "Switch"}
+TEXTUAL_IMPORT_RE = re.compile(r"^\s*(?:import|from)\s+textual\b", re.MULTILINE)
+TEXTUAL_FIXED_WIDTH_RE = re.compile(r"(?<![a-z-])width\s*:\s*\d+(?:\.\d+)?w\b")
 
 
 class TextualAdapter:
@@ -20,10 +22,10 @@ class TextualAdapter:
     extensions: tuple[str, ...] = (".py", ".tcss")
 
     def detect(self, root: Path) -> bool:
-        for py_path in root.rglob("*.py"):
+        for py_path in iter_project_files(root, suffixes=(".py",)):
             try:
                 head = py_path.read_text(encoding="utf-8", errors="ignore")[:1000]
-                if "textual" in head or "from textual" in head:
+                if TEXTUAL_IMPORT_RE.search(head):
                     return True
             except OSError:
                 continue
@@ -31,7 +33,7 @@ class TextualAdapter:
 
     def extract(self, path: Path, source: str) -> UiFileFacts:
         facts = UiFileFacts()
-        if path.suffix != ".py" or ("textual" not in source and "from textual" not in source):
+        if path.suffix != ".py" or not TEXTUAL_IMPORT_RE.search(source):
             return facts
 
         try:
@@ -82,16 +84,20 @@ class TextualAdapter:
         sites: list[Site] = []
         if path.suffix != ".tcss":
             return sites
-        for idx, line in enumerate(source.splitlines(), 1):
-            if "width: " in line and "w" in line and "min-width" not in line:
-                sites.append(Site(file=path, line=idx, code=54, message="Layout hazard: fixed cell width without min-width constraint"))
+        lines = source.splitlines()
+        for idx, line in enumerate(lines, 1):
+            if TEXTUAL_FIXED_WIDTH_RE.search(line):
+                # Check enclosing CSS rule block for min-width
+                block_start = idx - 1
+                while block_start > 0 and "{" not in lines[block_start]:
+                    block_start -= 1
+                block_end = idx
+                while block_end < len(lines) and "}" not in lines[block_end - 1]:
+                    block_end += 1
+                block_text = "\n".join(lines[block_start:block_end])
+                if "min-width" not in block_text:
+                    sites.append(Site(file=path, line=idx, code=54, message="Layout hazard: fixed cell width without min-width constraint"))
         return sites
 
     def color_literal_sites(self, path: Path, source: str) -> list[Site]:
-        if "theme" in path.name.lower():
-            return []
-        sites: list[Site] = []
-        for idx, line in enumerate(source.splitlines(), 1):
-            if re.search(r"#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})\b", line):
-                sites.append(Site(file=path, line=idx, code=28, message="Hardcoded hex color outside theme"))
-        return sites
+        return scan_hex_color_sites(path, source, r"#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})\b")

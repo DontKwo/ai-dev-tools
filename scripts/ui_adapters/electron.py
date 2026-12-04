@@ -4,11 +4,12 @@ import json
 import re
 from pathlib import Path
 from scripts.ui_models import BypassPattern, Site, UiFileFacts
+from scripts.ui_adapters.base import iter_project_files
 from scripts.ui_adapters.web import WebAdapter, WebWrapperMixin
 
 IPC_MAIN_RE = re.compile(r"ipcMain\.handle\(\s*[\"']([^\"']+)[\"']")
 IPC_RENDERER_RE = re.compile(r"ipcRenderer\.invoke\(\s*[\"']([^\"']+)[\"']")
-_FRONTEND_EXTS = ("*.js", "*.ts", "*.tsx", "*.jsx", "*.vue", "*.svelte")
+_FRONTEND_EXTS = (".js", ".ts", ".tsx", ".jsx", ".vue", ".svelte")
 
 
 class ElectronAdapter(WebWrapperMixin):
@@ -41,7 +42,7 @@ class ElectronAdapter(WebWrapperMixin):
     def bridge_mismatch_sites(self, root: Path) -> list[Site]:
         sites: list[Site] = []
         main_channels: set[str] = set()
-        script_files = [f for pat in _FRONTEND_EXTS for f in root.rglob(pat)]
+        script_files = iter_project_files(root, suffixes=_FRONTEND_EXTS)
 
         for f in script_files:
             try:

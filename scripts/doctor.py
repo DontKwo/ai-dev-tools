@@ -15,17 +15,22 @@ import sys
 from typing import Union
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from configure import configure_skills
-from custom_linter import load_custom_linter_config
-from skills_manager import get_tool_skill_dirs
-from tools_config import load_tools_config
-from utils import IS_WINDOWS, detect_android_release_issues, format_command_path, get_user_home
+if __package__ in (None, ""):
+    _pkg_parent = str(Path(__file__).resolve().parent.parent)
+    if _pkg_parent not in sys.path:
+        sys.path.insert(0, _pkg_parent)
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-LINTER_SCRIPT = REPO_ROOT / "scripts" / "ai_linter.py"
-ENGINEERING_PATH = REPO_ROOT / "templates" / "ENGINEERING_RULES.md"
-PYTHON_RULES_PATH = REPO_ROOT / "templates" / "PYTHON_RULES.md"
+from scripts.configure import configure_skills
+from scripts.custom_linter import load_custom_linter_config
+from scripts.paths import get_package_root, get_resource_path, get_scripts_dir
+from scripts.skills_manager import get_tool_skill_dirs
+from scripts.tools_config import load_tools_config
+from scripts.utils import IS_WINDOWS, detect_android_release_issues, format_command_path, get_user_home
+
+REPO_ROOT = get_package_root()
+LINTER_SCRIPT = get_scripts_dir() / "ai_linter.py"
+ENGINEERING_PATH = get_resource_path("templates", "ENGINEERING_RULES.md")
+PYTHON_RULES_PATH = get_resource_path("templates", "PYTHON_RULES.md")
 
 
 

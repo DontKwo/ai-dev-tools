@@ -16,7 +16,7 @@ tools:
 
 profile:
   level: safe
-  skip_rules: [1, 2, 3, 4, 5, 6, 7, 8, 11, 17, 18, 19, 23, 24, 25, 28, 31, 33, 34, 38]
+  skip_rules: []
   description: "Minimal setup: only Claude rules with safe AST protections."
 
 targets:

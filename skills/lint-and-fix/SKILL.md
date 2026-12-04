@@ -1,12 +1,6 @@
 ---
 name: lint-and-fix
-description: >-
-  Run the 112-rule universal multi-language and multi-framework code quality,
-  AST safety, UI quality, custom config rules, and anti-AI writing linter or
-  execute deterministic auto-fixers across Python, JS/TS, HTML/CSS, C/C++, Rust,
-  Go, Java, Kotlin, Swift, Dart, C#, and more. Use when validating code changes,
-  auditing code style, fixing comparison syntax, checking UI stability, or
-  verifying linter_custom.yaml rules.
+description: Run 115-rule polyglot AST, UI, custom config, and style linter or deterministic auto-fixers across Python/JS/TS/web/native codebases.
 ---
 
 # Lint and auto-fix
@@ -17,7 +11,7 @@ Execute universal static analysis, multi-framework UI quality verification, cust
 
 ### 1. Run the linter
 
-Run the 112-rule universal AST, multi-framework UI, custom config (Rule 91), and writing style auditor (`ai-linter` / `ai_linter.py`):
+Run the 115-rule universal AST, multi-framework UI, custom config (Rule 91), and writing style auditor (`ai-linter` / `ai_linter.py`):
 
 ```bash
 aitools lint [target] --level strict
@@ -25,9 +19,11 @@ aitools lint [target] --level strict
 
 Options:
 
-- `--level standard`: Enforces anti-AI writing guards, core multi-language safety, math equation formatting, and custom `linter_custom.yaml` rules (Rule 91).
-- `--level strict`: Adds term decomposition, banner removal, unit annotations, descriptive naming, stable UI IDs, and cross-framework UI layout/hygiene checks.
-- `--level full`: Strict type hints, zero debug prints, dead code checks, and complete cross-framework UI/GUI quality rules (rules 1 to 112).
+- `--level safe`: Core runtime crashes, syntax, security (Rules 92-95), and hallucinated-package checks only.
+- `--profile safe` / `--profile standard` / `--profile strict`: Preset `.aitools.toml` rule profiles via `adt lint --profile <name>` (`--profile safe` runs `--level standard` with styling skips).
+- `--level standard`: Adds anti-AI writing guards, math formatting, and custom `linter_custom.yaml` rules (Rule 91).
+- `--level strict`: Adds typing, dead imports/duplication, descriptive naming, stable UI IDs, and cross-framework UI static rules.
+- `--level full`: Enforces all 115 rules including module-graph checks and runtime `ui_evidence.json` audits.
 - `--diff`: Lints only files with git modifications (default in git repositories).
 - `--full`: Forces a whole-repository audit.
 - `--ui-evidence <path>`: Specifies path to custom `ui_evidence.json` trace.

@@ -20,6 +20,12 @@ if sys.platform == "win32":
 else:
     msvcrt = None
 
+if hasattr(sys.stdout, "reconfigure"):
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except Exception as reconf_err:
+        _ = reconf_err
+
 ANSI_ESCAPE_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 
 
@@ -99,8 +105,15 @@ def compress_test_output(raw: str) -> str:
     if not lines:
         return ""
 
-    failure_markers = ("FAILED", "FAIL:", "FAIL ", "ERROR:", "Traceback", "AssertionError", "test result: FAILED")
-    has_failures = any(any(marker in line for marker in failure_markers) for line in lines)
+    failure_markers = (
+        "FAILED", "FAIL:", "FAIL ", "--- FAIL:", "ERROR:", "Traceback",
+        "AssertionError", "SyntaxError:", "ImportError:", "ModuleNotFoundError:",
+        "test result: FAILED", "panicked at", "=== FAILURES ===",
+    )
+    has_failures = any(
+        any(marker in line for marker in failure_markers) or re.search(r"\b[1-9]\d*\s+failed\b", line)
+        for line in lines
+    )
     if not has_failures:
         pass_patterns = (
             r"Ran \d+ tests? in",
@@ -118,16 +131,29 @@ def compress_test_output(raw: str) -> str:
 
     failure_lines: list[str] = []
     capturing = False
+    start_markers = (
+        "FAIL:", "FAIL ", "--- FAIL:", "ERROR:", "Traceback", "FAILED",
+        "AssertionError", "SyntaxError:", "ImportError:", "ModuleNotFoundError:",
+        "E   ", "=== FAILURES ===", "panicked at",
+    )
     for line in lines:
-        if any(marker in line for marker in ("FAIL:", "FAIL ", "ERROR:", "Traceback", "FAILED", "AssertionError", "E   ")):
+        if any(marker in line for marker in start_markers) or re.search(r"\b[1-9]\d*\s+failed\b", line):
             capturing = True
         if capturing:
             failure_lines.append(line)
-        if line.startswith("Ran ") or line.startswith("FAILED (") or line.startswith("==="):
+        if line.startswith(("Ran ", "FAILED (", "=== short test summary")) or (
+            line.startswith("===") and "failed" in line.lower() and "FAILURES" not in line
+        ):
             if capturing and line not in failure_lines:
                 failure_lines.append(line)
-            capturing = False
-    return "\n".join(failure_lines[:120]) if failure_lines else cleaned
+            if line.startswith(("Ran ", "FAILED (")) or ("failed" in line.lower() and "in " in line.lower()):
+                capturing = False
+    if not failure_lines:
+        return cleaned
+    if len(failure_lines) > 120:
+        omitted = len(failure_lines) - 120
+        return "\n".join(failure_lines[:120] + [f"... [{omitted} failure lines truncated]"])
+    return "\n".join(failure_lines)
 
 
 def compress_compiler_warnings(raw: str) -> str:
@@ -154,8 +180,9 @@ def _compress_git_diff(raw: str) -> str:
     """Compress raw git diff output by removing context filler and blank churn."""
     cleaned = strip_ansi(raw)
     kept: list[str] = []
+    meta_prefixes = ("diff --git", "@@", "+", "-", "Binary files ", "rename from ", "rename to ", "new file mode ", "deleted file mode ")
     for line in cleaned.splitlines():
-        if line.startswith(("diff --git", "@@", "+", "-")):
+        if line.startswith(meta_prefixes):
             if line.startswith(("+++", "---")):
                 continue
             if line in ("+", "-"):
@@ -168,7 +195,7 @@ def _compress_git_diff(raw: str) -> str:
 
 
 def stdin_has_data() -> bool:
-    """Check whether stdin has piped or redirected input without blocking."""
+    """Check whether stdin has piped or redirected input without blocking forever."""
     try:
         if sys.platform == "win32" and msvcrt is not None:
             handle = msvcrt.get_osfhandle(sys.stdin.fileno())
@@ -180,7 +207,7 @@ def stdin_has_data() -> bool:
                 return avail.value > 0
             st = os.fstat(sys.stdin.fileno())
             return stat.S_ISREG(st.st_mode) and st.st_size > 0
-        read_ready, _, _ = select.select([sys.stdin], [], [], 0)
+        read_ready, _, _ = select.select([sys.stdin], [], [], 0.01)
         return bool(read_ready)
     except Exception:
         return False
@@ -202,7 +229,7 @@ def compress_git_log(raw: str) -> str:
             commits.append(f"{current_hash[:8]} {info}: {msg_str}".strip())
 
     for line in cleaned.splitlines():
-        if line.startswith("commit "):
+        if re.match(r"^commit\s+[0-9a-fA-F]{6,}\b", line):
             flush_commit()
             current_hash = line.split()[1]
             current_author = ""
@@ -239,14 +266,25 @@ def compress_caveman(raw: str) -> str:
     return "\n".join(lines)
 
 
-def compress_command_output(command: str, raw_output: str) -> tuple[str, float]:
+def compress_command_output(command: str, raw_output: str, caveman: bool = False) -> tuple[str, float]:
     """Compress terminal output based on command type and return savings ratio."""
     cmd_lower = command.lower()
     original_len = len(raw_output)
     if original_len == 0:
         return "", 0.0
+    if "\x00" in raw_output[:4096]:
+        msg = f"[Binary output omitted: {original_len} bytes]"
+        return msg, max(0.0, 1.0 - (len(msg) / max(1, original_len)))
 
-    cleaned = strip_ansi(raw_output)
+    max_raw = 2_000_000
+    if original_len > max_raw:
+        half_raw = max_raw // 2
+        bounded_raw = raw_output[:half_raw] + "\n... [oversized middle output omitted] ...\n" + raw_output[-half_raw:]
+    else:
+        bounded_raw = raw_output
+    cleaned = strip_ansi(bounded_raw)
+    if caveman:
+        cleaned = compress_caveman(cleaned)
     if "git status" in cmd_lower:
         compressed = compress_git_status(cleaned)
     elif "git diff" in cmd_lower:
@@ -260,10 +298,16 @@ def compress_command_output(command: str, raw_output: str) -> tuple[str, float]:
     else:
         seen_lines: set[str] = set()
         deduped: list[str] = []
+        prev_stripped = None
         for line in cleaned.splitlines():
             stripped = line.strip()
-            if stripped and stripped not in seen_lines:
-                deduped.append(line)
+            if not stripped or stripped == prev_stripped:
+                continue
+            prev_stripped = stripped
+            if len(stripped) >= 24 and stripped in seen_lines:
+                continue
+            deduped.append(line)
+            if len(stripped) >= 24:
                 seen_lines.add(stripped)
         compressed = "\n".join(deduped)
 
@@ -279,22 +323,35 @@ def compress_command_output(command: str, raw_output: str) -> tuple[str, float]:
     return compressed, savings
 
 
-def run_and_compress(cmd: list[str], cwd: Path | None = None, timeout_sec: int = 120) -> tuple[int, str, float]:
+def run_and_compress(
+    cmd: list[str],
+    cwd: Path | None = None,
+    timeout_sec: int = 120,
+    caveman: bool = False,
+) -> tuple[int, str, float]:
     """Execute a terminal command directly without a shell and compress its output."""
     if not cmd:
         return 1, "No command provided.", 0.0
-    proc = subprocess.run(
-        cmd,
-        cwd=str(cwd) if cwd else None,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        timeout=timeout_sec,
-        check=False,
-    )
+    try:
+        proc = subprocess.run(
+            cmd,
+            cwd=str(cwd) if cwd else None,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout_sec,
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        return 124, f"Command timed out after {timeout_sec}s: {' '.join(cmd)}", 0.0
+    except OSError as err:
+        return 1, f"Command execution failed: {err}", 0.0
     combined = proc.stdout + (("\n" + proc.stderr) if proc.stderr else "")
-    compressed, savings = compress_command_output(" ".join(cmd), combined)
+    compressed, savings = compress_command_output(" ".join(cmd), combined, caveman=caveman)
+    if proc.returncode != 0 and compressed.startswith("[PASS]"):
+        tail_lines = [ln for ln in strip_ansi(combined).splitlines() if ln.strip()][-15:]
+        compressed = f"[FAIL exit={proc.returncode}] Command exited non-zero.\n" + "\n".join(tail_lines)
     return proc.returncode, compressed, savings
 
 
@@ -309,18 +366,26 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("command_parts", nargs=argparse.REMAINDER, help="Command to execute or filter label")
     args = parser.parse_args(argv)
 
-    parts = [part for part in args.command_parts if part != "--"]
+    parts = list(args.command_parts)
+    if parts and parts[0] == "--":
+        parts = parts[1:]
 
     if args.file:
         if not args.file.is_file():
             sys.stderr.write(f"File not found: {args.file}\n")
             return 1
+        with open(args.file, "rb") as fh:
+            prefix = fh.read(4096)
+        if b"\x00" in prefix:
+            size = args.file.stat().st_size
+            sys.stdout.write(f"[RTK-Filter: 99.0% token savings]\n[Binary file omitted: {args.file.name} ({size} bytes)]\n")
+            return 0
         content = args.file.read_text(encoding="utf-8", errors="replace")
-        if args.caveman:
+        if args.caveman and not parts:
             sys.stdout.write(compress_caveman(content) + "\n")
             return 0
         cmd_name = " ".join(parts) if parts else args.file.name
-        result, savings = compress_command_output(cmd_name, content)
+        result, savings = compress_command_output(cmd_name, content, caveman=args.caveman)
         header = f"[RTK-Filter: {savings * 100:.1f}% token savings]\n"
         sys.stdout.write(header + result + "\n")
         return 0
@@ -328,29 +393,30 @@ def main(argv: list[str] | None = None) -> int:
     if args.filter or (parts and parts[0] == "-"):
         cmd_name = " ".join(p for p in parts if p != "-")
         input_text = sys.stdin.read()
-        if args.caveman:
+        if args.caveman and not cmd_name:
             sys.stdout.write(compress_caveman(input_text) + "\n")
             return 0
-        result, savings = compress_command_output(cmd_name, input_text)
+        result, savings = compress_command_output(cmd_name, input_text, caveman=args.caveman)
         header = f"[RTK-Filter: {savings * 100:.1f}% token savings]\n"
         sys.stdout.write(header + result + "\n")
         return 0
 
     if parts:
-        code, result, savings = run_and_compress(parts, cwd=args.cwd)
+        code, result, savings = run_and_compress(parts, cwd=args.cwd, caveman=args.caveman)
         header = f"[RTK-Filter: {savings * 100:.1f}% token savings | exit={code}]\n"
         sys.stdout.write(header + result + "\n")
         return code
 
     if stdin_has_data():
         input_text = sys.stdin.read()
-        if args.caveman:
-            sys.stdout.write(compress_caveman(input_text) + "\n")
+        if input_text.strip():
+            if args.caveman:
+                sys.stdout.write(compress_caveman(input_text) + "\n")
+                return 0
+            result, savings = compress_command_output("", input_text)
+            header = f"[RTK-Filter: {savings * 100:.1f}% token savings]\n"
+            sys.stdout.write(header + result + "\n")
             return 0
-        result, savings = compress_command_output("", input_text)
-        header = f"[RTK-Filter: {savings * 100:.1f}% token savings]\n"
-        sys.stdout.write(header + result + "\n")
-        return 0
 
     parser.print_help()
     return 0

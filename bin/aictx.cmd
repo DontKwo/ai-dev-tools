@@ -1,7 +1,9 @@
 @echo off
-where uv >nul 2>&1
+set "ROOT=%~dp0.."
+where uv >nul 2>nul
 if %errorlevel% equ 0 (
-    uv run --no-project python "%~dp0..\scripts\context_mode.py" %*
+    uv run --no-project python "%ROOT%\scripts\context_mode.py" %*
 ) else (
-    python "%~dp0..\scripts\context_mode.py" %*
+    python "%ROOT%\scripts\context_mode.py" %*
 )
+exit /b %errorlevel%

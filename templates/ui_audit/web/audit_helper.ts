@@ -15,9 +15,17 @@ export interface ElementSnapshot {
   enabled: boolean;
 }
 
+export interface InteractionEntry {
+  control_id: string;
+  input_kind: string;
+  trusted: boolean;
+  control_state: string;
+  sequence_number: number;
+}
+
 export class WebAuditDriver {
   private page: Page;
-  private interactions: any[] = [];
+  private interactions: InteractionEntry[] = [];
   private seq = 0;
 
   constructor(page: Page) {
@@ -36,7 +44,7 @@ export class WebAuditDriver {
     return locator.first();
   }
 
-  async real_click(handle: Locator, expectDisabled = false): Promise<void> {
+  async real_click(handle: Locator, expectDisabled: boolean = false): Promise<void> {
     const isEnabled = await handle.isEnabled();
     if (!isEnabled && !expectDisabled) {
       throw new Error("Control is disabled");
@@ -75,7 +83,7 @@ export class WebAuditDriver {
     });
   }
 
-  saveEvidence(path = "ui_evidence.json"): void {
+  saveEvidence(path: string = "ui_evidence.json"): void {
     const payload = {
       run_id: "web_run",
       framework: "web",

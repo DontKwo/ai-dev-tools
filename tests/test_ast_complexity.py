@@ -1,5 +1,6 @@
-import unittest
 import sys
+import tempfile
+import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
@@ -55,7 +56,6 @@ class TestASTComplexity(unittest.TestCase):
 
     def test_cli_max_complexity_exceeded(self) -> None:
         # Create a temp file to test analyze_files / main
-        import tempfile
         with tempfile.NamedTemporaryFile(suffix=".py", mode="w", delete=False) as f:
             f.write("def foo() -> None:\n    if True:\n        if True:\n            pass\n")
             temp_path = f.name
@@ -67,7 +67,6 @@ class TestASTComplexity(unittest.TestCase):
             Path(temp_path).unlink()
 
     def test_cli_max_complexity_ok(self) -> None:
-        import tempfile
         with tempfile.NamedTemporaryFile(suffix=".py", mode="w", delete=False) as f:
             f.write("def foo() -> None:\n    if True:\n        pass\n")
             temp_path = f.name

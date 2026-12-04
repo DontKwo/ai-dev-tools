@@ -1,5 +1,6 @@
 """iOS UI adapter for SwiftUI and UIKit applications."""
 
+import os
 import re
 from pathlib import Path
 from scripts.ui_models import (
@@ -9,9 +10,9 @@ from scripts.ui_models import (
     Site,
     UiFileFacts,
 )
-from scripts.ui_adapters.base import compute_source_hash
+from scripts.ui_adapters.base import DETECT_SKIP_DIRS, compute_source_hash
 
-IOS_CONTROL_RE = re.compile(r"\b(Button|UIButton|UISwitch|UISlider|UITextField)\b")
+IOS_CONTROL_RE = re.compile(r"\b(Button|UIButton|UISwitch|UISlider|UITextField)\s*\(")
 ACCESSIBILITY_ID_RE = re.compile(r"accessibilityIdentifier\s*(?:=|\()\s*[\"']([^\"']+)[\"']")
 
 
@@ -22,7 +23,15 @@ class IosAdapter:
     def detect(self, root: Path) -> bool:
         if (root / "Package.swift").is_file():
             return True
-        return any(root.rglob("*.xcodeproj")) or any(root.rglob("*.xcworkspace"))
+        if not root.is_dir():
+            return False
+        for _, dirs, files in os.walk(root):
+            if any(d.endswith((".xcodeproj", ".xcworkspace")) for d in dirs):
+                return True
+            if "Package.swift" in files:
+                return True
+            dirs[:] = [d for d in dirs if d not in DETECT_SKIP_DIRS]
+        return False
 
     def extract(self, path: Path, source: str) -> UiFileFacts:
         facts = UiFileFacts()
@@ -30,10 +39,14 @@ class IosAdapter:
         controls_by_var: dict[str, ControlRecord] = {}
 
         for idx, line in enumerate(lines, 1):
+            stripped = line.lstrip()
+            if stripped.startswith(("import ", "//", "/*")):
+                continue
             if IOS_CONTROL_RE.search(line):
                 var_match = re.search(r"\b(?:let|var)\s+([a-zA-Z0-9_]+)\s*=", line)
                 var_name = var_match.group(1) if var_match else ""
-                id_match = ACCESSIBILITY_ID_RE.search(line)
+                window = "\n".join(lines[idx - 1 : min(len(lines), idx + 6)])
+                id_match = ACCESSIBILITY_ID_RE.search(window)
                 ctrl_id = id_match.group(1) if id_match else f"{path.stem}.ios_{idx}"
                 c_hash = compute_source_hash(line)
                 ctrl = ControlRecord(
@@ -99,9 +112,12 @@ class IosAdapter:
 
     def missing_tooltip_sites(self, path: Path, source: str) -> list[Site]:
         sites: list[Site] = []
-        for idx, line in enumerate(source.splitlines(), 1):
-            if "Button(" in line and "Image(systemName:" in line and ".help(" not in line and ".accessibilityLabel(" not in line:
-                sites.append(Site(file=path, line=idx, code=35, message="Icon button missing .help() or .accessibilityLabel()"))
+        lines = source.splitlines()
+        for idx, line in enumerate(lines, 1):
+            if "Button(" in line:
+                window = "\n".join(lines[idx - 1 : min(len(lines), idx + 6)])
+                if "Image(systemName:" in window and ".help(" not in window and ".accessibilityLabel(" not in window:
+                    sites.append(Site(file=path, line=idx, code=35, message="Icon button missing .help() or .accessibilityLabel()"))
         return sites
 
     def micro_typography_sites(self, path: Path, source: str) -> list[Site]:

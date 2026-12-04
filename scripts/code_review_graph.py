@@ -6,20 +6,47 @@ from __future__ import annotations
 
 import argparse
 import ast
-from collections import deque
+from collections import defaultdict, deque
 import json
+import os
 from pathlib import Path
 import re
 import sqlite3
 import sys
 
-IGNORED_GRAPH_DIRS = {".venv", "venv", "__pycache__", ".git", "node_modules", "dist", "build", "target"}
-MULTI_LANG_SUFFIXES = {".py", ".ts", ".tsx", ".js", ".jsx", ".rs", ".kt", ".cs", ".ps1"}
+IGNORED_GRAPH_DIRS = {
+    ".venv", "venv", "__pycache__", ".git", "node_modules", "dist", "build", "target",
+    ".pytest_cache", ".ruff_cache", ".mypy_cache", ".gradle", ".ai_checkpoints",
+    ".agent", ".agents", ".claude", ".cline", ".codex", ".cursor", ".windsurf",
+    ".next", ".nuxt", "coverage", ".tox", ".eggs", "out",
+}
+MULTI_LANG_SUFFIXES = {
+    ".py", ".ts", ".tsx", ".js", ".jsx", ".rs", ".kt", ".cs", ".ps1",
+    ".go", ".cpp", ".cc", ".c", ".h", ".hpp", ".dart", ".java",
+}
+_IMPORT_FILE_SUFFIXES = (
+    ".hpp", ".h", ".dart", ".go", ".rs", ".kt", ".java",
+    ".tsx", ".ts", ".jsx", ".js", ".py", ".cpp", ".cc", ".c",
+)
+MAX_GRAPH_FILE_BYTES = 2 * 1024 * 1024
 GENERIC_CALL_NAMES = {
     "main", "run", "get", "set", "init", "setup", "parse", "load", "save",
     "close", "open", "read", "write", "update", "render", "format", "check",
     "test", "helper", "start", "stop", "build", "create", "delete",
 }
+CONTROL_KEYWORDS = {"if", "for", "while", "switch", "catch", "return", "sizeof", "typeof", "match", "else"}
+MULTI_DEF_RE = re.compile(
+    r"\b(?:function|class|fn|fun|func|def|interface|struct|enum|trait|object|mixin)\s+([A-Za-z_][A-Za-z0-9_]*)"
+)
+MULTI_IMP_RE = re.compile(
+    r"#\s*include\s*[<\"]([^>\"]+)[>\"]|"
+    r"from\s+['\"]([^'\"]+)['\"]|"
+    r"use\s+([A-Za-z0-9_:]+)|"
+    r"import\s+(?:[A-Za-z_][A-Za-z0-9_]*\s+)?['\"]([^'\"]+)['\"]|"
+    r"import\s+([A-Za-z0-9_.]+)"
+)
+_GO_BLOCK_IMP_RE = re.compile(r"^\s*(?:[A-Za-z_][A-Za-z0-9_]*\s+)?\"([A-Za-z0-9_./-]+)\"\s*$", re.MULTILINE)
+MULTI_CALL_RE = re.compile(r"\b([A-Za-z_][A-Za-z0-9_]*)\s*\(")
 
 
 def find_repo_root(start_path: Path) -> Path:
@@ -31,9 +58,33 @@ def find_repo_root(start_path: Path) -> Path:
     return candidate
 
 
+def _add_regex_import_tokens(token: str, imports: set[str]) -> None:
+    cleaned = token.strip()
+    if not cleaned:
+        return
+    if "::" in cleaned:
+        for seg in cleaned.split("::"):
+            if seg and seg not in ("crate", "self", "super", "*"):
+                imports.add(seg)
+        return
+    leaf = cleaned.split("/")[-1]
+    for suf in _IMPORT_FILE_SUFFIXES:
+        if leaf.endswith(suf):
+            leaf = leaf[: -len(suf)]
+            imports.add(leaf)
+            return
+    if "." in leaf:
+        imports.add(leaf.split(".")[-1])
+        imports.add(leaf.split(".")[0])
+    elif leaf:
+        imports.add(leaf)
+
+
 def parse_file_symbols(file_path: Path) -> tuple[set[str], set[str], set[str]]:
     """Extract defined symbols, imported modules, and call targets from source files."""
     try:
+        if file_path.is_symlink() or file_path.stat().st_size > MAX_GRAPH_FILE_BYTES:
+            return set(), set(), set()
         content = file_path.read_text(encoding="utf-8", errors="replace")
     except (UnicodeDecodeError, OSError):
         return set(), set(), set()
@@ -41,8 +92,9 @@ def parse_file_symbols(file_path: Path) -> tuple[set[str], set[str], set[str]]:
     defined_symbols: set[str] = set()
     imports: set[str] = set()
     calls: set[str] = set()
+    suffix = file_path.suffix.lower()
 
-    if file_path.suffix.lower() == ".py":
+    if suffix == ".py":
         try:
             tree = ast.parse(content, filename=str(file_path))
         except SyntaxError:
@@ -67,15 +119,19 @@ def parse_file_symbols(file_path: Path) -> tuple[set[str], set[str], set[str]]:
                     calls.add(node.func.attr)
         return defined_symbols, imports, calls
 
-    # Regex extraction for TS/JS, Rust, Kotlin, C#, and PowerShell modules.
-    for match in re.finditer(r"\b(?:function|class|fn|fun|def|interface|struct)\s+([A-Za-z_][A-Za-z0-9_]*)", content):
+    for match in MULTI_DEF_RE.finditer(content):
         defined_symbols.add(match.group(1))
-    for match in re.finditer(r"(?:from\s+['\"]([^'\"]+)['\"]|use\s+([A-Za-z0-9_:]+)|import\s+([A-Za-z0-9_.]+))", content):
-        token = match.group(1) or match.group(2) or match.group(3)
+    for match in MULTI_IMP_RE.finditer(content):
+        token = next((grp for grp in match.groups() if grp), "")
         if token:
-            imports.add(token.split("/")[-1].split("::")[-1].split(".")[0].removesuffix(".js").removesuffix(".ts"))
-    for match in re.finditer(r"\b([A-Za-z_][A-Za-z0-9_]*)\s*\(", content):
-        calls.add(match.group(1))
+            _add_regex_import_tokens(token, imports)
+    if suffix == ".go":
+        for match in _GO_BLOCK_IMP_RE.finditer(content):
+            _add_regex_import_tokens(match.group(1), imports)
+    for match in MULTI_CALL_RE.finditer(content):
+        name = match.group(1)
+        if name not in CONTROL_KEYWORDS:
+            calls.add(name)
     return defined_symbols, imports, calls
 
 
@@ -84,32 +140,48 @@ def build_code_graph(root_dir: Path, multi_language: bool = False) -> dict[str, 
     graph: dict[str, dict] = {}
     allowed_suffixes = MULTI_LANG_SUFFIXES if multi_language else {".py"}
 
-    for file_path in root_dir.rglob("*"):
-        if not file_path.is_file() or file_path.suffix.lower() not in allowed_suffixes:
-            continue
-        if any(ignored in file_path.parts for ignored in IGNORED_GRAPH_DIRS):
-            continue
-        rel_str = str(file_path.relative_to(root_dir)).replace("\\", "/")
-        defs, imps, call_names = parse_file_symbols(file_path)
-        graph[rel_str] = {
-            "path": rel_str,
-            "is_test": "test" in rel_str.lower() or "tests/" in rel_str.lower(),
-            "definitions": sorted(defs),
-            "imports": sorted(imps),
-            "calls": sorted(call_names),
-            "dependents": [],
-        }
+    for dirpath, dirnames, filenames in os.walk(root_dir, followlinks=False):
+        current_dir = Path(dirpath)
+        dirnames[:] = sorted(
+            d for d in dirnames
+            if d not in IGNORED_GRAPH_DIRS and not (current_dir / d).is_symlink()
+        )
+        for fname in sorted(filenames):
+            file_path = current_dir / fname
+            if file_path.suffix.lower() not in allowed_suffixes:
+                continue
+            try:
+                if file_path.is_symlink() or file_path.stat().st_size > MAX_GRAPH_FILE_BYTES:
+                    continue
+            except OSError:
+                continue
+            rel_str = file_path.relative_to(root_dir).as_posix()
+            defs, imps, call_names = parse_file_symbols(file_path)
+            graph[rel_str] = {
+                "path": rel_str,
+                "is_test": "test" in rel_str.lower() or "tests/" in rel_str.lower(),
+                "definitions": sorted(defs),
+                "imports": sorted(imps),
+                "calls": sorted(call_names),
+                "dependents": [],
+            }
+
+    importers_by_mod: dict[str, list[str]] = defaultdict(list)
+    callers_by_sym: dict[str, list[str]] = defaultdict(list)
+    for other_name, other_info in graph.items():
+        for mod in other_info["imports"]:
+            importers_by_mod[mod].append(other_name)
+        for call_sym in other_info["calls"]:
+            callers_by_sym[call_sym].append(other_name)
 
     for file_name, file_info in graph.items():
         stem = Path(file_name).stem
         distinct_defs = [sym for sym in file_info["definitions"] if sym not in GENERIC_CALL_NAMES]
-        for other_name, other_info in graph.items():
-            if file_name == other_name:
-                continue
-            imported_match = stem in other_info["imports"]
-            symbol_match = any(sym in other_info["calls"] for sym in distinct_defs)
-            if imported_match or symbol_match:
-                file_info["dependents"].append(other_name)
+        deps: set[str] = set(importers_by_mod.get(stem, ()))
+        for sym in distinct_defs:
+            deps.update(callers_by_sym.get(sym, ()))
+        deps.discard(file_name)
+        file_info["dependents"] = sorted(deps)
 
     return graph
 
@@ -119,18 +191,29 @@ def save_graph_sqlite(graph: dict[str, dict], db_path: Path) -> None:
     db_path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(db_path))
     try:
-        conn.execute("DROP TABLE IF EXISTS files")
-        conn.execute("DROP TABLE IF EXISTS edges")
-        conn.execute("CREATE TABLE files (path TEXT PRIMARY KEY, is_test INTEGER, definitions_json TEXT)")
-        conn.execute("CREATE TABLE edges (source TEXT, dependent TEXT)")
-        for file_path, info in graph.items():
-            conn.execute(
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("PRAGMA busy_timeout=5000")
+        with conn:
+            conn.execute("CREATE TABLE IF NOT EXISTS files (path TEXT PRIMARY KEY, is_test INTEGER, definitions_json TEXT)")
+            conn.execute("CREATE TABLE IF NOT EXISTS edges (source TEXT, dependent TEXT)")
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_edges_source ON edges (source)")
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_edges_dependent ON edges (dependent)")
+            conn.execute("DELETE FROM edges")
+            conn.execute("DELETE FROM files")
+            conn.executemany(
                 "INSERT INTO files (path, is_test, definitions_json) VALUES (?, ?, ?)",
-                (file_path, 1 if info.get("is_test") else 0, json.dumps(info.get("definitions", []))),
+                [
+                    (file_path, 1 if info.get("is_test") else 0, json.dumps(info.get("definitions", [])))
+                    for file_path, info in graph.items()
+                ],
             )
-            for dep_path in info.get("dependents", []):
-                conn.execute("INSERT INTO edges (source, dependent) VALUES (?, ?)", (file_path, dep_path))
-        conn.commit()
+            edge_rows = [
+                (file_path, dep_path)
+                for file_path, info in graph.items()
+                for dep_path in info.get("dependents", [])
+            ]
+            if edge_rows:
+                conn.executemany("INSERT INTO edges (source, dependent) VALUES (?, ?)", edge_rows)
     finally:
         conn.close()
 
@@ -174,7 +257,8 @@ def analyze_blast_radius(root_dir: Path, target_path: Path, multi_language: bool
                 queue.append(next_dep)
 
     all_tests = [path for path in transitive if graph.get(path, {}).get("is_test", False)]
-    risk = calculate_risk(len(transitive), len(all_tests) > 0)
+    has_test_coverage = len(all_tests) > 0 or bool(file_data.get("is_test", False))
+    risk = calculate_risk(len(transitive), has_test_coverage)
     return {
         "target": target_rel,
         "direct_dependents": direct_dependents,

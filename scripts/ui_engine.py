@@ -1,11 +1,13 @@
 """UI verification engine coordinating static inspection and evidence auditing."""
 
 import ast
+import os
 import re
 from fnmatch import fnmatch
 from pathlib import Path
-from scripts.ui_adapters import detect_adapters, get_adapter, get_all_adapters
-from scripts.ui_adapters.base import UiAdapter
+from scripts.linter_rules_core import build_line_offsets, iter_markup_open_tags, offset_to_lineno, suppressed
+from scripts.ui_adapters import _deduplicate_web_wrappers, detect_adapters, get_adapter, get_all_adapters
+from scripts.ui_adapters.base import DETECT_SKIP_DIRS, UiAdapter
 from scripts.ui_adapters.cpp_gui import is_cpp_gui_source
 from scripts.ui_adapters.rust_gui import is_rust_gui_source
 from scripts.ui_combinations import verify_screen_combinations
@@ -19,18 +21,77 @@ TRIVIAL_ASSERT_RE = re.compile(
 RAW_EXCEPTION_RE = re.compile(
     r"(?:QMessageBox\.(?:critical|warning)|alert|Toast\.makeText|Snackbar\.make|AlertDialog|"
     r"UIAlertController|MessageBox\.Show|gtk_message_dialog_new|messagebox\.show\w*|wx\.MessageBox)"
-    r"\([^)]*(?:str\([a-zA-Z0-9_]*e\)|err\.message|err\.stack|e\.toString\(\)|ex\.ToString\(\)|e\.what\(\)|traceback)"
+    r"\([^)]*(?:str\([a-zA-Z0-9_]*(?:e|err|exc|error|exception)\)|err\.message|err\.stack|e\.toString\(\)|ex\.ToString\(\)|e\.what\(\)|traceback)"
 )
 BLOCKING_CALL_RE = re.compile(
-    r"\b(?:time\.sleep|requests\.(?:get|post)|subprocess\.run|urllib\.request|"
+    r"\b(?:time\.sleep|requests\.(?:get|post|put|delete|patch|request)|"
+    r"httpx\.(?:get|post|put|delete|patch|request)|subprocess\.run|urllib\.request|"
     r"readFileSync|writeFileSync|execSync|QThread::sleep|std::this_thread::sleep_for|"
-    r"Thread\.(?:Sleep|sleep)|runBlocking|thread::sleep)\b"
+    r"std::thread::sleep|Thread\.(?:Sleep|sleep)|runBlocking|thread::sleep|Data\(contentsOf:)\b"
 )
 DESTRUCTIVE_NAME_RE = re.compile(r"\b(delete|remove|clear|reset|overwrite|discard)\b", re.IGNORECASE)
-EXCLUDED_PARTS = {"__pycache__", ".git", ".venv", "venv", ".pytest_cache", "node_modules", "dist", "build"}
+DESTRUCTIVE_CONFIRM_RE = re.compile(
+    r"\b(?:confirm|dialog|undo|prompt|alertdialog|qmessagebox|confirmationdialog|showdialog)\b",
+    re.IGNORECASE,
+)
+EXCLUDED_PARTS = DETECT_SKIP_DIRS | {".next", ".nuxt", ".cache", "coverage", "htmlcov", "Pods", "obj"}
+LINTER_INTERNAL_FILES = {"ai_linter.py", "polyglot_rules.py", "repo_standards_rules.py", "custom_linter.py", "ui_engine.py"}
+CONCAT_MSG_RE = re.compile(
+    r"(?:QMessageBox\.(?:information|warning|critical)|alert|Toast\.makeText|Snackbar\.make|MessageBox\.Show)"
+    r"\s*\([^)]*[\"'][^\"']*[a-zA-Z]\s+[\"']\s*\+\s*[A-Za-z_]"
+)
+HEX_TOKEN_VAR_RE = re.compile(r"(--[a-z0-9-]+)\s*:\s*(#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}))\b")
+_TEST_START_POLY_RE = re.compile(
+    r"^\s*(?:(?:it|test)\s*\(|(?:async\s+)?function\s+test\w*|func\s+test\w*|fn\s+test_\w*|TEST(?:_F)?\s*\(|@Test\b|\[Fact\])"
+)
+_TEST_INTERACTION_RE = re.compile(r"\b(?:real_click|realClick|click|tap|press|type|fill|perform\s*\(\s*click)\s*\(")
+_TEST_ASSERT_RE = re.compile(r"\b(?:expect|assert|assertTrue|assertEqual|XCTAssert\w*|EXPECT_\w+|ASSERT_\w+|Assert\.\w+|verify)\s*\(")
+_BYPASS_RE_CACHE: dict[str, re.Pattern[str]] = {}
+
+
+def _iter_valid_ui_files(root: Path, files: list[Path] | None) -> list[Path]:
+    if files is not None:
+        return [p for p in files if _is_valid_ui_file(p)]
+    collected: list[Path] = []
+    if not root.is_dir():
+        return collected
+    for cur_root, dirs, filenames in os.walk(root):
+        dirs[:] = [d for d in dirs if d not in EXCLUDED_PARTS and d != "templates" and d != "ui_adapters"]
+        base = Path(cur_root)
+        for fname in filenames:
+            cand = base / fname
+            if _is_valid_ui_file(cand):
+                collected.append(cand)
+    return collected
+
+
+def _normalize_hex(hex_color: str) -> str:
+    raw = hex_color.lstrip("#")
+    if len(raw) == 3:
+        raw = "".join(ch * 2 for ch in raw)
+    return raw
+
+
+def _hex_luminance(hex_color: str) -> float:
+    raw = _normalize_hex(hex_color)
+    channels = [int(raw[idx : idx + 2], 16) / 255.0 for idx in (0, 2, 4)]
+    linear = [ch / 12.92 if ch <= 0.03928 else ((ch + 0.055) / 1.055) ** 2.4 for ch in channels]
+    red_term = 0.2126 * linear[0]
+    green_term = 0.7152 * linear[1]
+    blue_term = 0.0722 * linear[2]
+    return red_term + green_term + blue_term
+
+
+def _contrast_ratio(fg_hex: str, bg_hex: str) -> float:
+    l1 = _hex_luminance(fg_hex)
+    l2 = _hex_luminance(bg_hex)
+    lighter, darker = max(l1, l2), min(l1, l2)
+    return (lighter + 0.05) / (darker + 0.05)
 
 
 def _is_valid_ui_file(fpath: Path) -> bool:
+    if fpath.name in LINTER_INTERNAL_FILES:
+        return False
     if fpath.suffix in (".pyc", ".pyo", ".pyd", ".json", ".txt", ".md"):
         return False
     if "ui_adapters" in fpath.parts or "templates" in fpath.parts:
@@ -39,10 +100,7 @@ def _is_valid_ui_file(fpath: Path) -> bool:
 
 
 def _is_suppressed(line: str, code: int) -> bool:
-    if "# noqa" in line or "// noqa" in line or "<!-- noqa" in line:
-        if f"noqa: {code}" in line or "noqa" in line:
-            return True
-    return False
+    return suppressed(line, code)
 
 
 def _adapters_for_file(fpath: Path, source: str, adapters: list[UiAdapter]) -> list[UiAdapter]:
@@ -87,33 +145,35 @@ def _adapters_for_file(fpath: Path, source: str, adapters: list[UiAdapter]) -> l
     return matched
 
 
-def _resolve_adapters(root: Path, config: UiConfig) -> list[UiAdapter]:
-    if config.frameworks:
+def _resolve_adapters(root: Path, config: UiConfig | object) -> list[UiAdapter]:
+    frameworks = getattr(config, "frameworks", None) or getattr(config, "ui_frameworks", None)
+    if frameworks:
         selected: list[UiAdapter] = []
-        for name in config.frameworks:
+        for name in frameworks:
             adapter = get_adapter(name)
             if adapter is not None:
                 selected.append(adapter)
         if selected:
-            names = {ad.name for ad in selected}
-            if any(w in names for w in ("tauri", "electron", "pywebview")):
-                selected = [ad for ad in selected if ad.name != "web"]
-            return selected
-    return detect_adapters(root) or get_all_adapters()
+            return _deduplicate_web_wrappers(selected)
+    return detect_adapters(root) or _deduplicate_web_wrappers(get_all_adapters())
 
 
-def build_manifest(root: Path, config: UiConfig, files: list[Path] | None = None) -> UiManifest:
+def build_manifest(
+    root: Path,
+    config: UiConfig,
+    files: list[Path] | None = None,
+    adapters: list[UiAdapter] | None = None,
+) -> UiManifest:
     manifest = UiManifest()
-    adapters = _resolve_adapters(root, config)
-    raw_files = files if files is not None else [p for p in root.rglob("*") if p.is_file()]
-    target_files = [p for p in raw_files if _is_valid_ui_file(p)]
+    active_adapters = adapters if adapters is not None else _resolve_adapters(root, config)
+    target_files = _iter_valid_ui_files(root, files)
 
     for fpath in target_files:
         try:
             source = fpath.read_text(encoding="utf-8", errors="ignore")
         except OSError:
             continue
-        matching_adapters = _adapters_for_file(fpath, source, adapters)
+        matching_adapters = _adapters_for_file(fpath, source, active_adapters)
         if not matching_adapters:
             continue
 
@@ -131,11 +191,12 @@ def evaluate_static_rules(
     manifest: UiManifest,
     config: UiConfig,
     files: list[Path] | None = None,
+    adapters: list[UiAdapter] | None = None,
+    skip_adapter_sites: bool = False,
 ) -> list[tuple[Path, int, int]]:
     violations: list[tuple[Path, int, int]] = []
-    adapters = _resolve_adapters(root, config)
-    raw_files = files if files is not None else [p for p in root.rglob("*") if p.is_file()]
-    target_files = [p for p in raw_files if _is_valid_ui_file(p)]
+    active_adapters = adapters if adapters is not None else _resolve_adapters(root, config)
+    target_files = _iter_valid_ui_files(root, files)
 
     # 1. Rule 46: Stable ID check
     screen_ids: dict[str, set[str]] = {}
@@ -157,6 +218,15 @@ def evaluate_static_rules(
         if reg_path.is_file():
             _audit_tooltip_registry(reg_path, manifest, violations)
 
+    static_methods = (
+        "tooltip_literal_sites",
+        "layout_hazards",
+        "design_token_sites",
+        "keyboard_operability_sites",
+        "precision_hazards",
+        "missing_tooltip_sites",
+    )
+
     # 3. File-level AST and pattern checks
     for fpath in target_files:
         try:
@@ -172,7 +242,7 @@ def evaluate_static_rules(
         except OSError:
             continue
 
-        matching_adapters = _adapters_for_file(fpath, source, adapters)
+        matching_adapters = _adapters_for_file(fpath, source, active_adapters)
         if not is_ui_test and not matching_adapters:
             continue
 
@@ -180,9 +250,12 @@ def evaluate_static_rules(
 
         # Rule 48: Test bypasses in UI tests
         if is_ui_test:
-            for ad in adapters:
+            for ad in active_adapters:
                 for bp in ad.test_bypass_patterns():
-                    rx = re.compile(bp.pattern)
+                    rx = _BYPASS_RE_CACHE.get(bp.pattern)
+                    if rx is None:
+                        rx = re.compile(bp.pattern)
+                        _BYPASS_RE_CACHE[bp.pattern] = rx
                     for idx, line in enumerate(lines, 1):
                         if rx.search(line):
                             violations.append((fpath, idx, 48))
@@ -191,42 +264,55 @@ def evaluate_static_rules(
             _audit_test_assertions(fpath, source, violations)
 
         # Adapter static sites (Rules 23, 28, 31, 33, 34, 35, 54, 58, 64, 80-90)
-        static_methods = (
-            "tooltip_literal_sites",
-            "layout_hazards",
-            "design_token_sites",
-            "keyboard_operability_sites",
-            "precision_hazards",
-            "missing_tooltip_sites",
-        )
-        for ad in matching_adapters:
-            for method_name in static_methods:
-                fn = getattr(ad, method_name, None)
-                if fn is not None:
-                    for site in fn(fpath, source):
-                        violations.append((site.file, site.line, site.code))
+        if not skip_adapter_sites:
+            for ad in matching_adapters:
+                for method_name in static_methods:
+                    fn = getattr(ad, method_name, None)
+                    if fn is not None:
+                        for site in fn(fpath, source):
+                            violations.append((site.file, site.line, site.code))
 
         # Rule 61: Raw exception display
         for idx, line in enumerate(lines, 1):
             if RAW_EXCEPTION_RE.search(line):
                 violations.append((fpath, idx, 61))
+            if CONCAT_MSG_RE.search(line):
+                violations.append((fpath, idx, 60))
 
         # Rule 62: Blocking calls in UI slots
         _audit_blocking_slots(fpath, source, violations)
 
+        # Rule 55, 56, 57, 68, 75: Additional static UI accessibility and styling checks
+        _audit_additional_static_ui(fpath, source, lines, violations)
+
         # Rule 67: Destructive actions without confirmation
-        for idx, line in enumerate(lines, 1):
-            if DESTRUCTIVE_NAME_RE.search(line) and ("button" in line.lower() or "action" in line.lower()):
-                if not any(k in line.lower() for k in ("confirm", "dialog", "undo", "prompt")):
-                    violations.append((fpath, idx, 67))
+        suf_low = fpath.suffix.lower()
+        name_low = fpath.name.lower()
+        is_style_or_test = (
+            suf_low in (".css", ".scss", ".sass", ".less", ".pcss", ".tcss")
+            or name_low.startswith("test_")
+            or ".test." in name_low
+            or ".spec." in name_low
+            or "tests" in fpath.parts
+        )
+        if not is_style_or_test:
+            for idx, line in enumerate(lines, 1):
+                stripped = line.lstrip()
+                if stripped.startswith(("#", "//", "/*", "*", "<!--")):
+                    continue
+                if DESTRUCTIVE_NAME_RE.search(line) and ("button" in line.lower() or "action" in line.lower()):
+                    window = "\n".join(lines[max(0, idx - 2) : min(len(lines), idx + 8)])
+                    if not DESTRUCTIVE_CONFIRM_RE.search(window):
+                        violations.append((fpath, idx, 67))
 
     # Rule 78: Bridge mismatch
-    for ad in adapters:
+    for ad in active_adapters:
         if hasattr(ad, "bridge_mismatch_sites"):
             for site in getattr(ad, "bridge_mismatch_sites")(root):
                 violations.append((site.file, site.line, site.code))
 
     filtered_violations: list[tuple[Path, int, int]] = []
+    seen_out: set[tuple[str, int, int]] = set()
     file_lines_cache: dict[Path, list[str]] = {}
     for fpath, lineno, code in violations:
         if fpath not in file_lines_cache:
@@ -235,8 +321,14 @@ def evaluate_static_rules(
             except OSError:
                 file_lines_cache[fpath] = []
         flines = file_lines_cache[fpath]
-        line_txt = flines[lineno - 1] if lineno - 1 < len(flines) else ""
-        if not _is_suppressed(line_txt, code):
+        suf = fpath.suffix.lower()
+        first_line = flines[0] if flines else ""
+        line_txt = flines[lineno - 1] if 0 < lineno <= len(flines) else ""
+        if suppressed(first_line, code, suffix=suf) or suppressed(line_txt, code, suffix=suf):
+            continue
+        key = (str(fpath), lineno, code)
+        if key not in seen_out:
+            seen_out.add(key)
             filtered_violations.append((fpath, lineno, code))
 
     return filtered_violations
@@ -276,9 +368,15 @@ def evaluate_evidence_rules(
             if ctrl.id not in disabled_recorded or ctrl.id not in enabled_recorded:
                 violations.append((Path(ctrl.file), ctrl.line, 50))
 
+    controls_by_id = {c.id: c for c in manifest.controls}
+    controls_by_screen: dict[str, list] = {}
+    for c in manifest.controls:
+        controls_by_screen.setdefault(c.screen, []).append(c)
+    screens_by_id = {s.id: s for s in manifest.screens}
+
     # Rule 51: Combination coverage
     for screen in manifest.screens:
-        screen_controls = [c for c in manifest.controls if c.screen == screen.id]
+        screen_controls = controls_by_screen.get(screen.id, [])
         missing, _, _ = verify_screen_combinations(
             screen,
             screen_controls,
@@ -293,15 +391,15 @@ def evaluate_evidence_rules(
 
     # Rule 53: Layout findings
     for finding in evidence.layout_findings:
-        target_ctrl = next((c for c in manifest.controls if c.id in finding.element_ids), None)
-        f_path = Path(target_ctrl.file) if target_ctrl else Path(evidence.commit or "ui_evidence.json")
+        target_ctrl = next((controls_by_id[eid] for eid in finding.element_ids if eid in controls_by_id), None)
+        f_path = Path(target_ctrl.file) if target_ctrl else root / "ui_evidence.json"
         f_line = target_ctrl.line if target_ctrl else 1
         violations.append((f_path, f_line, 53))
 
     # Rule 56: Target below minimum size
     for a11y in evidence.a11y_findings:
         if a11y.type == "target_size":
-            target_ctrl = next((c for c in manifest.controls if c.id == a11y.element_id), None)
+            target_ctrl = controls_by_id.get(a11y.element_id)
             f_path = Path(target_ctrl.file) if target_ctrl else root / "ui_evidence.json"
             f_line = target_ctrl.line if target_ctrl else 1
             violations.append((f_path, f_line, 56))
@@ -309,7 +407,7 @@ def evaluate_evidence_rules(
     # Rule 71: Latency budget violations (> 100ms)
     for sample in evidence.latency_samples:
         if sample.latency_ms > 100.0:
-            target_ctrl = next((c for c in manifest.controls if c.id == sample.control_id), None)
+            target_ctrl = controls_by_id.get(sample.control_id)
             f_path = Path(target_ctrl.file) if target_ctrl else root / "ui_evidence.json"
             f_line = target_ctrl.line if target_ctrl else 1
             violations.append((f_path, f_line, 71))
@@ -317,7 +415,7 @@ def evaluate_evidence_rules(
     # Rule 72: Memory leak probes
     for probe in evidence.leak_probes:
         if probe.final_count > probe.baseline_count:
-            screen = next((s for s in manifest.screens if s.id == probe.screen_id), None)
+            screen = screens_by_id.get(probe.screen_id)
             f_path = Path(screen.file) if screen else root / "ui_evidence.json"
             f_line = screen.line if screen else 1
             violations.append((f_path, f_line, 72))
@@ -347,20 +445,15 @@ def _audit_tooltip_registry(reg_path: Path, manifest: UiManifest, violations: li
 def _audit_test_assertions(path: Path, source: str, violations: list[tuple[Path, int, int]]) -> None:
     if path.suffix != ".py":
         lines = source.splitlines()
-        test_start_re = re.compile(
-            r"^\s*(?:(?:it|test)\s*\(|(?:async\s+)?function\s+test\w*|func\s+test\w*|fn\s+test_\w*|TEST(?:_F)?\s*\(|@Test\b|\[Fact\])"
-        )
-        interaction_re = re.compile(r"\b(?:real_click|realClick|click|tap|press|type|fill|perform\s*\(\s*click)\s*\(")
-        assert_re = re.compile(r"\b(?:expect|assert|assertTrue|assertEqual|XCTAssert\w*|EXPECT_\w+|ASSERT_\w+|Assert\.\w+|verify)\s*\(")
         idx = 0
         total = len(lines)
         while idx < total:
-            if test_start_re.match(lines[idx]):
+            if _TEST_START_POLY_RE.match(lines[idx]):
                 block_start = idx
                 end_idx = min(total, idx + 40)
                 block = "\n".join(lines[block_start:end_idx])
-                has_inter = bool(interaction_re.search(block))
-                has_assert = bool(assert_re.search(block)) and not bool(TRIVIAL_ASSERT_RE.search(block))
+                has_inter = bool(_TEST_INTERACTION_RE.search(block))
+                has_assert = bool(_TEST_ASSERT_RE.search(block)) and not bool(TRIVIAL_ASSERT_RE.search(block))
                 if has_inter and not has_assert:
                     violations.append((path, block_start + 1, 49))
                 idx = end_idx
@@ -373,7 +466,7 @@ def _audit_test_assertions(path: Path, source: str, violations: list[tuple[Path,
         return
 
     for node in ast.walk(tree):
-        if isinstance(node, ast.FunctionDef) and node.name.startswith("test_"):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test_"):
             has_interaction = False
             has_non_trivial_assert = False
 
@@ -390,11 +483,125 @@ def _audit_test_assertions(path: Path, source: str, violations: list[tuple[Path,
                 violations.append((path, node.lineno, 49))
 
 
+def _audit_additional_static_ui(
+    path: Path,
+    source: str,
+    lines: list[str],
+    violations: list[tuple[Path, int, int]],
+) -> None:
+    suffix = path.suffix.lower()
+    if suffix in (".css", ".scss", ".less", ".pcss"):
+        if ("@keyframes" in source or re.search(r"\banimation\s*:", source)) and "prefers-reduced-motion" not in source:
+            violations.append((path, 1, 75))
+        offsets = build_line_offsets(source)
+        for block_match in re.finditer(r"\{([^{}]+)\}", source):
+            block_text = block_match.group(1)
+            tokens = {name: hex_val for name, hex_val in HEX_TOKEN_VAR_RE.findall(block_text)}
+            bg_hex = (
+                tokens.get("--bg")
+                or tokens.get("--color-bg")
+                or tokens.get("--app-bg")
+                or next((hex_val for name, hex_val in tokens.items() if name.endswith("-bg")), None)
+            )
+            surface_hex = (
+                tokens.get("--surface")
+                or tokens.get("--app-surface")
+                or next((hex_val for name, hex_val in tokens.items() if name.endswith("-surface")), None)
+            )
+            fg_hex = (
+                tokens.get("--text")
+                or tokens.get("--color-text")
+                or tokens.get("--app-text")
+                or next(
+                    (hex_val for name, hex_val in tokens.items() if name.endswith("-text") and "primary" not in name),
+                    None,
+                )
+            )
+            muted_hex = tokens.get("--muted") or next((hex_val for name, hex_val in tokens.items() if name.endswith("-muted")), None)
+            contrast_bad = (
+                (bg_hex and fg_hex and _contrast_ratio(fg_hex, bg_hex) < 4.5)
+                or (surface_hex and fg_hex and _contrast_ratio(fg_hex, surface_hex) < 4.5)
+                or (surface_hex and muted_hex and _contrast_ratio(muted_hex, surface_hex) < 4.5)
+            )
+            if not contrast_bad:
+                # Check matching prefix pairs like --badge-bg + --badge-text
+                for name, b_val in tokens.items():
+                    if name.endswith("-bg"):
+                        t_name = name[:-3] + "-text"
+                        if t_name in tokens and _contrast_ratio(tokens[t_name], b_val) < 4.5:
+                            contrast_bad = True
+                            break
+            if contrast_bad:
+                violations.append((path, offset_to_lineno(offsets, block_match.start()), 57))
+            prim_bg = next((hex_val for name, hex_val in tokens.items() if name.endswith("-primary")), None)
+            prim_fg = next((hex_val for name, hex_val in tokens.items() if name.endswith("-primary-text")), None)
+            if prim_bg and prim_fg and _contrast_ratio(prim_fg, prim_bg) < 4.5:
+                violations.append((path, offset_to_lineno(offsets, block_match.start()), 57))
+        for idx, line in enumerate(lines, 1):
+            small_dim = re.search(r"\b(?:min-height|height|min-width|width)\s*:\s*([1-9]|1[0-9]|2[0-3])px\b", line)
+            if small_dim:
+                block_ctx = "\n".join(lines[max(0, idx - 4) : idx])
+                if re.search(r"(?:\b(?:button|input|select)\b|\.(?:btn|tab-btn)\b)", block_ctx, re.IGNORECASE):
+                    violations.append((path, idx, 56))
+    elif suffix in (".html", ".htm", ".jsx", ".tsx", ".vue", ".svelte"):
+        label_fors = set(re.findall(r"""\b(?:htmlFor|for)=["']([^"']+)["']""", source))
+        label_spans: list[tuple[int, int]] = []
+        for m_lbl in re.finditer(r"<label\b[^>]*>[\s\S]*?</label>", source, re.IGNORECASE):
+            label_spans.append((m_lbl.start(), m_lbl.end()))
+        for tag in iter_markup_open_tags(source):
+            if tag.tag.lower() not in ("input", "select", "textarea"):
+                continue
+            if any(ls <= tag.start < le for ls, le in label_spans):
+                continue
+            if re.search(r"""\btype\s*=\s*["']hidden["']""", tag.attrs, re.IGNORECASE):
+                continue
+            id_m = re.search(r"""\bid=["']([^"']+)["']""", tag.attrs)
+            has_for = bool(id_m and id_m.group(1) in label_fors)
+            has_a11y = any(tok in tag.attrs for tok in ("aria-label=", "aria-labelledby=", "title=", "placeholder="))
+            if not (has_for or has_a11y):
+                violations.append((path, tag.line, 55))
+        submit_fn_re = re.compile(
+            r"(?:\basync\s+function\s+\w*(?:submit|save|apply)\w*\s*\(|"
+            r"\b(?:const|let)\s+\w*(?:submit|save|apply)\w*\s*=\s*async\s*(?:\([^)]*\)|[A-Za-z_]\w*)\s*=>|"
+            r"\basync\s+\w*(?:submit|save|apply)\w*\s*\([^)]*\)\s*\{)",
+            re.IGNORECASE,
+        )
+        for idx, line in enumerate(lines, 1):
+            if submit_fn_re.search(line):
+                body = "\n".join(lines[idx - 1 : min(len(lines), idx + 15)])
+                if "fetch(" in body and not any(tok in body for tok in ("disabled", "isSubmitting", "setBusy", "setLoading")):
+                    violations.append((path, idx, 68))
+    elif suffix in (".xml", ".kt", ".swift", ".dart"):
+        for idx, line in enumerate(lines, 1):
+            if suffix == ".xml" and re.search(r'android:layout_(?:width|height)="(?:[1-9]|[1-3]\d|4[0-7])dp"', line):
+                ctx = "\n".join(lines[max(0, idx - 3) : idx + 1])
+                if re.search(r"<(?:Image)?Button\b", ctx):
+                    violations.append((path, idx, 56))
+            elif suffix == ".swift" and re.search(r"\.frame\([^)]*(?:width|height):\s*(?:[1-9]|[1-3]\d|4[0-3])\b", line):
+                ctx = "\n".join(lines[max(0, idx - 4) : idx + 1])
+                if "Button(" in ctx:
+                    violations.append((path, idx, 56))
+            elif suffix == ".dart" and "SizedBox(" in line:
+                ctx = "\n".join(lines[idx - 1 : min(len(lines), idx + 5)])
+                if re.search(r"(?:width|height):\s*(?:[1-9]|[1-3]\d|4[0-3])\b", ctx) and ("Button(" in ctx or "InkWell(" in ctx):
+                    violations.append((path, idx, 56))
+            if suffix == ".kt" and re.search(r"\bIcon\s*\(", line) and "contentDescription" not in line:
+                ctx = "\n".join(lines[idx - 1 : min(len(lines), idx + 4)])
+                if "contentDescription" not in ctx:
+                    violations.append((path, idx, 55))
+            elif suffix == ".swift" and "Button(" in line:
+                ctx = "\n".join(lines[idx - 1 : min(len(lines), idx + 5)])
+                if "Image(systemName:" in ctx and "accessibilityLabel" not in ctx:
+                    violations.append((path, idx, 55))
+
+
 def _audit_blocking_slots(path: Path, source: str, violations: list[tuple[Path, int, int]]) -> None:
     if path.suffix != ".py":
         lines = source.splitlines()
         handler_re = re.compile(
-            r"\b(?:on[A-Z]\w*|on_\w+|handle[A-Z_]\w*|slot_\w+)\s*(?:\(|=)|@IBAction\b"
+            r"(?:\b(?:on[A-Z]\w*|on_\w+|handle[A-Z_]\w*|slot_\w+)\s*\([^)]*\)\s*\{|"
+            r"\b(?:on[A-Z]\w*|on_\w+|handle[A-Z_]\w*|slot_\w+)\s*=\s*(?:async\s*)?(?:\([^)]*\)|[A-Za-z_]\w*)\s*=>|"
+            r"@IBAction\b)"
         )
         in_handler = False
         brace_depth = 0
@@ -415,10 +622,27 @@ def _audit_blocking_slots(path: Path, source: str, violations: list[tuple[Path, 
     except SyntaxError:
         return
 
+    aliases: dict[str, str] = {}
     for node in ast.walk(tree):
-        if isinstance(node, ast.FunctionDef) and any(node.name.startswith(p) for p in ("on_", "handle_", "slot_")):
+        if isinstance(node, ast.Import):
+            for al in node.names:
+                aliases[al.asname or al.name.split(".")[0]] = al.name
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            for al in node.names:
+                aliases[al.asname or al.name] = f"{node.module}.{al.name}"
+
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and any(
+            node.name.startswith(p) for p in ("on_", "handle_", "slot_")
+        ):
             for sub in ast.walk(node):
                 if isinstance(sub, ast.Call):
-                    txt = ast.unparse(sub) if hasattr(ast, "unparse") else ""
+                    resolved_txt = ""
+                    if isinstance(sub.func, ast.Name):
+                        resolved_txt = aliases.get(sub.func.id, sub.func.id)
+                    elif isinstance(sub.func, ast.Attribute) and isinstance(sub.func.value, ast.Name):
+                        base = aliases.get(sub.func.value.id, sub.func.value.id)
+                        resolved_txt = f"{base}.{sub.func.attr}"
+                    txt = resolved_txt or (ast.unparse(sub) if hasattr(ast, "unparse") else "")
                     if txt and BLOCKING_CALL_RE.search(txt):
                         violations.append((path, sub.lineno, 62))

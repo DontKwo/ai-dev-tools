@@ -70,5 +70,5 @@ Install PyInstaller in an isolated environment and bundle `scripts/setup_gui.py`
 - [Desktop Installation Guide](INSTALLATION.md)
 - [System Architecture](ARCHITECTURE.md)
 - [Developer Manual](DEV_MANUAL.md)
-- [112 Linter Rules Reference](LINTER_RULES.md)
+- [115 Linter Rules Reference](LINTER_RULES.md)
 - [Security Policy](../SECURITY.md)

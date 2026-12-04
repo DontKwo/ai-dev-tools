@@ -1,10 +1,6 @@
 ---
 name: codebase-design
-description: >-
-  Evaluate module depth, interface simplicity, dependency categories, seams,
-  and change locality using deep-module design vocabulary. Use when refactoring
-  shallow wrappers, designing new module interfaces, reducing coupling, or
-  comparing alternative designs.
+description: Audit module depth, interface simplicity, coupling seams, and change locality when refactoring or comparing designs.
 ---
 
 # Codebase design

@@ -1,10 +1,6 @@
 ---
 name: code-review
-description: >-
-  Run a dual-axis parallel review on a branch diff checking coding standards,
-  linter compliance, code smells, and specification fidelity. Use when
-  reviewing pull requests, inspecting a feature branch before merge, or running
-  code review on git changes.
+description: Run dual-axis parallel review on branch diffs for standards, linter compliance, code smells, and spec fidelity.
 ---
 
 # Code review

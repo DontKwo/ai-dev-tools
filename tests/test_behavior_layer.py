@@ -15,6 +15,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
 import grill_user
+from configure import build_instructions, get_tool_definitions
+from doctor import check_installed_skills
 from secret_sanitizer import scan_file
 
 
@@ -39,7 +41,6 @@ class TestBehaviorLayer(unittest.TestCase):
         for header in required_headers:
             self.assertIn(header, template_content, f"Missing section '{header}' in template")
 
-        from configure import build_instructions, get_tool_definitions
         tool_defs = get_tool_definitions(REPO_ROOT)
         for tool_key in ["claude", "cursor", "cline", "antigravity", "windsurf", "aider"]:
             definition = tool_defs[tool_key]
@@ -111,7 +112,6 @@ class TestBehaviorLayer(unittest.TestCase):
 
     def test_skills_registration(self) -> None:
         """Verify that every skill in skills/ is discovered and listed by doctor."""
-        from doctor import check_installed_skills
         skills_status = check_installed_skills(REPO_ROOT, Path("/nonexistent/home"))
         skills_dir = REPO_ROOT / "skills"
         expected_skills = {p.name for p in skills_dir.iterdir() if p.is_dir()}

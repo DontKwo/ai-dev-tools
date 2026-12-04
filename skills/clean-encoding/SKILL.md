@@ -1,7 +1,6 @@
 ---
 name: clean-encoding
-description: >-
-  Scan files for mojibake sequences, double-encoded UTF-8, Windows-1252 corruption, and stray placeholders, repairing text cleanly. Use when fixing corrupted text or imported files.
+description: Repair mojibake, double-encoded UTF-8, Windows-1252 corruption, and stray placeholders in text or imported files.
 ---
 
 # Clean Encoding

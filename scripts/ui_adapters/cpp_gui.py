@@ -3,7 +3,7 @@
 import re
 from pathlib import Path
 
-from scripts.ui_adapters.base import compute_source_hash
+from scripts.ui_adapters.base import compute_source_hash, iter_project_files
 from scripts.ui_models import BypassPattern, ControlRecord, ScreenRecord, Site, UiFileFacts
 
 CPP_GUI_MARKERS = (
@@ -48,9 +48,9 @@ class CppGuiAdapter:
     )
 
     def detect(self, root: Path) -> bool:
-        if any(root.rglob("*.glade")) or any(root.rglob("*.blp")):
+        if iter_project_files(root, suffixes=(".glade", ".blp")):
             return True
-        for cand in list(root.rglob("*.cpp")) + list(root.rglob("*.h")) + list(root.rglob("*.hpp")):
+        for cand in iter_project_files(root, suffixes=(".cpp", ".cc", ".cxx", ".h", ".hpp", ".hh")):
             try:
                 head = cand.read_text(encoding="utf-8", errors="ignore")[:2500]
                 if any(marker in head for marker in CPP_GUI_MARKERS):

@@ -54,6 +54,33 @@ class TestContextMode(unittest.TestCase):
             self.assertIn("Refactored token compressor", summary)
             self.assertIn("scripts/token_compressor.py", summary)
 
+    def test_search_index_incremental_refresh_and_missing_exec(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            target = root / "module.py"
+            target.write_text("def initial_symbol() -> int:\n    return 1\n", encoding="utf-8")
+            db_path = root / "test_ctx.sqlite"
+            index_workspace(root, db_path=db_path)
+
+            target.write_text("def updated_turbine_symbol() -> int:\n    return 2\n", encoding="utf-8")
+            hits = search_index("updated_turbine_symbol", root, db_path=db_path)
+            self.assertTrue(any("module.py" in item["path"] for item in hits))
+
+        err_res = ctx_execute(["definitely_nonexistent_command_xyz_123"])
+        self.assertEqual(err_res["exit_code"], 1)
+        self.assertIn("execution failed", err_res["summary"].lower())
+
+    def test_unicode_query_search_and_readonly_missing_db(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            missing_db = root / "missing.sqlite"
+            hits = search_index("naïve café", root, db_path=missing_db, auto_index=False)
+            self.assertEqual(hits, [])
+            self.assertFalse(missing_db.exists())
+            (root / "notes.md").write_text("# Notes\nSupport café tokenization cleanly.\n", encoding="utf-8")
+            found = search_index("café", root, db_path=missing_db, auto_index=True)
+            self.assertTrue(any("notes.md" in item["path"] for item in found))
+
 
 if __name__ == "__main__":
     unittest.main()

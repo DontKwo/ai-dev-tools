@@ -1,7 +1,9 @@
 @echo off
-where uv >nul 2>&1
+set "ROOT=%~dp0.."
+where uv >nul 2>nul
 if %errorlevel% equ 0 (
-    uv run --no-project python "%~dp0..\scripts\pack_context.py" %*
+    uv run --no-project python "%ROOT%\scripts\pack_context.py" %*
 ) else (
-    python "%~dp0..\scripts\pack_context.py" %*
+    python "%ROOT%\scripts\pack_context.py" %*
 )
+exit /b %errorlevel%

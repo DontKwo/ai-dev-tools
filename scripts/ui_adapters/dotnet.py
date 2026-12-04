@@ -10,7 +10,8 @@ from scripts.ui_models import (
     Site,
     UiFileFacts,
 )
-from scripts.ui_adapters.base import compute_source_hash
+from scripts.linter_rules_core import iter_markup_open_tags
+from scripts.ui_adapters.base import compute_source_hash, iter_project_files, scan_ambiguous_mass_unit_sites, scan_hex_color_sites
 
 DOTNET_CONTROLS = {"Button", "CheckBox", "RadioButton", "ComboBox", "Slider", "TextBox"}
 LAYOUT_HAZARD_RE = re.compile(r"Canvas\.Left|Canvas\.Top|Width=\"\d+\"[^>]*TextTrimming")
@@ -21,7 +22,7 @@ class DotNetAdapter:
     extensions: tuple[str, ...] = (".xaml", ".axaml", ".cs")
 
     def detect(self, root: Path) -> bool:
-        for proj in root.rglob("*.csproj"):
+        for proj in iter_project_files(root, suffixes=(".csproj",)):
             try:
                 txt = proj.read_text(encoding="utf-8", errors="ignore")
                 if any(k in txt for k in ("UseWPF", "UseWindowsForms", "Avalonia", "UseMaui")):
@@ -103,13 +104,7 @@ class DotNetAdapter:
         return sites
 
     def color_literal_sites(self, path: Path, source: str) -> list[Site]:
-        if "theme" in path.name.lower() or "resource" in path.name.lower() or "color" in path.name.lower():
-            return []
-        sites: list[Site] = []
-        for idx, line in enumerate(source.splitlines(), 1):
-            if re.search(r"#(?:[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})\b", line):
-                sites.append(Site(file=path, line=idx, code=28, message="Hardcoded hex color outside ResourceDictionary/theme"))
-        return sites
+        return scan_hex_color_sites(path, source, r"#(?:[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})\b", "Hardcoded hex color outside ResourceDictionary/theme")
 
     def wheel_hazards(self, path: Path, source: str) -> list[Site]:
         sites: list[Site] = []
@@ -129,9 +124,9 @@ class DotNetAdapter:
         if path.suffix.lower() not in (".xaml", ".axaml"):
             return []
         sites: list[Site] = []
-        for idx, line in enumerate(source.splitlines(), 1):
-            if "<Button" in line and "ToolTip" not in line and "AutomationProperties.Name" not in line:
-                sites.append(Site(file=path, line=idx, code=35, message="XAML Button missing ToolTip or AutomationProperties.Name"))
+        for tag in iter_markup_open_tags(source):
+            if tag.tag == "Button" and "ToolTip" not in tag.attrs and "AutomationProperties.Name" not in tag.attrs:
+                sites.append(Site(file=path, line=tag.line, code=35, message="XAML Button missing ToolTip or AutomationProperties.Name"))
         return sites
 
     def design_token_sites(self, path: Path, source: str) -> list[Site]:
@@ -158,8 +153,4 @@ class DotNetAdapter:
         return sites
 
     def ambiguous_unit_sites(self, path: Path, source: str) -> list[Site]:
-        sites: list[Site] = []
-        for idx, line in enumerate(source.splitlines(), 1):
-            if re.search(r'["\'][^"\']*\btons?\b[^"\']*["\']', line, re.IGNORECASE):
-                sites.append(Site(file=path, line=idx, code=90, message="Ambiguous mass unit ('tons') in UI"))
-        return sites
+        return scan_ambiguous_mass_unit_sites(path, source)

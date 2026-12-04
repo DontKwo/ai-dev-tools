@@ -1,10 +1,19 @@
-import ast
+"""AST-based type annotation coverage analyzer for Python sources."""
+
 import argparse
+import ast
+import os
 import sys
 from pathlib import Path
 from typing import List, Optional
 
+IGNORED_DIRS = {".git", ".venv", "venv", "__pycache__", "node_modules", "build", "dist", ".pytest_cache", ".ruff_cache"}
+MAX_SOURCE_BYTES = 5 * 1024 * 1024
+
+
 class CoverageVisitor(ast.NodeVisitor):
+    """Visits Python AST functions and tallies parameter and return annotation coverage."""
+
     def __init__(self, filepath: str) -> None:
         self.filepath = filepath
         self.functions_count = 0
@@ -20,10 +29,9 @@ class CoverageVisitor(ast.NodeVisitor):
     def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None:
         self._process_function(node)
 
-    def _process_function(self, node: ast.AST) -> None:
+    def _process_function(self, node: ast.FunctionDef | ast.AsyncFunctionDef) -> None:
         self.functions_count += 1
         name = getattr(node, "name", "<unknown>")
-
         has_missing = False
 
         args = node.args
@@ -33,10 +41,8 @@ class CoverageVisitor(ast.NodeVisitor):
         if args.kwarg:
             all_args.append(args.kwarg)
 
-        # Count parameters
         for arg in all_args:
-            # Skip self/cls by convention for methods (though technically we should check context)
-            if arg.arg in ('self', 'cls') and not arg.annotation:
+            if arg.arg in ("self", "cls") and not arg.annotation:
                 continue
             self.params_count += 1
             if arg.annotation is not None:
@@ -44,8 +50,6 @@ class CoverageVisitor(ast.NodeVisitor):
             else:
                 has_missing = True
 
-        # Count returns
-        # Init methods don't technically need return annotation but it's strict here
         if name != "__init__":
             self.returns_count += 1
             if getattr(node, "returns", None) is not None:
@@ -58,26 +62,47 @@ class CoverageVisitor(ast.NodeVisitor):
 
         self.generic_visit(node)
 
+
 def analyze_file(filepath: str) -> CoverageVisitor:
     path = Path(filepath)
+    if path.stat().st_size > MAX_SOURCE_BYTES:
+        raise ValueError(f"File exceeds {MAX_SOURCE_BYTES} byte limit")
     source = path.read_text(encoding="utf-8")
     tree = ast.parse(source, filename=filepath)
     visitor = CoverageVisitor(filepath)
     visitor.visit(tree)
     return visitor
 
+
+def _collect_python_files(target_path: Path) -> List[Path]:
+    if target_path.is_file():
+        return [target_path] if target_path.suffix == ".py" and not target_path.is_symlink() else []
+    if not target_path.is_dir():
+        return []
+    collected: List[Path] = []
+    for cur_root, dirs, filenames in os.walk(target_path, followlinks=False):
+        cur_path = Path(cur_root)
+        dirs[:] = sorted(d for d in dirs if d not in IGNORED_DIRS and not (cur_path / d).is_symlink())
+        for fname in sorted(filenames):
+            if not fname.endswith(".py"):
+                continue
+            cand = cur_path / fname
+            if not cand.is_symlink() and cand.is_file():
+                collected.append(cand)
+    return collected
+
+
 def main(args: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Type Coverage Analyzer")
     parser.add_argument("target", nargs="?", default=".", help="Target directory or file")
     parsed_args = parser.parse_args(args)
 
-    target_path = Path(parsed_args.target)
-    files_to_check: List[Path] = []
+    target_path = Path(parsed_args.target).resolve()
+    if not target_path.exists():
+        sys.stderr.write(f"Error: Target path does not exist: {target_path}\n")
+        return 1
 
-    if target_path.is_file() and target_path.suffix == ".py":
-        files_to_check.append(target_path)
-    elif target_path.is_dir():
-        files_to_check.extend(target_path.rglob("*.py"))
+    files_to_check = _collect_python_files(target_path)
 
     total_funcs = 0
     total_params = 0
@@ -95,23 +120,22 @@ def main(args: Optional[List[str]] = None) -> int:
             total_returns += visitor.returns_count
             total_returns_ann += visitor.returns_annotated
             all_unannotated.extend(visitor.unannotated_funcs)
-        except Exception as e:
-            print(f"Error analyzing {f}: {e}")
+        except (OSError, UnicodeDecodeError, SyntaxError, ValueError) as err:
+            sys.stderr.write(f"Warning: Skipping {f}: {err}\n")
 
-    print(f"Total functions: {total_funcs}")
-
+    sys.stdout.write(f"Total functions: {total_funcs}\n")
     param_pct = (total_params_ann / total_params * 100) if total_params > 0 else 100.0
-    print(f"Parameters: {total_params_ann}/{total_params} ({param_pct:.1f}%)")
-
+    sys.stdout.write(f"Parameters: {total_params_ann}/{total_params} ({param_pct:.1f}%)\n")
     ret_pct = (total_returns_ann / total_returns * 100) if total_returns > 0 else 100.0
-    print(f"Returns: {total_returns_ann}/{total_returns} ({ret_pct:.1f}%)")
+    sys.stdout.write(f"Returns: {total_returns_ann}/{total_returns} ({ret_pct:.1f}%)\n")
 
     if all_unannotated:
-        print("\nUnannotated functions:")
+        sys.stdout.write("\nUnannotated functions:\n")
         for func in all_unannotated:
-            print(f"  {func}")
+            sys.stdout.write(f"  {func}\n")
 
     return 0
+
 
 if __name__ == "__main__":
     sys.exit(main())

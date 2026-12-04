@@ -24,3 +24,8 @@ Execute approved development plans with disciplined verification checkpoints, ve
 4. **Blocker Escalation**:
    - If an unexpected architectural conflict arises, halt execution and report the root cause.
    - Propose 2-3 concrete options before modifying out-of-scope files.
+
+## Automation
+
+- CLI: `adt checkpoint create .` before risky edits; `adt continue . --plan "..."` after cutoffs
+- MCP: `manage_checkpoints`, `continue_work`, `run_linter`

@@ -1,10 +1,6 @@
 ---
 name: domain-modeling
-description: >-
-  Maintain a canonical project vocabulary in GLOSSARY.md and record
-  architectural choices in docs/adr/. Use when naming domain concepts,
-  spotting synonym drift across code or docs, syncing _Avoid_ terms into
-  linter_custom.yaml, or documenting hard-to-reverse technical decisions.
+description: Maintain GLOSSARY.md vocabulary, sync _Avoid_ terms to linter_custom.yaml, and record docs/adr/ architecture decisions.
 ---
 
 # Domain modeling

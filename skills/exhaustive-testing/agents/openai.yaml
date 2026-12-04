@@ -1,3 +1,3 @@
 interface:
   display_name: "Exhaustive Testing"
-  short_description: "Systematically discover interactive handlers, seed hostile test data, execute..."
+  short_description: "Discover interactive handlers, seed hostile inputs, run stateful model..."

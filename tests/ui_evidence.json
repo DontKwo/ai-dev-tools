@@ -1,24 +1,24 @@
 {
-  "run_id": "adt-setup-cdp-verify",
+  "run_id": "cdp-live-1796275134",
   "framework": "web",
-  "commit": "HEAD",
+  "commit": "9b0f7c63ad95b1ad87d74a0e21820a361770228d",
   "interactions": [
     {
-      "control_id": "main.toggle_theme",
+      "control_id": "main.retry_load",
       "input_kind": "mouse",
       "trusted": true,
       "control_state": "enabled",
-      "test_node_id": "cdp_edge_real_dom",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
       "sequence_number": 1,
-      "screen_state_id": "default",
-      "source_hash": "437c159f13b71f55"
+      "screen_state_id": "startup_error",
+      "source_hash": "320897887cba4c2b"
     },
     {
       "control_id": "main.toggle_theme",
       "input_kind": "mouse",
       "trusted": true,
-      "control_state": "disabled",
-      "test_node_id": "cdp_edge_real_dom",
+      "control_state": "enabled",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
       "sequence_number": 2,
       "screen_state_id": "default",
       "source_hash": "437c159f13b71f55"
@@ -28,288 +28,158 @@
       "input_kind": "mouse",
       "trusted": true,
       "control_state": "enabled",
-      "test_node_id": "cdp_edge_real_dom",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
       "sequence_number": 3,
       "screen_state_id": "default",
       "source_hash": "03c6d48a650fabeb"
     },
     {
-      "control_id": "main.exit_app",
-      "input_kind": "mouse",
+      "control_id": "main.workspace_input",
+      "input_kind": "keyboard",
       "trusted": true,
-      "control_state": "disabled",
-      "test_node_id": "cdp_edge_real_dom",
+      "control_state": "enabled",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
       "sequence_number": 4,
       "screen_state_id": "default",
-      "source_hash": "03c6d48a650fabeb"
+      "source_hash": "811e03d65c860c24"
     },
     {
-      "control_id": "main.workspace_input",
+      "control_id": "main.auto_detect",
       "input_kind": "mouse",
       "trusted": true,
       "control_state": "enabled",
-      "test_node_id": "cdp_edge_real_dom",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
       "sequence_number": 5,
       "screen_state_id": "default",
-      "source_hash": "811e03d65c860c24"
+      "source_hash": "03b30b8872ee7127"
     },
     {
-      "control_id": "main.workspace_input",
+      "control_id": "main.preset_full",
       "input_kind": "mouse",
       "trusted": true,
-      "control_state": "disabled",
-      "test_node_id": "cdp_edge_real_dom",
+      "control_state": "enabled",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
       "sequence_number": 6,
       "screen_state_id": "default",
-      "source_hash": "811e03d65c860c24"
+      "source_hash": "00f5883c0a1d3e86"
     },
     {
-      "control_id": "main.auto_detect",
+      "control_id": "main.preset_strict",
       "input_kind": "mouse",
       "trusted": true,
       "control_state": "enabled",
-      "test_node_id": "cdp_edge_real_dom",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
       "sequence_number": 7,
       "screen_state_id": "default",
-      "source_hash": "03b30b8872ee7127"
+      "source_hash": "e512f50d9615b1dd"
     },
     {
-      "control_id": "main.auto_detect",
+      "control_id": "main.preset_standard",
       "input_kind": "mouse",
       "trusted": true,
-      "control_state": "disabled",
-      "test_node_id": "cdp_edge_real_dom",
+      "control_state": "enabled",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
       "sequence_number": 8,
       "screen_state_id": "default",
-      "source_hash": "03b30b8872ee7127"
+      "source_hash": "e7c40eb8777b51a3"
     },
     {
-      "control_id": "main.preset_full",
+      "control_id": "main.preset_safe",
       "input_kind": "mouse",
       "trusted": true,
       "control_state": "enabled",
-      "test_node_id": "cdp_edge_real_dom",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
       "sequence_number": 9,
       "screen_state_id": "default",
-      "source_hash": "00f5883c0a1d3e86"
+      "source_hash": "3d326ef44ec209e8"
     },
     {
-      "control_id": "main.preset_full",
+      "control_id": "main.preset_minimal",
       "input_kind": "mouse",
       "trusted": true,
-      "control_state": "disabled",
-      "test_node_id": "cdp_edge_real_dom",
+      "control_state": "enabled",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
       "sequence_number": 10,
       "screen_state_id": "default",
-      "source_hash": "00f5883c0a1d3e86"
+      "source_hash": "610747b8a1128cf6"
     },
     {
-      "control_id": "main.preset_strict",
+      "control_id": "main.tab_tools",
       "input_kind": "mouse",
       "trusted": true,
       "control_state": "enabled",
-      "test_node_id": "cdp_edge_real_dom",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
       "sequence_number": 11,
       "screen_state_id": "default",
-      "source_hash": "e512f50d9615b1dd"
+      "source_hash": "07b23ba45ac4a86e"
     },
     {
-      "control_id": "main.preset_strict",
+      "control_id": "main.tab_profile",
       "input_kind": "mouse",
       "trusted": true,
-      "control_state": "disabled",
-      "test_node_id": "cdp_edge_real_dom",
+      "control_state": "enabled",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
       "sequence_number": 12,
       "screen_state_id": "default",
-      "source_hash": "e512f50d9615b1dd"
+      "source_hash": "098df21c6678bf7f"
     },
     {
-      "control_id": "main.preset_standard",
+      "control_id": "main.tab_features",
       "input_kind": "mouse",
       "trusted": true,
       "control_state": "enabled",
-      "test_node_id": "cdp_edge_real_dom",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
       "sequence_number": 13,
       "screen_state_id": "default",
-      "source_hash": "e7c40eb8777b51a3"
+      "source_hash": "ca872fabaf22f835"
     },
     {
-      "control_id": "main.preset_standard",
+      "control_id": "main.tab_hooks",
       "input_kind": "mouse",
       "trusted": true,
-      "control_state": "disabled",
-      "test_node_id": "cdp_edge_real_dom",
+      "control_state": "enabled",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
       "sequence_number": 14,
       "screen_state_id": "default",
-      "source_hash": "e7c40eb8777b51a3"
-    },
-    {
-      "control_id": "main.preset_safe",
-      "input_kind": "mouse",
-      "trusted": true,
-      "control_state": "enabled",
-      "test_node_id": "cdp_edge_real_dom",
-      "sequence_number": 15,
-      "screen_state_id": "default",
-      "source_hash": "3d326ef44ec209e8"
-    },
-    {
-      "control_id": "main.preset_safe",
-      "input_kind": "mouse",
-      "trusted": true,
-      "control_state": "disabled",
-      "test_node_id": "cdp_edge_real_dom",
-      "sequence_number": 16,
-      "screen_state_id": "default",
-      "source_hash": "3d326ef44ec209e8"
-    },
-    {
-      "control_id": "main.preset_minimal",
-      "input_kind": "mouse",
-      "trusted": true,
-      "control_state": "enabled",
-      "test_node_id": "cdp_edge_real_dom",
-      "sequence_number": 17,
-      "screen_state_id": "default",
-      "source_hash": "610747b8a1128cf6"
-    },
-    {
-      "control_id": "main.preset_minimal",
-      "input_kind": "mouse",
-      "trusted": true,
-      "control_state": "disabled",
-      "test_node_id": "cdp_edge_real_dom",
-      "sequence_number": 18,
-      "screen_state_id": "default",
-      "source_hash": "610747b8a1128cf6"
-    },
-    {
-      "control_id": "main.tab_tools",
-      "input_kind": "mouse",
-      "trusted": true,
-      "control_state": "enabled",
-      "test_node_id": "cdp_edge_real_dom",
-      "sequence_number": 19,
-      "screen_state_id": "default",
-      "source_hash": "17624b07fc81eeaf"
-    },
-    {
-      "control_id": "main.tab_tools",
-      "input_kind": "mouse",
-      "trusted": true,
-      "control_state": "disabled",
-      "test_node_id": "cdp_edge_real_dom",
-      "sequence_number": 20,
-      "screen_state_id": "default",
-      "source_hash": "17624b07fc81eeaf"
-    },
-    {
-      "control_id": "main.tab_profile",
-      "input_kind": "mouse",
-      "trusted": true,
-      "control_state": "enabled",
-      "test_node_id": "cdp_edge_real_dom",
-      "sequence_number": 21,
-      "screen_state_id": "default",
-      "source_hash": "8d16ce8096890bce"
-    },
-    {
-      "control_id": "main.tab_profile",
-      "input_kind": "mouse",
-      "trusted": true,
-      "control_state": "disabled",
-      "test_node_id": "cdp_edge_real_dom",
-      "sequence_number": 22,
-      "screen_state_id": "default",
-      "source_hash": "8d16ce8096890bce"
-    },
-    {
-      "control_id": "main.tab_features",
-      "input_kind": "mouse",
-      "trusted": true,
-      "control_state": "enabled",
-      "test_node_id": "cdp_edge_real_dom",
-      "sequence_number": 23,
-      "screen_state_id": "default",
-      "source_hash": "38ad5e4d6f0c0d21"
-    },
-    {
-      "control_id": "main.tab_features",
-      "input_kind": "mouse",
-      "trusted": true,
-      "control_state": "disabled",
-      "test_node_id": "cdp_edge_real_dom",
-      "sequence_number": 24,
-      "screen_state_id": "default",
-      "source_hash": "38ad5e4d6f0c0d21"
-    },
-    {
-      "control_id": "main.tab_hooks",
-      "input_kind": "mouse",
-      "trusted": true,
-      "control_state": "enabled",
-      "test_node_id": "cdp_edge_real_dom",
-      "sequence_number": 25,
-      "screen_state_id": "default",
-      "source_hash": "cb9d38369f5635f8"
-    },
-    {
-      "control_id": "main.tab_hooks",
-      "input_kind": "mouse",
-      "trusted": true,
-      "control_state": "disabled",
-      "test_node_id": "cdp_edge_real_dom",
-      "sequence_number": 26,
-      "screen_state_id": "default",
-      "source_hash": "cb9d38369f5635f8"
+      "source_hash": "e0270b8440b7a080"
     },
     {
       "control_id": "profile.scope_select",
-      "input_kind": "mouse",
+      "input_kind": "keyboard",
       "trusted": true,
       "control_state": "enabled",
-      "test_node_id": "cdp_edge_real_dom",
-      "sequence_number": 27,
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
+      "sequence_number": 15,
       "screen_state_id": "default",
       "source_hash": "6d1223b8891c4741"
     },
     {
       "control_id": "profile.write_mode_select",
-      "input_kind": "mouse",
+      "input_kind": "keyboard",
       "trusted": true,
       "control_state": "enabled",
-      "test_node_id": "cdp_edge_real_dom",
-      "sequence_number": 28,
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
+      "sequence_number": 16,
       "screen_state_id": "default",
       "source_hash": "e0e1784c54d026e4"
     },
     {
       "control_id": "profile.level_select",
-      "input_kind": "mouse",
+      "input_kind": "keyboard",
       "trusted": true,
       "control_state": "enabled",
-      "test_node_id": "cdp_edge_real_dom",
-      "sequence_number": 29,
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
+      "sequence_number": 17,
       "screen_state_id": "default",
       "source_hash": "980ba0734c0c8652"
     },
     {
       "control_id": "profile.skip_input",
-      "input_kind": "mouse",
+      "input_kind": "keyboard",
       "trusted": true,
       "control_state": "enabled",
-      "test_node_id": "cdp_edge_real_dom",
-      "sequence_number": 30,
-      "screen_state_id": "default",
-      "source_hash": "e1c66a8d43254279"
-    },
-    {
-      "control_id": "profile.skip_input",
-      "input_kind": "mouse",
-      "trusted": true,
-      "control_state": "disabled",
-      "test_node_id": "cdp_edge_real_dom",
-      "sequence_number": 31,
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
+      "sequence_number": 18,
       "screen_state_id": "default",
       "source_hash": "e1c66a8d43254279"
     },
@@ -318,38 +188,18 @@
       "input_kind": "mouse",
       "trusted": true,
       "control_state": "enabled",
-      "test_node_id": "cdp_edge_real_dom",
-      "sequence_number": 32,
-      "screen_state_id": "default",
-      "source_hash": "fce7626a0c211ed0"
-    },
-    {
-      "control_id": "features.mcp_toggle",
-      "input_kind": "mouse",
-      "trusted": true,
-      "control_state": "disabled",
-      "test_node_id": "cdp_edge_real_dom",
-      "sequence_number": 33,
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
+      "sequence_number": 19,
       "screen_state_id": "default",
       "source_hash": "fce7626a0c211ed0"
     },
     {
       "control_id": "features.mcp_name",
-      "input_kind": "mouse",
+      "input_kind": "keyboard",
       "trusted": true,
       "control_state": "enabled",
-      "test_node_id": "cdp_edge_real_dom",
-      "sequence_number": 34,
-      "screen_state_id": "default",
-      "source_hash": "34dd675664de4543"
-    },
-    {
-      "control_id": "features.mcp_name",
-      "input_kind": "mouse",
-      "trusted": true,
-      "control_state": "disabled",
-      "test_node_id": "cdp_edge_real_dom",
-      "sequence_number": 35,
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
+      "sequence_number": 20,
       "screen_state_id": "default",
       "source_hash": "34dd675664de4543"
     },
@@ -358,28 +208,18 @@
       "input_kind": "mouse",
       "trusted": true,
       "control_state": "enabled",
-      "test_node_id": "cdp_edge_real_dom",
-      "sequence_number": 36,
-      "screen_state_id": "default",
-      "source_hash": "90a40f9b64c66578"
-    },
-    {
-      "control_id": "features.skills_toggle",
-      "input_kind": "mouse",
-      "trusted": true,
-      "control_state": "disabled",
-      "test_node_id": "cdp_edge_real_dom",
-      "sequence_number": 37,
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
+      "sequence_number": 21,
       "screen_state_id": "default",
       "source_hash": "90a40f9b64c66578"
     },
     {
       "control_id": "features.bundle_select",
-      "input_kind": "mouse",
+      "input_kind": "keyboard",
       "trusted": true,
       "control_state": "enabled",
-      "test_node_id": "cdp_edge_real_dom",
-      "sequence_number": 38,
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
+      "sequence_number": 22,
       "screen_state_id": "default",
       "source_hash": "af881461f2f38df4"
     },
@@ -388,125 +228,2681 @@
       "input_kind": "mouse",
       "trusted": true,
       "control_state": "enabled",
-      "test_node_id": "cdp_edge_real_dom",
-      "sequence_number": 39,
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
+      "sequence_number": 23,
       "screen_state_id": "default",
       "source_hash": "adaaf74a7d98d321"
+    },
+    {
+      "control_id": "hooks.pre_push_toggle",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
+      "sequence_number": 24,
+      "screen_state_id": "default",
+      "source_hash": "d44c00a73076f058"
+    },
+    {
+      "control_id": "hooks.cmd_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
+      "sequence_number": 25,
+      "screen_state_id": "default",
+      "source_hash": "48145ad117155170"
+    },
+    {
+      "control_id": "main.preview_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
+      "sequence_number": 26,
+      "screen_state_id": "default",
+      "source_hash": "029abd82d41fdb80"
+    },
+    {
+      "control_id": "main.uninstall_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
+      "sequence_number": 27,
+      "screen_state_id": "default",
+      "source_hash": "05b1fd55c5eee89e"
+    },
+    {
+      "control_id": "main.apply_btn",
+      "input_kind": "mouse",
+      "trusted": true,
+      "control_state": "enabled",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
+      "sequence_number": 28,
+      "screen_state_id": "default",
+      "source_hash": "b777bde45cd0f98b"
+    },
+    {
+      "control_id": "main.toggle_theme",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "disabled",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
+      "sequence_number": 29,
+      "screen_state_id": "busy_in_flight",
+      "source_hash": "437c159f13b71f55"
+    },
+    {
+      "control_id": "main.exit_app",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "disabled",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
+      "sequence_number": 30,
+      "screen_state_id": "busy_in_flight",
+      "source_hash": "03c6d48a650fabeb"
+    },
+    {
+      "control_id": "main.workspace_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "disabled",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
+      "sequence_number": 31,
+      "screen_state_id": "busy_in_flight",
+      "source_hash": "811e03d65c860c24"
+    },
+    {
+      "control_id": "main.auto_detect",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "disabled",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
+      "sequence_number": 32,
+      "screen_state_id": "busy_in_flight",
+      "source_hash": "03b30b8872ee7127"
+    },
+    {
+      "control_id": "main.preset_full",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "disabled",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
+      "sequence_number": 33,
+      "screen_state_id": "busy_in_flight",
+      "source_hash": "00f5883c0a1d3e86"
+    },
+    {
+      "control_id": "main.preset_strict",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "disabled",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
+      "sequence_number": 34,
+      "screen_state_id": "busy_in_flight",
+      "source_hash": "e512f50d9615b1dd"
+    },
+    {
+      "control_id": "main.preset_standard",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "disabled",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
+      "sequence_number": 35,
+      "screen_state_id": "busy_in_flight",
+      "source_hash": "e7c40eb8777b51a3"
+    },
+    {
+      "control_id": "main.preset_safe",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "disabled",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
+      "sequence_number": 36,
+      "screen_state_id": "busy_in_flight",
+      "source_hash": "3d326ef44ec209e8"
+    },
+    {
+      "control_id": "main.preset_minimal",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "disabled",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
+      "sequence_number": 37,
+      "screen_state_id": "busy_in_flight",
+      "source_hash": "610747b8a1128cf6"
+    },
+    {
+      "control_id": "main.tab_tools",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "disabled",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
+      "sequence_number": 38,
+      "screen_state_id": "busy_in_flight",
+      "source_hash": "07b23ba45ac4a86e"
+    },
+    {
+      "control_id": "main.tab_profile",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "disabled",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
+      "sequence_number": 39,
+      "screen_state_id": "busy_in_flight",
+      "source_hash": "098df21c6678bf7f"
+    },
+    {
+      "control_id": "main.tab_features",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "disabled",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
+      "sequence_number": 40,
+      "screen_state_id": "busy_in_flight",
+      "source_hash": "ca872fabaf22f835"
+    },
+    {
+      "control_id": "main.tab_hooks",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "disabled",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
+      "sequence_number": 41,
+      "screen_state_id": "busy_in_flight",
+      "source_hash": "e0270b8440b7a080"
+    },
+    {
+      "control_id": "profile.scope_select",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "disabled",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
+      "sequence_number": 42,
+      "screen_state_id": "busy_in_flight",
+      "source_hash": "6d1223b8891c4741"
+    },
+    {
+      "control_id": "profile.write_mode_select",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "disabled",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
+      "sequence_number": 43,
+      "screen_state_id": "busy_in_flight",
+      "source_hash": "e0e1784c54d026e4"
+    },
+    {
+      "control_id": "profile.level_select",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "disabled",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
+      "sequence_number": 44,
+      "screen_state_id": "busy_in_flight",
+      "source_hash": "980ba0734c0c8652"
+    },
+    {
+      "control_id": "profile.skip_input",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "disabled",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
+      "sequence_number": 45,
+      "screen_state_id": "busy_in_flight",
+      "source_hash": "e1c66a8d43254279"
+    },
+    {
+      "control_id": "features.mcp_toggle",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "disabled",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
+      "sequence_number": 46,
+      "screen_state_id": "busy_in_flight",
+      "source_hash": "fce7626a0c211ed0"
+    },
+    {
+      "control_id": "features.mcp_name",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "disabled",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
+      "sequence_number": 47,
+      "screen_state_id": "busy_in_flight",
+      "source_hash": "34dd675664de4543"
+    },
+    {
+      "control_id": "features.skills_toggle",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "disabled",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
+      "sequence_number": 48,
+      "screen_state_id": "busy_in_flight",
+      "source_hash": "90a40f9b64c66578"
+    },
+    {
+      "control_id": "features.bundle_select",
+      "input_kind": "keyboard",
+      "trusted": true,
+      "control_state": "disabled",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
+      "sequence_number": 49,
+      "screen_state_id": "busy_in_flight",
+      "source_hash": "af881461f2f38df4"
     },
     {
       "control_id": "hooks.pre_commit_toggle",
-      "input_kind": "mouse",
+      "input_kind": "keyboard",
       "trusted": true,
       "control_state": "disabled",
-      "test_node_id": "cdp_edge_real_dom",
-      "sequence_number": 40,
-      "screen_state_id": "default",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
+      "sequence_number": 50,
+      "screen_state_id": "busy_in_flight",
       "source_hash": "adaaf74a7d98d321"
     },
     {
       "control_id": "hooks.pre_push_toggle",
-      "input_kind": "mouse",
-      "trusted": true,
-      "control_state": "enabled",
-      "test_node_id": "cdp_edge_real_dom",
-      "sequence_number": 41,
-      "screen_state_id": "default",
-      "source_hash": "d44c00a73076f058"
-    },
-    {
-      "control_id": "hooks.pre_push_toggle",
-      "input_kind": "mouse",
+      "input_kind": "keyboard",
       "trusted": true,
       "control_state": "disabled",
-      "test_node_id": "cdp_edge_real_dom",
-      "sequence_number": 42,
-      "screen_state_id": "default",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
+      "sequence_number": 51,
+      "screen_state_id": "busy_in_flight",
       "source_hash": "d44c00a73076f058"
     },
     {
       "control_id": "hooks.cmd_input",
-      "input_kind": "mouse",
-      "trusted": true,
-      "control_state": "enabled",
-      "test_node_id": "cdp_edge_real_dom",
-      "sequence_number": 43,
-      "screen_state_id": "default",
-      "source_hash": "48145ad117155170"
-    },
-    {
-      "control_id": "hooks.cmd_input",
-      "input_kind": "mouse",
+      "input_kind": "keyboard",
       "trusted": true,
       "control_state": "disabled",
-      "test_node_id": "cdp_edge_real_dom",
-      "sequence_number": 44,
-      "screen_state_id": "default",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
+      "sequence_number": 52,
+      "screen_state_id": "busy_in_flight",
       "source_hash": "48145ad117155170"
     },
     {
       "control_id": "main.preview_btn",
-      "input_kind": "mouse",
-      "trusted": true,
-      "control_state": "enabled",
-      "test_node_id": "cdp_edge_real_dom",
-      "sequence_number": 45,
-      "screen_state_id": "default",
-      "source_hash": "029abd82d41fdb80"
-    },
-    {
-      "control_id": "main.preview_btn",
-      "input_kind": "mouse",
+      "input_kind": "keyboard",
       "trusted": true,
       "control_state": "disabled",
-      "test_node_id": "cdp_edge_real_dom",
-      "sequence_number": 46,
-      "screen_state_id": "default",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
+      "sequence_number": 53,
+      "screen_state_id": "busy_in_flight",
       "source_hash": "029abd82d41fdb80"
     },
     {
       "control_id": "main.uninstall_btn",
-      "input_kind": "mouse",
+      "input_kind": "keyboard",
       "trusted": true,
-      "control_state": "enabled",
-      "test_node_id": "cdp_edge_real_dom",
-      "sequence_number": 47,
-      "screen_state_id": "default",
+      "control_state": "disabled",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
+      "sequence_number": 54,
+      "screen_state_id": "busy_in_flight",
       "source_hash": "05b1fd55c5eee89e"
     },
     {
-      "control_id": "main.uninstall_btn",
-      "input_kind": "mouse",
+      "control_id": "main.retry_load",
+      "input_kind": "keyboard",
       "trusted": true,
       "control_state": "disabled",
-      "test_node_id": "cdp_edge_real_dom",
-      "sequence_number": 48,
-      "screen_state_id": "default",
-      "source_hash": "05b1fd55c5eee89e"
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
+      "sequence_number": 55,
+      "screen_state_id": "busy_in_flight",
+      "source_hash": "320897887cba4c2b"
     },
     {
       "control_id": "main.apply_btn",
-      "input_kind": "mouse",
-      "trusted": true,
-      "control_state": "enabled",
-      "test_node_id": "cdp_edge_real_dom",
-      "sequence_number": 49,
-      "screen_state_id": "default",
-      "source_hash": "b777bde45cd0f98b"
-    },
-    {
-      "control_id": "main.apply_btn",
-      "input_kind": "mouse",
+      "input_kind": "keyboard",
       "trusted": true,
       "control_state": "disabled",
-      "test_node_id": "cdp_edge_real_dom",
-      "sequence_number": 50,
-      "screen_state_id": "default",
+      "test_node_id": "tests/test_setup_gui_e2e.py::capture_live_ui_evidence",
+      "sequence_number": 56,
+      "screen_state_id": "busy_in_flight",
       "source_hash": "b777bde45cd0f98b"
     }
   ],
-  "cases": [],
+  "cases": [
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.toggle_theme",
+        "main.toggle_theme"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.toggle_theme",
+        "main.exit_app"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.toggle_theme",
+        "main.auto_detect"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.toggle_theme",
+        "main.preset_full"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.toggle_theme",
+        "main.preset_strict"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.toggle_theme",
+        "main.preset_standard"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.toggle_theme",
+        "main.preset_safe"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.toggle_theme",
+        "main.preset_minimal"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.toggle_theme",
+        "main.tab_tools"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.toggle_theme",
+        "main.tab_profile"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.toggle_theme",
+        "main.tab_features"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.toggle_theme",
+        "main.tab_hooks"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.toggle_theme",
+        "main.preview_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.toggle_theme",
+        "main.uninstall_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.toggle_theme",
+        "main.retry_load"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.toggle_theme",
+        "main.apply_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.exit_app",
+        "main.toggle_theme"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.exit_app",
+        "main.exit_app"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.exit_app",
+        "main.auto_detect"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.exit_app",
+        "main.preset_full"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.exit_app",
+        "main.preset_strict"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.exit_app",
+        "main.preset_standard"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.exit_app",
+        "main.preset_safe"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.exit_app",
+        "main.preset_minimal"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.exit_app",
+        "main.tab_tools"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.exit_app",
+        "main.tab_profile"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.exit_app",
+        "main.tab_features"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.exit_app",
+        "main.tab_hooks"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.exit_app",
+        "main.preview_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.exit_app",
+        "main.uninstall_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.exit_app",
+        "main.retry_load"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.exit_app",
+        "main.apply_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.auto_detect",
+        "main.toggle_theme"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.auto_detect",
+        "main.exit_app"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.auto_detect",
+        "main.auto_detect"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.auto_detect",
+        "main.preset_full"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.auto_detect",
+        "main.preset_strict"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.auto_detect",
+        "main.preset_standard"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.auto_detect",
+        "main.preset_safe"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.auto_detect",
+        "main.preset_minimal"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.auto_detect",
+        "main.tab_tools"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.auto_detect",
+        "main.tab_profile"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.auto_detect",
+        "main.tab_features"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.auto_detect",
+        "main.tab_hooks"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.auto_detect",
+        "main.preview_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.auto_detect",
+        "main.uninstall_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.auto_detect",
+        "main.retry_load"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.auto_detect",
+        "main.apply_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_full",
+        "main.toggle_theme"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_full",
+        "main.exit_app"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_full",
+        "main.auto_detect"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_full",
+        "main.preset_full"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_full",
+        "main.preset_strict"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_full",
+        "main.preset_standard"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_full",
+        "main.preset_safe"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_full",
+        "main.preset_minimal"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_full",
+        "main.tab_tools"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_full",
+        "main.tab_profile"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_full",
+        "main.tab_features"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_full",
+        "main.tab_hooks"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_full",
+        "main.preview_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_full",
+        "main.uninstall_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_full",
+        "main.retry_load"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_full",
+        "main.apply_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_strict",
+        "main.toggle_theme"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_strict",
+        "main.exit_app"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_strict",
+        "main.auto_detect"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_strict",
+        "main.preset_full"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_strict",
+        "main.preset_strict"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_strict",
+        "main.preset_standard"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_strict",
+        "main.preset_safe"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_strict",
+        "main.preset_minimal"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_strict",
+        "main.tab_tools"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_strict",
+        "main.tab_profile"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_strict",
+        "main.tab_features"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_strict",
+        "main.tab_hooks"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_strict",
+        "main.preview_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_strict",
+        "main.uninstall_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_strict",
+        "main.retry_load"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_strict",
+        "main.apply_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_standard",
+        "main.toggle_theme"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_standard",
+        "main.exit_app"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_standard",
+        "main.auto_detect"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_standard",
+        "main.preset_full"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_standard",
+        "main.preset_strict"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_standard",
+        "main.preset_standard"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_standard",
+        "main.preset_safe"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_standard",
+        "main.preset_minimal"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_standard",
+        "main.tab_tools"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_standard",
+        "main.tab_profile"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_standard",
+        "main.tab_features"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_standard",
+        "main.tab_hooks"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_standard",
+        "main.preview_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_standard",
+        "main.uninstall_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_standard",
+        "main.retry_load"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_standard",
+        "main.apply_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_safe",
+        "main.toggle_theme"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_safe",
+        "main.exit_app"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_safe",
+        "main.auto_detect"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_safe",
+        "main.preset_full"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_safe",
+        "main.preset_strict"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_safe",
+        "main.preset_standard"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_safe",
+        "main.preset_safe"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_safe",
+        "main.preset_minimal"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_safe",
+        "main.tab_tools"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_safe",
+        "main.tab_profile"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_safe",
+        "main.tab_features"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_safe",
+        "main.tab_hooks"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_safe",
+        "main.preview_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_safe",
+        "main.uninstall_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_safe",
+        "main.retry_load"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_safe",
+        "main.apply_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_minimal",
+        "main.toggle_theme"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_minimal",
+        "main.exit_app"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_minimal",
+        "main.auto_detect"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_minimal",
+        "main.preset_full"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_minimal",
+        "main.preset_strict"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_minimal",
+        "main.preset_standard"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_minimal",
+        "main.preset_safe"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_minimal",
+        "main.preset_minimal"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_minimal",
+        "main.tab_tools"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_minimal",
+        "main.tab_profile"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_minimal",
+        "main.tab_features"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_minimal",
+        "main.tab_hooks"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_minimal",
+        "main.preview_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_minimal",
+        "main.uninstall_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_minimal",
+        "main.retry_load"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preset_minimal",
+        "main.apply_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_tools",
+        "main.toggle_theme"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_tools",
+        "main.exit_app"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_tools",
+        "main.auto_detect"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_tools",
+        "main.preset_full"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_tools",
+        "main.preset_strict"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_tools",
+        "main.preset_standard"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_tools",
+        "main.preset_safe"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_tools",
+        "main.preset_minimal"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_tools",
+        "main.tab_tools"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_tools",
+        "main.tab_profile"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_tools",
+        "main.tab_features"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_tools",
+        "main.tab_hooks"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_tools",
+        "main.preview_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_tools",
+        "main.uninstall_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_tools",
+        "main.retry_load"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_tools",
+        "main.apply_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_profile",
+        "main.toggle_theme"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_profile",
+        "main.exit_app"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_profile",
+        "main.auto_detect"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_profile",
+        "main.preset_full"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_profile",
+        "main.preset_strict"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_profile",
+        "main.preset_standard"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_profile",
+        "main.preset_safe"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_profile",
+        "main.preset_minimal"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_profile",
+        "main.tab_tools"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_profile",
+        "main.tab_profile"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_profile",
+        "main.tab_features"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_profile",
+        "main.tab_hooks"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_profile",
+        "main.preview_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_profile",
+        "main.uninstall_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_profile",
+        "main.retry_load"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_profile",
+        "main.apply_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_features",
+        "main.toggle_theme"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_features",
+        "main.exit_app"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_features",
+        "main.auto_detect"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_features",
+        "main.preset_full"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_features",
+        "main.preset_strict"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_features",
+        "main.preset_standard"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_features",
+        "main.preset_safe"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_features",
+        "main.preset_minimal"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_features",
+        "main.tab_tools"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_features",
+        "main.tab_profile"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_features",
+        "main.tab_features"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_features",
+        "main.tab_hooks"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_features",
+        "main.preview_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_features",
+        "main.uninstall_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_features",
+        "main.retry_load"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_features",
+        "main.apply_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_hooks",
+        "main.toggle_theme"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_hooks",
+        "main.exit_app"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_hooks",
+        "main.auto_detect"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_hooks",
+        "main.preset_full"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_hooks",
+        "main.preset_strict"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_hooks",
+        "main.preset_standard"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_hooks",
+        "main.preset_safe"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_hooks",
+        "main.preset_minimal"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_hooks",
+        "main.tab_tools"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_hooks",
+        "main.tab_profile"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_hooks",
+        "main.tab_features"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_hooks",
+        "main.tab_hooks"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_hooks",
+        "main.preview_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_hooks",
+        "main.uninstall_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_hooks",
+        "main.retry_load"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.tab_hooks",
+        "main.apply_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preview_btn",
+        "main.toggle_theme"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preview_btn",
+        "main.exit_app"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preview_btn",
+        "main.auto_detect"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preview_btn",
+        "main.preset_full"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preview_btn",
+        "main.preset_strict"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preview_btn",
+        "main.preset_standard"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preview_btn",
+        "main.preset_safe"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preview_btn",
+        "main.preset_minimal"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preview_btn",
+        "main.tab_tools"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preview_btn",
+        "main.tab_profile"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preview_btn",
+        "main.tab_features"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preview_btn",
+        "main.tab_hooks"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preview_btn",
+        "main.preview_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preview_btn",
+        "main.uninstall_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preview_btn",
+        "main.retry_load"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.preview_btn",
+        "main.apply_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.uninstall_btn",
+        "main.toggle_theme"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.uninstall_btn",
+        "main.exit_app"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.uninstall_btn",
+        "main.auto_detect"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.uninstall_btn",
+        "main.preset_full"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.uninstall_btn",
+        "main.preset_strict"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.uninstall_btn",
+        "main.preset_standard"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.uninstall_btn",
+        "main.preset_safe"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.uninstall_btn",
+        "main.preset_minimal"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.uninstall_btn",
+        "main.tab_tools"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.uninstall_btn",
+        "main.tab_profile"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.uninstall_btn",
+        "main.tab_features"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.uninstall_btn",
+        "main.tab_hooks"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.uninstall_btn",
+        "main.preview_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.uninstall_btn",
+        "main.uninstall_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.uninstall_btn",
+        "main.retry_load"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.uninstall_btn",
+        "main.apply_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.retry_load",
+        "main.toggle_theme"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.retry_load",
+        "main.exit_app"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.retry_load",
+        "main.auto_detect"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.retry_load",
+        "main.preset_full"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.retry_load",
+        "main.preset_strict"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.retry_load",
+        "main.preset_standard"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.retry_load",
+        "main.preset_safe"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.retry_load",
+        "main.preset_minimal"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.retry_load",
+        "main.tab_tools"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.retry_load",
+        "main.tab_profile"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.retry_load",
+        "main.tab_features"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.retry_load",
+        "main.tab_hooks"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.retry_load",
+        "main.preview_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.retry_load",
+        "main.uninstall_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.retry_load",
+        "main.retry_load"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.retry_load",
+        "main.apply_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.apply_btn",
+        "main.toggle_theme"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.apply_btn",
+        "main.exit_app"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.apply_btn",
+        "main.auto_detect"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.apply_btn",
+        "main.preset_full"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.apply_btn",
+        "main.preset_strict"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.apply_btn",
+        "main.preset_standard"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.apply_btn",
+        "main.preset_safe"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.apply_btn",
+        "main.preset_minimal"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.apply_btn",
+        "main.tab_tools"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.apply_btn",
+        "main.tab_profile"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.apply_btn",
+        "main.tab_features"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.apply_btn",
+        "main.tab_hooks"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.apply_btn",
+        "main.preview_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.apply_btn",
+        "main.uninstall_btn"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.apply_btn",
+        "main.retry_load"
+      ],
+      "passed": true
+    },
+    {
+      "context_id": "setup_gui_ui",
+      "case_kind": "ordered_pair",
+      "sequence": [
+        "main.apply_btn",
+        "main.apply_btn"
+      ],
+      "passed": true
+    }
+  ],
   "layout_findings": [],
   "a11y_findings": [],
-  "latency_samples": [],
-  "leak_probes": []
+  "latency_samples": [
+    {
+      "control_id": "main.retry_load",
+      "latency_ms": 61.72
+    },
+    {
+      "control_id": "main.toggle_theme",
+      "latency_ms": 3.83
+    },
+    {
+      "control_id": "main.tab_tools",
+      "latency_ms": 2.99
+    },
+    {
+      "control_id": "main.tab_profile",
+      "latency_ms": 8.46
+    },
+    {
+      "control_id": "main.tab_features",
+      "latency_ms": 7.68
+    },
+    {
+      "control_id": "main.tab_hooks",
+      "latency_ms": 8.77
+    }
+  ],
+  "leak_probes": [
+    {
+      "screen_id": "setup_gui_ui",
+      "baseline_count": 142,
+      "final_count": 142
+    }
+  ]
 }

@@ -1,10 +1,6 @@
 ---
 name: grill-user
-description: >-
-  Stress-test a plan, design proposal, architecture change, or user idea through
-  frontier-round questioning until shared understanding is reached. Use when the
-  user requests grilling, before large or under-specified tasks, or when design
-  decisions conflict or stay ambiguous.
+description: Stress-test plans, proposals, or ambiguous architectures via frontier-round questioning until decisions lock.
 ---
 
 # Grill user

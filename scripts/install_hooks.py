@@ -1,37 +1,101 @@
 #!/usr/bin/env python3
-"""Installs or uninstalls the git pre-commit lint hook as a marked block.
+"""Installs or uninstalls git pre-commit and pre-push lint hooks as marked blocks.
 Existing hook content is preserved; only the ai-dev-tools block is added, replaced, or removed.
 """
 
 import argparse
 import re
+import shlex
 import stat
+import subprocess
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from utils import IS_WINDOWS
+if __package__ in (None, ""):
+    _pkg_parent = str(Path(__file__).resolve().parent.parent)
+    if _pkg_parent not in sys.path:
+        sys.path.insert(0, _pkg_parent)
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-LINTER_SCRIPT = REPO_ROOT / "scripts" / "ai_linter.py"
+from scripts.paths import get_package_root, get_scripts_dir
+from scripts.utils import IS_WINDOWS
+
+REPO_ROOT = get_package_root()
+SCRIPTS_DIR = get_scripts_dir()
+LINTER_SCRIPT = SCRIPTS_DIR / "ai_linter.py"
 
 PYTHON_CMD = "python" if IS_WINDOWS else "python3"
 SHEBANG = "#!/usr/bin/env sh"
+SHELL_INTERPRETERS = {"sh", "bash", "zsh", "dash", "ash", "ksh"}
 BEGIN_MARKER = "# BEGIN AI-DEV-TOOLS"
 END_MARKER = "# END AI-DEV-TOOLS"
 BLOCK_RE = re.compile(rf"\n*{re.escape(BEGIN_MARKER)}.*?{re.escape(END_MARKER)}\n*", re.DOTALL)
 
 
+def _shell_path(path: Path) -> str:
+    return shlex.quote(str(path).replace("\\", "/"))
+
+
+def _is_posix_shell_shebang(line: str) -> bool:
+    if not line.startswith("#!"):
+        return True
+    parts = line[2:].strip().split()
+    if not parts:
+        return True
+    exe = Path(parts[0]).name.lower()
+    if exe == "env" and len(parts) > 1:
+        exe = Path(parts[1]).name.lower()
+    return exe in SHELL_INTERPRETERS
+
+
+def _resolve_hooks_dir(target_repo: Path) -> Path | None:
+    if not (target_repo / ".git").exists():
+        return None
+    try:
+        proc = subprocess.run(
+            ["git", "-C", str(target_repo), "rev-parse", "--git-path", "hooks"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=5,
+            check=False,
+        )
+        if proc.returncode == 0 and proc.stdout.strip():
+            raw_hooks = proc.stdout.strip()
+            hooks_path = Path(raw_hooks)
+            return hooks_path if hooks_path.is_absolute() else (target_repo / hooks_path)
+    except (OSError, subprocess.SubprocessError) as git_err:
+        _ = git_err
+    git_entry = target_repo / ".git"
+    if git_entry.is_dir():
+        return git_entry / "hooks"
+    if git_entry.is_file():
+        try:
+            text = git_entry.read_text(encoding="utf-8", errors="replace")
+            if text.startswith("gitdir:"):
+                git_dir_raw = text.split(":", 1)[1].strip()
+                git_dir = Path(git_dir_raw)
+                if not git_dir.is_absolute():
+                    git_dir = (target_repo / git_dir).resolve()
+                return git_dir / "hooks"
+        except OSError:
+            return None
+    return None
+
+
 def create_hook_block() -> str:
-    linter_posix = str(LINTER_SCRIPT).replace("\\", "/")
+    linter_arg = _shell_path(LINTER_SCRIPT)
     return f"""{BEGIN_MARKER}
 echo "Running ai-linter on staged files..."
+status=0
 if command -v uv >/dev/null 2>&1; then
-    uv run --no-project python "{linter_posix}" --staged
+    uv run --no-project python {linter_arg} --staged || status=$?
+elif command -v python3 >/dev/null 2>&1; then
+    python3 {linter_arg} --staged || status=$?
 else
-    {PYTHON_CMD} "{linter_posix}" --staged
+    python {linter_arg} --staged || status=$?
 fi
-if [ $? -ne 0 ]; then
+if [ "$status" -ne 0 ]; then
     echo ""
     echo "[!] COMMIT REJECTED: ai-linter found rule violations."
     echo "    Fix all violations listed above before committing."
@@ -42,16 +106,19 @@ fi
 
 
 def _create_pre_push_block() -> str:
-    linter_posix = str(LINTER_SCRIPT).replace("\\", "/")
-    link_posix = str(REPO_ROOT / "scripts" / "link_checker.py").replace("\\", "/")
+    linter_arg = _shell_path(LINTER_SCRIPT)
+    link_arg = _shell_path(SCRIPTS_DIR / "link_checker.py")
     return f"""{BEGIN_MARKER}
 echo "Running strict repository lint and documentation link check..."
+status=0
 if command -v uv >/dev/null 2>&1; then
-    uv run --no-project python "{linter_posix}" . --diff --level strict && uv run --no-project python "{link_posix}" .
+    uv run --no-project python {linter_arg} . --diff --level strict && uv run --no-project python {link_arg} . || status=$?
+elif command -v python3 >/dev/null 2>&1; then
+    python3 {linter_arg} . --diff --level strict && python3 {link_arg} . || status=$?
 else
-    {PYTHON_CMD} "{linter_posix}" . --diff --level strict && {PYTHON_CMD} "{link_posix}" .
+    python {linter_arg} . --diff --level strict && python {link_arg} . || status=$?
 fi
-if [ $? -ne 0 ]; then
+if [ "$status" -ne 0 ]; then
     echo ""
     echo "[!] PUSH REJECTED: strict linter or link_checker found violations."
     echo "    Fix all violations before pushing or bypass only with: git push --no-verify"
@@ -68,21 +135,30 @@ def create_hook_content(hook_type: str = "pre-commit") -> str:
 
 def merge_block(existing: str, hook_type: str = "pre-commit") -> str:
     block = _create_pre_push_block() if hook_type == "pre-push" else create_hook_block()
-    if BEGIN_MARKER in existing and END_MARKER in existing:
-        return BLOCK_RE.sub(lambda _match: f"\n{block}\n", existing, count=1).lstrip("\n")
-    lines = existing.splitlines()
+    normalized = existing.replace("\r\n", "\n").replace("\r", "\n")
+    if BEGIN_MARKER in normalized and END_MARKER in normalized:
+        return BLOCK_RE.sub(lambda _match: f"\n{block}\n", normalized, count=1).lstrip("\n")
+    lines = normalized.splitlines()
     if lines and lines[0].startswith("#!"):
+        if not _is_posix_shell_shebang(lines[0]):
+            return existing
         return "\n".join([lines[0], block, *lines[1:]]) + "\n"
-    return f"{SHEBANG}\n{block}\n{existing}"
+    return f"{SHEBANG}\n{block}\n{normalized}"
+
+
+def _write_lf_hook(hook_file: Path, content: str) -> None:
+    lf_content = content.replace("\r\n", "\n").replace("\r", "\n")
+    with hook_file.open("w", encoding="utf-8", newline="\n") as fh:
+        fh.write(lf_content)
 
 
 def choose_action(hook_file: Path) -> str:
     if not sys.stdin.isatty():
         return "append"
-    print(f"\n[?] Existing pre-commit hook found at: {hook_file}")
-    print("    [A] Add lint block to existing hook (default)")
-    print("    [O] Overwrite")
-    print("    [S] Skip")
+    sys.stdout.write(f"\n[?] Existing pre-commit hook found at: {hook_file}\n")
+    sys.stdout.write("    [A] Add lint block to existing hook (default)\n")
+    sys.stdout.write("    [O] Overwrite\n")
+    sys.stdout.write("    [S] Skip\n")
     choice = input("    Choose action [A/O/S, default A]: ").strip().lower()
     if choice in ("o", "overwrite"):
         return "overwrite"
@@ -92,30 +168,33 @@ def choose_action(hook_file: Path) -> str:
 
 
 def install_hook(target_repo: Path, action: str = "append", hook_type: str = "pre-commit") -> None:
-    git_dir = target_repo / ".git"
-    if not git_dir.is_dir():
-        print(f"[!] Error: {target_repo} is not a git repository (.git folder not found).")
+    hooks_dir = _resolve_hooks_dir(target_repo)
+    if hooks_dir is None:
+        sys.stdout.write(f"[!] Error: {target_repo} is not a git repository (.git not found).\n")
         return
 
-    hooks_dir = git_dir / "hooks"
     hooks_dir.mkdir(parents=True, exist_ok=True)
     hook_file = hooks_dir / hook_type
 
     if hook_file.exists():
         chosen = choose_action(hook_file) if action == "ask" else action
         if chosen == "skip":
-            print(f"[-] Skipped: {hook_file}")
+            sys.stdout.write(f"[-] Skipped: {hook_file}\n")
             return
         if chosen == "overwrite":
-            hook_file.write_text(create_hook_content(hook_type), encoding="utf-8")
-            print(f"[+] Overwrote {hook_type} hook at: {hook_file}")
+            _write_lf_hook(hook_file, create_hook_content(hook_type))
+            sys.stdout.write(f"[+] Overwrote {hook_type} hook at: {hook_file}\n")
         else:
             existing = hook_file.read_text(encoding="utf-8", errors="replace")
-            hook_file.write_text(merge_block(existing, hook_type), encoding="utf-8")
-            print(f"[+] Added linter block to {hook_type} hook: {hook_file}")
+            updated = merge_block(existing, hook_type)
+            if updated == existing and BEGIN_MARKER not in existing:
+                sys.stdout.write(f"[!] Refused to append POSIX shell block to non-shell hook: {hook_file}\n")
+                return
+            _write_lf_hook(hook_file, updated)
+            sys.stdout.write(f"[+] Added linter block to {hook_type} hook: {hook_file}\n")
     else:
-        hook_file.write_text(create_hook_content(hook_type), encoding="utf-8")
-        print(f"[+] Created {hook_type} hook at: {hook_file}")
+        _write_lf_hook(hook_file, create_hook_content(hook_type))
+        sys.stdout.write(f"[+] Created {hook_type} hook at: {hook_file}\n")
 
     try:
         hook_file.chmod(hook_file.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
@@ -124,23 +203,24 @@ def install_hook(target_repo: Path, action: str = "append", hook_type: str = "pr
 
 
 def uninstall_hook(target_repo: Path, hook_type: str = "pre-commit") -> None:
-    hook_file = target_repo / ".git" / "hooks" / hook_type
+    hooks_dir = _resolve_hooks_dir(target_repo)
+    hook_file = (hooks_dir / hook_type) if hooks_dir is not None else (target_repo / ".git" / "hooks" / hook_type)
     if not hook_file.is_file():
-        print(f"[-] No {hook_type} hook found in {target_repo}")
+        sys.stdout.write(f"[-] No {hook_type} hook found in {target_repo}\n")
         return
 
     existing = hook_file.read_text(encoding="utf-8", errors="replace")
     if BEGIN_MARKER not in existing or END_MARKER not in existing:
-        print(f"[-] {hook_type} hook has no ai-dev-tools block, left untouched: {hook_file}")
+        sys.stdout.write(f"[-] {hook_type} hook has no ai-dev-tools block, left untouched: {hook_file}\n")
         return
 
-    remainder = BLOCK_RE.sub("\n", existing, count=1)
+    remainder = BLOCK_RE.sub("\n", existing.replace("\r\n", "\n"), count=1)
     meaningful = [ln for ln in remainder.splitlines() if ln.strip() and not ln.startswith("#!")]
     if meaningful:
-        hook_file.write_text(remainder.strip("\n") + "\n", encoding="utf-8")
+        _write_lf_hook(hook_file, remainder.strip("\n") + "\n")
     else:
         hook_file.unlink()
-    print(f"[+] Removed {hook_type} hook block from {hook_file}")
+    sys.stdout.write(f"[+] Removed {hook_type} hook block from {hook_file}\n")
 
 
 def main() -> None:

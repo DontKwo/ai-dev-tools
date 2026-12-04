@@ -1,7 +1,6 @@
 ---
 name: smart-test
-description: >-
-  Analyze modified files from git diffs and automatically run only the unit test suites impacted by those changes. Use to accelerate feedback loops during incremental development.
+description: Run only unit test suites impacted by git diffs via AST import graph for fast incremental feedback.
 ---
 
 # Smart Test Runner

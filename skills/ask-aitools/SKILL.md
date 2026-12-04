@@ -11,9 +11,9 @@ Read [PHASE-BOUNDARIES.md](PHASE-BOUNDARIES.md) when helping the user decide bet
 
 ## Routing workflow
 
-1. Read the user's request and inspect any mentioned files or git state briefly if needed.
-2. Point to the shortest concrete path through the skill catalog below.
-3. Recommend the single next command to invoke and explain in two sentences why it fits this point in the workflow.
+1. Briefly survey relevant symbols/files (`adt repo-map`, `adt slice`, or `adt ctx search`) or git state (`adt compress --run -- git status`) without dumping whole files.
+2. Pick the shortest concrete path through the catalog below (delegate multi-file surveys to `research` with compact return contracts).
+3. Recommend the single next command/skill and state in one or two sentences why it fits this workflow step.
 
 ## Core delivery flow
 
@@ -39,11 +39,22 @@ grill-user -> prototype -> to-spec -> to-tickets -> implement (drives tdd) -> li
 | New repository onboarding | `/setup-ai-dev-tools` | `aitools doctor` |
 | Switching harnesses or mid-phase fork | `/handoff` | Fresh session or `/clear` |
 | Dense or confusing technical explanation | `/wait-what` | Continue |
+| Drafting a copy-paste prompt for another AI | `/prompt` | Paste into fresh session |
+| Research, ideation, or broad blanket fixes | `/deep-dive` | Design doc (`adt deep-dive`), then `/implement` |
+| Resuming after quota or context cutoff | `/continue` | Inspect files (`adt continue`) and finish plan |
 
 ## Specialist model-invoked capabilities
 
-- **Domain and design**: `domain-modeling` (`GLOSSARY.md` and `docs/adr/`), `codebase-design` (deep modules and seams), `implicit-requirements`, `ui-ux-pro-max` (`adt design` / MCP `lookup_ui_ux_design`), `impeccable` (steering verbs `polish`, `bolder`, `quieter`, `typeset`).
-- **Visuals and extraction**: `diagram-design` (`adt diagram` / `aidiagram` / MCP `generate_diagram`), `scrapling` (`adt scrape` / `aiscrape` / MCP `extract_web_content`), `doc-to-markdown` (`aimd` / MCP `convert_to_markdown`).
-- **Verification and UI**: `exhaustive-testing`, `smart-test` (`adt test`), `ux-audit` (`adt ui audit` / MCP `ui_lint`), `code-review`, `executing-plans`.
-- **Codebase hygiene and context**: `lint-and-fix` (`adt lint` / `adt fix`), `humanizer` (`adt humanize` / MCP `humanize_text`), `codebase-health` (`aiprune`, `aiboost`, `aivars`, `aispell`), `codebase-context` (`airepo`, `aitree`, `aicontext`), `caveman` (`adt compress --caveman`), `clean-encoding`, `dependency-guard` (`aideps`), `secret-sanitizer` (`aisec`), `ponytail` (minimalist decision ladder), `workspace-checkpoint` (`adt checkpoint`), `session-wrap-up` (`adt memory` / MCP `manage_memory`).
-- **Agent authoring**: `writing-for-agents`, `research`.
+| Area | Skills, CLI commands, and MCP tools |
+| :--- | :--- |
+| Domain and design | `domain-modeling`, `codebase-design`, `deep-dive` (`adt deep-dive`), `implicit-requirements`, `ui-ux-pro-max` (`adt design` / `lookup_ui_ux_design`), `impeccable`, `react-astryx`, `rust-anything` |
+| Visuals and extraction | `diagram-design` (`adt diagram` / `generate_diagram`), `scrapling` (`adt scrape` / `extract_web_content`), `doc-to-markdown` (`aimd` / `convert_to_markdown`) |
+| Verification and UI | `exhaustive-testing`, `smart-test` (`adt test`), `ux-audit` (`adt ui audit` / `ui_lint`), `code-review`, `executing-plans`, `continue` (`adt continue` / `continue_work`) |
+| Security and hygiene | `security-audit`, `lint-and-fix` (`adt lint` / `adt fix`), `humanizer` (`adt humanize` / `humanize_text`), `codebase-health` (`aiprune`, `aiboost`, `aivars`, `aispell`), `codebase-context` (`airepo`, `aitree`, `aicontext`), `caveman` (`adt compress --caveman`), `clean-encoding`, `dependency-guard` (`aideps`), `secret-sanitizer` (`aisec`), `ponytail`, `workspace-checkpoint` (`adt checkpoint`), `session-wrap-up` (`adt memory` / `manage_memory`) |
+| Agent authoring | `writing-for-agents`, `research` |
+
+## Disambiguating overlapping skills
+
+- `lint-and-fix` vs `code-review`: use `lint-and-fix` (`adt lint` / `adt fix`) for mechanical 115-rule AST/UI compliance; use `code-review` for dual-axis semantic review of spec fidelity and architectural smells across a branch diff.
+- `ui-ux-pro-max` vs `impeccable` vs `ux-audit` vs `react-astryx`: pick `react-astryx` when scaffolding React 19 Astryx apps, `ui-ux-pro-max` for tokens/palettes/font pairings, `impeccable` for visual hierarchy critique, and `ux-audit` for interactive accessibility/contrast/responsive verification.
+- `security-audit` vs `secret-sanitizer` vs `dependency-guard`: use `security-audit` for static injection/deserialization/path-traversal review; use `secret-sanitizer` for leaked credentials and `dependency-guard` for undeclared or hallucinated packages.

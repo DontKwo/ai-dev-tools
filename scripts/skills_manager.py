@@ -4,15 +4,22 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import shutil
 import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPO_ROOT / "scripts"))
-from tools_config import AiToolsConfig, load_tools_config, save_tools_config  # noqa: 12
-from utils import get_user_home  # noqa: 12
+if __package__ in (None, ""):
+    _pkg_parent = str(Path(__file__).resolve().parent.parent)
+    if _pkg_parent not in sys.path:
+        sys.path.insert(0, _pkg_parent)
+
+from scripts.paths import get_package_root  # noqa: 12
+from scripts.tools_config import AiToolsConfig, load_tools_config, save_tools_config  # noqa: 12
+from scripts.utils import get_user_home  # noqa: 12
+
+REPO_ROOT = get_package_root()
 
 
 @dataclass
@@ -172,6 +179,17 @@ def install_single_skill(source_dir: Path, target_dir: Path, dry_run: bool = Fal
     if dest_path.is_symlink():
         dest_path.unlink()
     shutil.copytree(source_dir, dest_path, dirs_exist_ok=True)
+    # Prune stale files/dirs removed upstream when updating a copied skill dir.
+    for existing in list(dest_path.rglob("*")):
+        try:
+            rel = existing.relative_to(dest_path)
+        except ValueError:
+            continue
+        if not (source_dir / rel).exists():
+            if existing.is_dir() and not existing.is_symlink():
+                shutil.rmtree(existing, ignore_errors=True)
+            elif existing.exists() or existing.is_symlink():
+                existing.unlink(missing_ok=True)
 
 
 def remove_single_skill(skill_name: str, target_dir: Path, dry_run: bool = False) -> bool:
@@ -187,7 +205,7 @@ def remove_single_skill(skill_name: str, target_dir: Path, dry_run: bool = False
 
 
 def format_display_name(skill_name: str) -> str:
-    acronyms = {"tdd": "TDD", "ux": "UX", "aitools": "AI Tools", "ai": "AI", "pr": "PR"}
+    acronyms = {"tdd": "TDD", "ux": "UX", "ui": "UI", "aitools": "AI Tools", "ai": "AI", "pr": "PR"}
     parts = [acronyms.get(part.lower(), part.capitalize()) for part in skill_name.split("-")]
     return " ".join(parts)
 
@@ -196,9 +214,12 @@ def ensure_openai_yaml(skill_dir: Path, display_name: str, short_desc: str, user
     agents_dir = skill_dir / "agents"
     agents_dir.mkdir(parents=True, exist_ok=True)
     escaped_name = display_name.replace('"', '\\"')
-    short_line = short_desc.split(".", 1)[0].strip()
+    normalized = " ".join(short_desc.split())
+    first_sentence = re.split(r"\.\s+", normalized, maxsplit=1)[0].strip().rstrip(".")
+    short_line = first_sentence or normalized
     if len(short_line) > 80:
-        short_line = short_line[:77].rstrip() + "..."
+        trimmed = short_line[:77].rsplit(" ", 1)[0].rstrip(" ,;:-")
+        short_line = (trimmed if len(trimmed) >= 20 else short_line[:77].rstrip()) + "..."
     escaped_desc = short_line.replace('"', '\\"')
     lines = [
         "interface:",
@@ -276,10 +297,14 @@ def main() -> None:
     enable_parser = subparsers.add_parser("enable", help="Enable a skill and sync across editors.")
     enable_parser.add_argument("skill", help="Name of skill to enable.")
     enable_parser.add_argument("--config", help="Path to .aitools.toml configuration file.")
+    enable_parser.add_argument("--scope", choices=["global", "workspace", "both"], default="both")
+    enable_parser.add_argument("--workspace", help="Path to workspace root.")
 
     disable_parser = subparsers.add_parser("disable", help="Disable a skill and sync across editors.")
     disable_parser.add_argument("skill", help="Name of skill to disable.")
     disable_parser.add_argument("--config", help="Path to .aitools.toml configuration file.")
+    disable_parser.add_argument("--scope", choices=["global", "workspace", "both"], default="both")
+    disable_parser.add_argument("--workspace", help="Path to workspace root.")
 
     sync_parser = subparsers.add_parser("sync", help="Synchronize skills based on current configuration.")
     sync_parser.add_argument("--scope", choices=["global", "workspace", "both"], default="both")
@@ -314,18 +339,26 @@ def main() -> None:
         return
 
     if args.command == "enable":
+        valid_names = {s.name for s in list_available_skills(REPO_ROOT)}
+        if args.skill not in valid_names:
+            sys.stderr.write(f"[!] Unknown skill '{args.skill}'. Run 'aiskills list' to see available skills.\n")
+            sys.exit(1)
         cfg_path = Path(args.config) if args.config else None
         toggle_skill_in_config(args.skill, enable=True, config_path=cfg_path)
         cfg = load_tools_config(cfg_path)
-        res = sync_skills(REPO_ROOT, home, ws, cfg)
+        res = sync_skills(REPO_ROOT, home, ws, cfg, scope=args.scope)
         print(f"[OK] Enabled skill '{args.skill}'. Synced across editors (installed: {res['installed']}).")
         return
 
     if args.command == "disable":
+        valid_names = {s.name for s in list_available_skills(REPO_ROOT)}
+        if args.skill not in valid_names:
+            sys.stderr.write(f"[!] Unknown skill '{args.skill}'. Run 'aiskills list' to see available skills.\n")
+            sys.exit(1)
         cfg_path = Path(args.config) if args.config else None
         toggle_skill_in_config(args.skill, enable=False, config_path=cfg_path)
         cfg = load_tools_config(cfg_path)
-        res = sync_skills(REPO_ROOT, home, ws, cfg)
+        res = sync_skills(REPO_ROOT, home, ws, cfg, scope=args.scope)
         print(f"[OK] Disabled skill '{args.skill}'. Removed from editors (removed: {res['removed']}).")
         return
 

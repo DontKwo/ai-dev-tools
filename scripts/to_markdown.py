@@ -6,11 +6,12 @@ without requiring AI agents to invent ad-hoc parsing commands or waste tokens.
 Guarantees 100% safety & zero required external dependencies:
 - Pure Python stdlib parsers for DOCX, PPTX, XLSX, CSV, IPYNB, HTML, XML, and JSON.
 - Native zipfile + XML parsing for Office Open XML formats (DOCX/PPTX/XLSX).
-- Robust PDF extraction with pypdf/pdfplumber if available, and pure-Python stream fallback.
+- PDF extraction with pypdf/pdfplumber if available, and pure-Python stream fallback.
 - Token-efficient formatting with page/slide limits, line caps, and table alignment.
 """
 import argparse
 import csv
+import importlib
 import io
 import json
 import re
@@ -33,20 +34,21 @@ if hasattr(sys.stdout, "reconfigure"):
 def extract_pdf_pypdf(pdf_path: Path, max_pages: int | None = None) -> list[str]:
     """Extract text from PDF using pypdf or pdfplumber if installed."""
     try:
-        import pypdf  # noqa: 22
-        reader = pypdf.PdfReader(str(pdf_path))
+        pypdf_mod = importlib.import_module("pypdf")
+        reader = pypdf_mod.PdfReader(str(pdf_path))
         pages_text: list[str] = []
         limit = min(len(reader.pages), max_pages) if max_pages else len(reader.pages)
         for i in range(limit):
             t = reader.pages[i].extract_text() or ""
             pages_text.append(t.strip())
-        return pages_text
+        if pages_text:
+            return pages_text
     except Exception:
-        return []
+        pages_text = []
 
     try:
-        import pdfplumber  # noqa: 22
-        with pdfplumber.open(str(pdf_path)) as pdf:
+        plumber_mod = importlib.import_module("pdfplumber")
+        with plumber_mod.open(str(pdf_path)) as pdf:
             pages_text = []
             limit = min(len(pdf.pages), max_pages) if max_pages else len(pdf.pages)
             for i in range(limit):
@@ -56,7 +58,49 @@ def extract_pdf_pypdf(pdf_path: Path, max_pages: int | None = None) -> list[str]
     except Exception:
         return []
 
-    return []
+
+MAX_DECOMPRESSED_BYTES = 50 * 1024 * 1024
+
+
+def _safe_zlib_decompress(stream_bytes: bytes, max_bytes: int = MAX_DECOMPRESSED_BYTES) -> bytes:
+    decomp_obj = zlib.decompressobj()
+    out = decomp_obj.decompress(stream_bytes, max_bytes + 1)
+    if len(out) > max_bytes or decomp_obj.unconsumed_tail:
+        raise ValueError("Decompressed PDF stream exceeds safety limit")
+    out += decomp_obj.flush()
+    return out
+
+
+def _safe_zip_read(z: zipfile.ZipFile, member: str, max_bytes: int = MAX_DECOMPRESSED_BYTES) -> bytes:
+    info = z.getinfo(member)
+    if info.file_size > max_bytes:
+        raise ValueError(f"Zip entry {member} exceeds safety size limit ({info.file_size} bytes)")
+    chunks: list[bytes] = []
+    total = 0
+    with z.open(member, "r") as handle:
+        while True:
+            block = handle.read(65536)
+            if not block:
+                break
+            total += len(block)
+            if total > max_bytes:
+                raise ValueError(f"Zip entry {member} exceeds safety size limit")
+            chunks.append(block)
+    return b"".join(chunks)
+
+
+def _col_ref_to_index(cell_ref: str) -> int | None:
+    letters = "".join(ch for ch in cell_ref if ch.isalpha()).upper()
+    if not letters:
+        return None
+    idx = 0
+    for ch in letters:
+        idx = idx * 26 + (ord(ch) - ord("A") + 1)
+    return idx - 1
+
+
+def _escape_md_cell(cell_text: str) -> str:
+    return cell_text.replace("\r\n", " ").replace("\n", " ").replace("\r", " ").replace("|", "\\|").strip()
 
 
 def extract_pdf_fallback(pdf_path: Path, max_pages: int | None = None) -> list[str]:
@@ -74,7 +118,7 @@ def extract_pdf_fallback(pdf_path: Path, max_pages: int | None = None) -> list[s
     decompressed_chunks: list[str] = []
     for stream_bytes in streams:
         try:
-            decomp = zlib.decompress(stream_bytes)
+            decomp = _safe_zlib_decompress(stream_bytes)
             # Extract text within parentheses in PDF text operators (TJ, Tj)
             text_matches = re.findall(rb"\((.*?)\)\s*T[jJ]", decomp)
             if text_matches:
@@ -124,77 +168,77 @@ def convert_pdf_to_md(pdf_path: Path, max_pages: int | None = None) -> str:
 def convert_docx_to_md(docx_path: Path) -> str:
     try:
         with zipfile.ZipFile(docx_path, "r") as z:
-            doc_xml = z.read("word/document.xml")
+            doc_xml = _safe_zip_read(z, "word/document.xml")
+        tree = ET.fromstring(doc_xml)
     except Exception as e:
         return f"# Error reading DOCX {docx_path.name}: {e}\n"
-
-    tree = ET.fromstring(doc_xml)
     ns = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
 
     md_lines: list[str] = [f"# {docx_path.stem}\n"]
 
-    for elem in tree.iter():
-        tag = elem.tag.split("}")[-1] if "}" in elem.tag else elem.tag
+    def _walk_docx_blocks(container: ET.Element) -> None:
+        for elem in container:
+            tag = elem.tag.split("}")[-1] if "}" in elem.tag else elem.tag
+            if tag == "p":
+                p_style = elem.find(".//w:pStyle", ns)
+                style_val = p_style.attrib.get(f"{{{ns['w']}}}val", "") if p_style is not None else ""
 
-        if tag == "p":
-            p_style = elem.find(".//w:pStyle", ns)
-            style_val = p_style.attrib.get(f"{{{ns['w']}}}val", "") if p_style is not None else ""
+                # Collect text runs
+                runs = elem.findall(".//w:r", ns)
+                p_text = ""
+                for run_elem in runs:
+                    t_elem = run_elem.find("w:t", ns)
+                    if t_elem is not None and t_elem.text:
+                        text_frag = t_elem.text
+                        is_bold = run_elem.find("w:b", ns) is not None
+                        is_italic = run_elem.find("w:i", ns) is not None
+                        if is_bold and is_italic:
+                            text_frag = f"***{text_frag}***"
+                        elif is_bold:
+                            text_frag = f"**{text_frag}**"
+                        elif is_italic:
+                            text_frag = f"*{text_frag}*"
+                        p_text += text_frag
 
-            # Collect text runs
-            runs = elem.findall(".//w:r", ns)
-            p_text = ""
-            for run_elem in runs:
-                t_elem = run_elem.find("w:t", ns)
-                if t_elem is not None and t_elem.text:
-                    text_frag = t_elem.text
-                    is_bold = run_elem.find("w:b", ns) is not None
-                    is_italic = run_elem.find("w:i", ns) is not None
-                    if is_bold and is_italic:
-                        text_frag = f"***{text_frag}***"
-                    elif is_bold:
-                        text_frag = f"**{text_frag}**"
-                    elif is_italic:
-                        text_frag = f"*{text_frag}*"
-                    p_text += text_frag
+                p_text = p_text.strip()
+                if not p_text:
+                    continue
 
-            p_text = p_text.strip()
-            if not p_text:
-                continue
+                if "Heading1" in style_val or style_val == "1":
+                    md_lines.append(f"\n## {p_text}\n")
+                elif "Heading2" in style_val or style_val == "2":
+                    md_lines.append(f"\n### {p_text}\n")
+                elif "Heading3" in style_val or style_val == "3":
+                    md_lines.append(f"\n#### {p_text}\n")
+                elif "List" in style_val or "Bullet" in style_val:
+                    md_lines.append(f"- {p_text}")
+                else:
+                    md_lines.append(f"{p_text}\n")
 
-            if "Heading1" in style_val or style_val == "1":
-                md_lines.append(f"\n## {p_text}\n")
-            elif "Heading2" in style_val or style_val == "2":
-                md_lines.append(f"\n### {p_text}\n")
-            elif "Heading3" in style_val or style_val == "3":
-                md_lines.append(f"\n#### {p_text}\n")
-            elif "List" in style_val or "Bullet" in style_val:
-                md_lines.append(f"- {p_text}")
+            elif tag == "tbl":
+                rows = elem.findall(".//w:tr", ns)
+                table_data: list[list[str]] = []
+                for tr in rows:
+                    row_cells: list[str] = []
+                    for tc in tr.findall(".//w:tc", ns):
+                        tc_text = " ".join("".join(tc.itertext()).split())
+                        row_cells.append(tc_text)
+                    if row_cells:
+                        table_data.append(row_cells)
+
+                if table_data:
+                    md_lines.append("")
+                    headers = table_data[0]
+                    md_lines.append("| " + " | ".join(headers) + " |")
+                    md_lines.append("| " + " | ".join(["---"] * len(headers)) + " |")
+                    for row in table_data[1:]:
+                        padded = row + [""] * (len(headers) - len(row))
+                        md_lines.append("| " + " | ".join(padded[: len(headers)]) + " |")
+                    md_lines.append("")
             else:
-                md_lines.append(f"{p_text}\n")
+                _walk_docx_blocks(elem)
 
-        elif tag == "tbl":
-            # Extract table
-            rows = elem.findall(".//w:tr", ns)
-            table_data: list[list[str]] = []
-            for tr in rows:
-                row_cells: list[str] = []
-                for tc in tr.findall(".//w:tc", ns):
-                    tc_text = " ".join("".join(tc.itertext()).split())
-                    row_cells.append(tc_text)
-                if row_cells:
-                    table_data.append(row_cells)
-
-            if table_data:
-                md_lines.append("")
-                # Header
-                headers = table_data[0]
-                md_lines.append("| " + " | ".join(headers) + " |")
-                md_lines.append("| " + " | ".join(["---"] * len(headers)) + " |")
-                for row in table_data[1:]:
-                    # Pad cells if necessary
-                    padded = row + [""] * (len(headers) - len(row))
-                    md_lines.append("| " + " | ".join(padded[: len(headers)]) + " |")
-                md_lines.append("")
+    _walk_docx_blocks(tree)
 
     return "\n".join(md_lines)
 
@@ -213,7 +257,7 @@ def convert_pptx_to_md(pptx_path: Path, max_slides: int | None = None) -> str:
             md_lines: list[str] = [f"# {pptx_path.stem} (Presentation)\n"]
 
             for idx, sname in enumerate(slide_names, 1):
-                slide_xml = z.read(sname)
+                slide_xml = _safe_zip_read(z, sname)
                 tree = ET.fromstring(slide_xml)
                 ns = {
                     "a": "http://schemas.openxmlformats.org/drawingml/2006/main",
@@ -243,20 +287,23 @@ def convert_pptx_to_md(pptx_path: Path, max_slides: int | None = None) -> str:
 
 # Excel (.xlsx) & CSV Extraction (100% Stdlib)
 def convert_csv_to_md(csv_path: Path, max_rows: int = 50) -> str:
-    md_lines: list[str] = [f"# {csv_path.name} (CSV)\n"]
+    label = "TSV" if csv_path.suffix.lower() == ".tsv" else "CSV"
+    md_lines: list[str] = [f"# {csv_path.name} ({label})\n"]
     try:
         content = csv_path.read_text(encoding="utf-8", errors="replace")
-        reader = csv.reader(io.StringIO(content))
+        delim = "\t" if csv_path.suffix.lower() == ".tsv" else ","
+        reader = csv.reader(io.StringIO(content), delimiter=delim)
         rows = list(reader)
         if not rows:
-            return md_lines[0] + "_[Empty CSV]_"
+            return md_lines[0] + f"_[Empty {label}]_"
 
-        headers = rows[0]
+        headers = [_escape_md_cell(h) for h in rows[0]]
         md_lines.append("| " + " | ".join(headers) + " |")
         md_lines.append("| " + " | ".join(["---"] * len(headers)) + " |")
 
         for row_cells in rows[1 : max_rows + 1]:
-            padded = row_cells + [""] * (len(headers) - len(row_cells))
+            cleaned = [_escape_md_cell(c) for c in row_cells]
+            padded = cleaned + [""] * (len(headers) - len(cleaned))
             md_lines.append("| " + " | ".join(padded[: len(headers)]) + " |")
 
         if len(rows) > max_rows + 1:
@@ -267,42 +314,57 @@ def convert_csv_to_md(csv_path: Path, max_rows: int = 50) -> str:
         return f"# Error reading CSV {csv_path.name}: {e}\n"
 
 
-def convert_xlsx_to_md(xlsx_path: Path, max_rows: int = 50) -> str:
+def convert_xlsx_to_md(xlsx_path: Path, max_rows: int = 50, max_sheets: int | None = None) -> str:
     try:
         with zipfile.ZipFile(xlsx_path, "r") as z:
             # Parse shared strings
             shared_strings: list[str] = []
             if "xl/sharedStrings.xml" in z.namelist():
-                ss_tree = ET.fromstring(z.read("xl/sharedStrings.xml"))
+                ss_tree = ET.fromstring(_safe_zip_read(z, "xl/sharedStrings.xml"))
                 ns_ss = {"x": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
                 for si in ss_tree.findall(".//x:si", ns_ss):
-                    t_elem = si.find(".//x:t", ns_ss)
-                    shared_strings.append(t_elem.text if t_elem is not None and t_elem.text else "")
+                    text_parts = [t_elem.text for t_elem in si.findall(".//x:t", ns_ss) if t_elem.text]
+                    shared_strings.append("".join(text_parts))
 
             # Parse sheets
-            sheet_names = [n for n in z.namelist() if n.startswith("xl/worksheets/sheet") and n.endswith(".xml")]
+            sheet_names = sorted(
+                [n for n in z.namelist() if n.startswith("xl/worksheets/sheet") and n.endswith(".xml")],
+                key=lambda s: int(m.group(0)) if (m := re.search(r"\d+", s)) else 0,
+            )
+            if max_sheets is not None and max_sheets > 0:
+                sheet_names = sheet_names[:max_sheets]
             md_lines: list[str] = [f"# {xlsx_path.stem} (Spreadsheet)\n"]
 
             ns = {"x": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
 
             for sidx, sname in enumerate(sheet_names, 1):
-                sheet_tree = ET.fromstring(z.read(sname))
+                sheet_tree = ET.fromstring(_safe_zip_read(z, sname))
                 sheet_rows: list[list[str]] = []
 
                 for row_node in sheet_tree.findall(".//x:row", ns):
                     cells: list[str] = []
                     for cell_node in row_node.findall(".//x:c", ns):
                         t_type = cell_node.attrib.get("t", "")
-                        v_elem = cell_node.find("x:v", ns)
-                        cell_val = ""
-                        if v_elem is not None and v_elem.text:
-                            if t_type == "s" and v_elem.text.isdigit():
-                                idx = int(v_elem.text)
-                                cell_val = shared_strings[idx] if idx < len(shared_strings) else v_elem.text
-                            else:
-                                cell_val = v_elem.text
-                        cells.append(cell_val)
-                    if cells:
+                        col_idx = _col_ref_to_index(cell_node.attrib.get("r", ""))
+                        if t_type == "inlineStr":
+                            cell_val = "".join(t.text for t in cell_node.findall(".//x:t", ns) if t.text)
+                        else:
+                            v_elem = cell_node.find("x:v", ns)
+                            cell_val = ""
+                            if v_elem is not None and v_elem.text:
+                                if t_type == "s" and v_elem.text.isdigit():
+                                    idx = int(v_elem.text)
+                                    cell_val = shared_strings[idx] if idx < len(shared_strings) else v_elem.text
+                                else:
+                                    cell_val = v_elem.text
+                        cleaned_val = _escape_md_cell(cell_val)
+                        if col_idx is not None:
+                            while len(cells) <= col_idx:
+                                cells.append("")
+                            cells[col_idx] = cleaned_val
+                        else:
+                            cells.append(cleaned_val)
+                    if any(cells):
                         sheet_rows.append(cells)
 
                 md_lines.append(f"## Sheet {sidx}\n")
@@ -311,13 +373,14 @@ def convert_xlsx_to_md(xlsx_path: Path, max_rows: int = 50) -> str:
                     continue
 
                 # Format as table
-                headers = sheet_rows[0]
+                width = max(len(r) for r in sheet_rows)
+                headers = sheet_rows[0] + [""] * (width - len(sheet_rows[0]))
                 md_lines.append("| " + " | ".join(headers) + " |")
-                md_lines.append("| " + " | ".join(["---"] * len(headers)) + " |")
+                md_lines.append("| " + " | ".join(["---"] * width) + " |")
 
                 for sheet_row in sheet_rows[1 : max_rows + 1]:
-                    padded = row_cells + [""] * (len(headers) - len(row_cells))
-                    md_lines.append("| " + " | ".join(padded[: len(headers)]) + " |")
+                    padded = sheet_row + [""] * (width - len(sheet_row))
+                    md_lines.append("| " + " | ".join(padded[:width]) + " |")
 
                 if len(sheet_rows) > max_rows + 1:
                     md_lines.append(f"\n_... [{len(sheet_rows) - max_rows - 1} rows truncated]_")
@@ -424,7 +487,7 @@ def convert_file_to_markdown(
     elif suffix in (".pptx", ".ppt"):
         result = convert_pptx_to_md(file_path, max_slides=max_pages)
     elif suffix == ".xlsx":
-        result = convert_xlsx_to_md(file_path)
+        result = convert_xlsx_to_md(file_path, max_sheets=max_pages)
     elif suffix in (".csv", ".tsv"):
         result = convert_csv_to_md(file_path)
     elif suffix == ".ipynb":
@@ -438,10 +501,15 @@ def convert_file_to_markdown(
         except Exception:
             result = file_path.read_text(encoding="utf-8", errors="replace")
     else:
-        # Fallback to reading as plain text/code
+        # Fallback to reading as plain text/code after binary guard
         try:
-            text = file_path.read_text(encoding="utf-8", errors="replace")
-            result = f"```{suffix.lstrip('.')}\n{text}\n```"
+            with open(file_path, "rb") as fh:
+                head = fh.read(1024)
+            if b"\x00" in head:
+                result = f"# Binary file skipped: {file_path.name}\n"
+            else:
+                text = file_path.read_text(encoding="utf-8", errors="replace")
+                result = f"```{suffix.lstrip('.')}\n{text}\n```"
         except Exception as e:
             result = f"# Error reading file {file_path.name}: {e}\n"
 
@@ -480,7 +548,7 @@ def main() -> int:
     args = parser.parse_args()
     target_path = Path(args.target).resolve()
 
-    if not target_path.exists():
+    if not target_path.is_file():
         print(f"Error: Target file does not exist: {target_path}", file=sys.stderr)
         return 1
 

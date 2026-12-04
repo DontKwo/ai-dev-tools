@@ -11,23 +11,39 @@ import sys
 from pathlib import Path
 from typing import Any
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-BLUEPRINT_DIR = REPO_ROOT / "templates" / "repo_blueprint"
-LINTER_SCRIPT = REPO_ROOT / "scripts" / "ai_linter.py"
-LINK_CHECKER_SCRIPT = REPO_ROOT / "scripts" / "link_checker.py"
+if __package__ in (None, ""):
+    _pkg_parent = str(Path(__file__).resolve().parent.parent)
+    if _pkg_parent not in sys.path:
+        sys.path.insert(0, _pkg_parent)
+
+from scripts.paths import get_package_root, get_resource_path, get_scripts_dir
+
+REPO_ROOT = get_package_root()
+BLUEPRINT_DIR = get_resource_path("templates", "repo_blueprint")
+LINTER_SCRIPT = get_scripts_dir() / "ai_linter.py"
+LINK_CHECKER_SCRIPT = get_scripts_dir() / "link_checker.py"
 
 IGNORED_OWNED_REPOS = {"portfolio", "corpus", "lastbook", "stabileo"}
 
 
 def _sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    try:
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+    except OSError:
+        return ""
 
 
 def discover_project_repos(projects_dir: Path) -> list[Path]:
     """Return sorted git repositories under projects_dir excluding ignored/external clones."""
+    if not projects_dir.is_dir():
+        return []
     repos: list[Path] = []
-    for child in sorted(projects_dir.iterdir(), key=lambda p: p.name.lower()):
-        if not child.is_dir() or child.name in IGNORED_OWNED_REPOS:
+    try:
+        entries = sorted(projects_dir.iterdir(), key=lambda p: p.name.lower())
+    except OSError:
+        return repos
+    for child in entries:
+        if child.is_symlink() or not child.is_dir() or child.name in IGNORED_OWNED_REPOS:
             continue
         if (child / ".git").exists():
             repos.append(child)
@@ -57,14 +73,19 @@ def check_repo_standard_compliance(repo_dir: Path) -> dict[str, Any]:
     license_ok = False
     lic_path = repo_dir / "LICENSE"
     if lic_path.is_file():
-        lic_txt = lic_path.read_text(encoding="utf-8", errors="ignore")
-        license_ok = "MIT License" in lic_txt and "DontKwo" in lic_txt
+        try:
+            lic_txt = lic_path.read_text(encoding="utf-8", errors="ignore")
+            license_ok = "MIT License" in lic_txt and "DontKwo" in lic_txt
+        except OSError:
+            license_ok = False
 
     dual_brand_ok = False
     logo_path = repo_dir / "assets" / "logo.png"
     icon_path = repo_dir / "assets" / "icon.png"
     if logo_path.is_file() and icon_path.is_file():
-        dual_brand_ok = _sha256(logo_path) != _sha256(icon_path)
+        logo_hash = _sha256(logo_path)
+        icon_hash = _sha256(icon_path)
+        dual_brand_ok = bool(logo_hash and icon_hash and logo_hash != icon_hash)
 
     screenshots = list((repo_dir / "assets" / "screenshots").glob("*.png")) if (repo_dir / "assets" / "screenshots").is_dir() else []
 
@@ -81,6 +102,8 @@ def check_repo_standard_compliance(repo_dir: Path) -> dict[str, Any]:
 
 def standardize_repo(repo_dir: Path, app_name: str, dry_run: bool = False) -> list[str]:
     """Scaffold missing MIT LICENSE, SECURITY.md, and Installation guides from repo_blueprint."""
+    if not BLUEPRINT_DIR.is_dir():
+        raise FileNotFoundError(f"Blueprint templates directory missing: {BLUEPRINT_DIR}")
     actions: list[str] = []
     repo_slug = repo_dir.name
     replacements = {
@@ -96,7 +119,13 @@ def standardize_repo(repo_dir: Path, app_name: str, dry_run: bool = False) -> li
 
     license_dest = repo_dir / "LICENSE"
     mit_text = (BLUEPRINT_DIR / "LICENSE_MIT.txt").read_text(encoding="utf-8")
-    if not license_dest.is_file() or license_dest.read_text(encoding="utf-8", errors="ignore") != mit_text:
+    existing_lic = ""
+    if license_dest.is_file():
+        try:
+            existing_lic = license_dest.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            existing_lic = ""
+    if not license_dest.is_file() or existing_lic != mit_text:
         actions.append("Write LICENSE (MIT)")
         if not dry_run:
             license_dest.write_text(mit_text, encoding="utf-8")
@@ -124,7 +153,12 @@ def standardize_repo(repo_dir: Path, app_name: str, dry_run: bool = False) -> li
         if not dry_run:
             install_dest.write_text(render("INSTALLATION.md"), encoding="utf-8")
 
-    readme_text = readme_dest.read_text(encoding="utf-8", errors="ignore") if readme_dest.is_file() else ""
+    readme_text = ""
+    if readme_dest.is_file():
+        try:
+            readme_text = readme_dest.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            readme_text = ""
     if ".apk" in readme_text.lower() or (repo_dir / "android").is_dir() or (repo_dir / "app" / "build.gradle.kts").is_file():
         apk_dest = docs_dir / "APK_INSTALLATION.md"
         if not apk_dest.is_file():
@@ -132,7 +166,14 @@ def standardize_repo(repo_dir: Path, app_name: str, dry_run: bool = False) -> li
             if not dry_run:
                 apk_dest.write_text(render("APK_INSTALLATION.md"), encoding="utf-8")
 
-    if (repo_dir / "pyproject.toml").is_file() or "uv run" in ((repo_dir / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8", errors="ignore") if (repo_dir / ".github" / "workflows" / "ci.yml").is_file() else ""):
+    ci_file = repo_dir / ".github" / "workflows" / "ci.yml"
+    ci_text = ""
+    if ci_file.is_file():
+        try:
+            ci_text = ci_file.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            ci_text = ""
+    if (repo_dir / "pyproject.toml").is_file() or "uv run" in ci_text:
         uv_dest = docs_dir / "UV_INSTALLATION.md"
         if not uv_dest.is_file():
             actions.append("Create docs/UV_INSTALLATION.md")
@@ -149,34 +190,36 @@ def _fetch_live_github_status(repo_slug: str, owner: str = "DontKwo") -> tuple[s
     ci_state = "N/A"
     rel_state = "N/A"
     full_repo = f"{owner}/{repo_slug}"
-    run_res = subprocess.run(
-        ["gh", "run", "list", "-R", full_repo, "--limit", "1", "--json", "conclusion,status"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if run_res.returncode == 0 and run_res.stdout.strip():
-        try:
+    try:
+        run_res = subprocess.run(
+            ["gh", "run", "list", "-R", full_repo, "--limit", "1", "--json", "conclusion,status"],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=15,
+        )
+        if run_res.returncode == 0 and run_res.stdout.strip():
             runs = json.loads(run_res.stdout)
             if runs:
                 ci_state = str(runs[0].get("conclusion") or runs[0].get("status") or "unknown")
-        except json.JSONDecodeError:
-            ci_state = "ERR"
+    except (OSError, subprocess.SubprocessError, json.JSONDecodeError):
+        ci_state = "ERR"
 
-    rel_res = subprocess.run(
-        ["gh", "release", "view", "-R", full_repo, "--json", "tagName,assets"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if rel_res.returncode == 0 and rel_res.stdout.strip():
-        try:
+    try:
+        rel_res = subprocess.run(
+            ["gh", "release", "view", "-R", full_repo, "--json", "tagName,assets"],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=15,
+        )
+        if rel_res.returncode == 0 and rel_res.stdout.strip():
             rel_data = json.loads(rel_res.stdout)
             tag_name = str(rel_data.get("tagName") or "none")
             asset_count = len(rel_data.get("assets", []))
             rel_state = f"{tag_name} ({asset_count})"
-        except json.JSONDecodeError:
-            rel_state = "ERR"
+    except (OSError, subprocess.SubprocessError, json.JSONDecodeError):
+        rel_state = "ERR"
     return ci_state, rel_state
 
 
@@ -231,6 +274,9 @@ def init_repo(repo_dir: Path, app_name: str, dry_run: bool = False) -> list[str]
 
 def run_status_all(projects_dir: Path, run_linter: bool = True, as_json: bool = False, check_live: bool = False) -> int:
     """Print cross-repository unification compliance table across all owned repositories."""
+    if not projects_dir.is_dir():
+        sys.stderr.write(f"Error: Projects directory does not exist: {projects_dir}\n")
+        return 1
     repos = discover_project_repos(projects_dir)
     rows: list[dict[str, Any]] = []
     for repo_dir in repos:
@@ -239,9 +285,23 @@ def run_status_all(projects_dir: Path, run_linter: bool = True, as_json: bool = 
         link_status = "SKIP"
         if run_linter:
             runner = ["uv", "run", "--no-project", "python"] if shutil.which("uv") else [sys.executable]
-            lint_res = subprocess.run(runner + [str(LINTER_SCRIPT), ".", "--level", "strict", "--full", "--no-cache"], cwd=repo_dir, capture_output=True, text=True, check=False)
+            lint_res = subprocess.run(
+                runner + [str(LINTER_SCRIPT), ".", "--level", "strict", "--full", "--no-cache"],
+                cwd=repo_dir,
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=120,
+            )
             lint_status = "CLEAN" if lint_res.returncode == 0 else "FAIL"
-            link_res = subprocess.run(runner + [str(LINK_CHECKER_SCRIPT), "."], cwd=repo_dir, capture_output=True, text=True, check=False)
+            link_res = subprocess.run(
+                runner + [str(LINK_CHECKER_SCRIPT), "."],
+                cwd=repo_dir,
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=60,
+            )
             link_status = "OK" if link_res.returncode == 0 else "FAIL"
         info["lint"] = lint_status
         info["links"] = link_status
@@ -252,14 +312,14 @@ def run_status_all(projects_dir: Path, run_linter: bool = True, as_json: bool = 
         rows.append(info)
 
     if as_json:
-        print(json.dumps(rows, indent=2))  # noqa: 25
+        sys.stdout.write(json.dumps(rows, indent=2) + "\n")
     else:
         header = f"{'Repository':<20} {'MIT':<5} {'Brand':<6} {'Shots':<6} {'Lint':<6} {'Links':<6}"
         if check_live:
             header += f" {'CI':<10} {'Release':<14}"
         header += " Missing/Root Issues"
-        print(header)  # noqa: 25
-        print("-" * (118 if check_live else 92))  # noqa: 25
+        sys.stdout.write(header + "\n")
+        sys.stdout.write("-" * (118 if check_live else 92) + "\n")
         for row in rows:
             issues = ", ".join(row["missing"] + [f"BANNED:{item}" for item in row["banned_root"]]) or "None"
             line = (
@@ -273,7 +333,7 @@ def run_status_all(projects_dir: Path, run_linter: bool = True, as_json: bool = 
             if check_live:
                 line += f" {row.get('ci', 'N/A'):<10} {row.get('release', 'N/A'):<14}"
             line += f" {issues}"
-            print(line)  # noqa: 25
+            sys.stdout.write(line + "\n")
     return 0 if all(item["compliant"] and item["lint"] in ("CLEAN", "SKIP") and item["links"] in ("OK", "SKIP") for item in rows) else 1
 
 
@@ -302,15 +362,22 @@ def main() -> int:
         return run_status_all(args.projects_dir, run_linter=not args.no_lint, as_json=args.json, check_live=args.live)
 
     target_dir = Path(getattr(args, "target", ".")).resolve()
+    if not target_dir.is_dir():
+        sys.stderr.write(f"Error: Target directory does not exist: {target_dir}\n")
+        return 1
     app_name = getattr(args, "app_name", "") or target_dir.name
-    if args.cmd == "init-repo":
-        actions = init_repo(target_dir, app_name, dry_run=getattr(args, "dry_run", False))
-    else:
-        actions = standardize_repo(target_dir, app_name, dry_run=getattr(args, "dry_run", False))
+    try:
+        if args.cmd == "init-repo":
+            actions = init_repo(target_dir, app_name, dry_run=getattr(args, "dry_run", False))
+        else:
+            actions = standardize_repo(target_dir, app_name, dry_run=getattr(args, "dry_run", False))
+    except (OSError, FileNotFoundError) as err:
+        sys.stderr.write(f"Error: {err}\n")
+        return 1
     for action in actions:
-        print(f"[+] {action}")  # noqa: 25
+        sys.stdout.write(f"[+] {action}\n")
     if not actions:
-        print("[OK] Target repository already has all scaffolded files.")  # noqa: 25
+        sys.stdout.write("[OK] Target repository already has all scaffolded files.\n")
     return 0
 
 

@@ -1,0 +1,5 @@
+interface:
+  display_name: "Prompt"
+  short_description: "Draft a copy-paste-ready prompt for another AI instance without executing or..."
+policy:
+  allow_implicit_invocation: false

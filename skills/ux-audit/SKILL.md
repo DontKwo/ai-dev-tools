@@ -1,7 +1,6 @@
 ---
 name: ux-audit
-description: >-
-  Proactively audit user interfaces for responsiveness, contrast, accessibility, performance, and interaction friction without waiting for bug reports. Use when building or modifying user-facing apps.
+description: Proactively audit UIs for responsiveness, WCAG contrast, accessibility, focus, and interaction friction.
 ---
 
 # UX Audit

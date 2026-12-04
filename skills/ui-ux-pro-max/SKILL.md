@@ -24,3 +24,8 @@ Apply comprehensive interface reasoning rules, aesthetic styles, and accessible 
 4. **Data Visualization**:
    - Format charts with clear legend positions, distinct line strokes, and high-contrast tooltip backgrounds.
    - Restrict simultaneous palette colors on graphs to 5 distinct hues.
+
+## Knowledge Lookup Tools
+
+- CLI: `adt design "<query>" [-c styles|colors|typography|ux|impeccable|all] [--json]` (`scripts/ui_ux_search.py`)
+- MCP: `lookup_ui_ux_design` (`{"query": "<query>", "category": "all"}`)

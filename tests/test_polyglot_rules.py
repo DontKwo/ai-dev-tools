@@ -34,7 +34,7 @@ class TestPolyglotRules(unittest.TestCase):
         self.assertEqual(ai_linter.noqa_codes("<!-- noqa: 98 -->"), {98})
         self.assertEqual(ai_linter.noqa_codes("/* noqa */"), "ALL")
         self.assertNotIn(15, self._scan("clean.ts", "if (val == null) {} /* noqa: 15, 9 */\n"))
-        self.assertNotIn(24, self._scan("query.sql", "-- TODO: keep\n" if False else "SELECT 1; -- TODO: x -- noqa: 24\n"))
+        self.assertNotIn(24, self._scan("query.sql", "SELECT 1; -- TODO: x -- noqa: 24\n"))
 
     def test_polyglot_core_rules_table(self) -> None:
         cases: list[tuple[str, str, int]] = [
@@ -233,6 +233,17 @@ class TestPolyglotRules(unittest.TestCase):
             self.assertTrue(doctor.heal_config_file(info))
             self.assertIn("ai_linter.py", cfg.read_text(encoding="utf-8"))
             self.assertNotIn(old_name, cfg.read_text(encoding="utf-8"))
+
+    def test_false_positive_and_noqa_guards(self) -> None:
+        self.assertEqual(ai_linter.noqa_codes("# noqa E501"), set())
+        self.assertEqual(ai_linter.noqa_codes("# noqa: 25 - port 92"), {25})
+        css_codes = self._scan("theme.css", "@media (min-width: 768px) { #card-header:hover { color: var(--fg); } }\n")
+        self.assertNotIn(43, css_codes)
+        self.assertNotIn(2, css_codes)
+        jsx_codes = self._scan("Btn.tsx", "<button type='button' onClick={() => run(items.map((it) => <span key={it.id}>x</span>))}>Go</button>\n")
+        self.assertNotIn(98, jsx_codes)
+        rust_codes = self._scan("math_test.rs", "#[test]\nfn adds() {\n    assert_eq!(1 + 1, 2);\n}\n")
+        self.assertNotIn(114, rust_codes)
 
 
 if __name__ == "__main__":

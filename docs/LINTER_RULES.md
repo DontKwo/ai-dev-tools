@@ -60,9 +60,13 @@ The linter provides tiered verification profiles. Strict evaluation remains the 
 
 | Profile | Level | Default Skips | Description |
 |:---|:---|:---|:---|
-| **`strict` (Default)** | `strict` | None | All 112 rules active: AST safety, type hints, anti-slop, UI quality, repo standards, and structural cleanliness. |
+| **`full`** | `full` | None | All 115 rules active including runtime evidence, module graph, and full UI matrices. |
+| **`strict` (Default)** | `strict` | None | Core AST safety, type hints, anti-slop, UI static rules, repo standards, and cleanliness. |
 | **`standard`** | `standard` | 1, 5, 17, 38 | Core AST safety, hallucination guards, dependencies, and secrets; relaxes prose style, comment limits, and single-letter variable checks. |
-| **`safe`** | `standard` | 1, 2, 3, 4, 5, 6, 7, 8, 11, 17, 18, 19, 23, 24, 25, 28, 31, 33, 34, 38 | Essential runtime safety: catches crashes, bad syntax, hallucinated imports, and secrets without enforcing style opinions. |
+| **`safe`** | `standard` | 1, 2, 3, 4, 5, 6, 7, 8, 11, 17, 18, 19, 23, 24, 25, 28, 31, 33, 34, 38, 41, 44, 113 | Essential runtime safety: catches crashes, bad syntax, hallucinated imports, and secrets without enforcing style opinions. |
+| **`minimal`** | `safe` | None | Safe-level core AST runtime crashes, syntax, dependencies, and secrets only (`--level safe`). |
+
+Note: `--level safe` (passed directly to `ai_linter.py`) restricts execution strictly to safe runtime/security AST checks, whereas `--profile safe` (`adt lint --profile safe`) expands to `--level standard` with the opinionated styling rule skips above.
 
 ### CLI Profile Selection
 
@@ -159,7 +163,7 @@ only = []
 | **40** | Code Cleanliness | Docstring bloat on simple function or ruff violation | Avoid multi-line docstrings on short math helpers; run standard linter. |
 | **41** | Style | Heavy AI divider banners (`######`, `======`) | Replace with concise single-line comment. |
 | **42** | Engineering | Cryptic micro-optimization in loop or comprehension | Use straightforward forward loops over nested walrus generators. |
-| **43** | Engineering | Missing physical units or unit suffix on constant | Add unit suffix (`_kg`, `_m`, `_pa`, `_kw`) or comment. |
+| **43** | Code Quality | Duplicate literal keys in dict/object or duplicate CSS properties in rule block | Remove or rename duplicate keys/properties. |
 | **44** | Style | Artificial equation line break when under 140 characters | Keep expressions on a single horizontal line up to 140 chars. |
 | **45** | Engineering | Over-engineered OOP in numerical code | Favor plain dictionaries and data structures over abstract base classes. |
 | **46** | UI / Identity | Control without stable ID matching id_pattern | Assign a unique stable ID (screen.action format). |
@@ -229,18 +233,21 @@ only = []
 | **110** | Platform Sections | Installation or runtime guide missing explicit `### Windows`, `### macOS`, and `### Linux` sections | Add explicit per-platform subsections (or set `[project] single_os` in `.aitools.toml` for single-OS apps). |
 | **111** | Unified GUI Stack | Application imports disallowed legacy toolkits (`tkinter`, `PyQt5/6`, `PySide2/6`, `wx`) <!-- noqa: 8 --> | Migrate UI to the unified HTML/React WebView desktop architecture or native Jetpack Compose. |
 | **112** | Binary Self-Test | Desktop binary build missing `--self-test` startup and health check verification | Implement `--self-test` flag in desktop entrypoint and execute it in `.github/workflows/ci.yml`. |
+| **113** | Prose Polish | Staged openers, forced 3+ triads, or 5+ consecutive bold-lead list items (`- **Label**: ...`) | Rewrite openings directly, vary rhythm, and use tables or plain bullets instead of repetitive bold-lead dumps. |
+| **114** | Test Coverage | Test function contains zero assertions or verification calls (empty or smoke-only test body) | Add explicit behavioral assertions (or `pytest.raises` / `assertRaises`) verifying observable outputs or failure modes. |
+| **115** | Network Errors | Frontend `fetch(...)` call lacks try/catch or response status/error handling | Check `response.ok`, catch rejection errors, and render user-visible error state. |
 
 ---
 
 ## Supported Languages & UI Frameworks
 
 The linter scans code across multiple ecosystems:
-- **Python**: `.py` (Full AST, typing, PyQt/PySide, Tkinter, wxPython, Textual, Kivy)
-- **Web & Hybrid Desktop Frontend**: `.js`, `.jsx`, `.ts`, `.tsx`, `.mjs`, `.cjs`, `.html`, `.htm`, `.css`, `.scss`, `.sass`, `.less`, `.pcss`, `.vue`, `.svelte`, `.astro`, `.mdx`, `.razor`, `.cshtml`, `.svg` (Plain Web, React, Vue, Svelte, Electron, pywebview, Tauri)
-- **Mobile**: Kotlin/Java (`.kt`, `.kts`, `.java`, `res/layout/*.xml` for Android Views and Jetpack Compose), Dart (`.dart` for Flutter), Swift/Objective-C (`.swift`, `.m`, `.mm` for SwiftUI and UIKit)
-- **Systems, Native GUI & Desktop**: `.c`, `.cpp`, `.cc`, `.cxx`, `.h`, `.hpp`, `.hh`, `.cu`, `.cuh`, `.ui`, `.qml`, `.blp`, `.glade` (C/C++ Qt, GTK, Dear ImGui, wxWidgets, JUCE), `.rs`, `.slint` (Rust egui, iced, Slint, Dioxus, Leptos, gtk4), `.xaml`, `.axaml`, `.cs`, `.fs` (.NET, WPF, Avalonia, MAUI), `.go`, `.zig`, `.scala`, `.groovy`, `.rb`, `.php`, `.lua`, `.ex`, `.exs`, `.hs`, `.jl`, `.r`, `.f90`, `.f95`, `.sql`
-- **Shell & Automation**: `.sh`, `.bash`, `.zsh`, `.fish`, `.ps1`, `.psm1`, `.bat`, `.cmd`
-- **Documentation**: `.md`, `.txt`, `.rst`
+- Python: `.py` (Full AST, typing, PyQt/PySide, Tkinter, wxPython, Textual, Kivy)
+- Web & Hybrid Desktop Frontend: `.js`, `.jsx`, `.ts`, `.tsx`, `.mjs`, `.cjs`, `.html`, `.htm`, `.css`, `.scss`, `.sass`, `.less`, `.pcss`, `.vue`, `.svelte`, `.astro`, `.mdx`, `.razor`, `.cshtml`, `.svg` (Plain Web, React, Vue, Svelte, Electron, pywebview, Tauri)
+- Mobile: Kotlin/Java (`.kt`, `.kts`, `.java`, `res/layout/*.xml` for Android Views and Jetpack Compose), Dart (`.dart` for Flutter), Swift/Objective-C (`.swift`, `.m`, `.mm` for SwiftUI and UIKit)
+- Systems, Native GUI & Desktop: `.c`, `.cpp`, `.cc`, `.cxx`, `.h`, `.hpp`, `.hh`, `.cu`, `.cuh`, `.ui`, `.qml`, `.blp`, `.glade` (C/C++ Qt, GTK, Dear ImGui, wxWidgets, JUCE), `.rs`, `.slint` (Rust egui, iced, Slint, Dioxus, Leptos, gtk4), `.xaml`, `.axaml`, `.cs`, `.fs` (.NET, WPF, Avalonia, MAUI), `.go`, `.zig`, `.scala`, `.groovy`, `.rb`, `.php`, `.lua`, `.ex`, `.exs`, `.hs`, `.jl`, `.r`, `.f90`, `.f95`, `.sql`
+- Shell & Automation: `.sh`, `.bash`, `.zsh`, `.fish`, `.ps1`, `.psm1`, `.bat`, `.cmd`
+- Documentation: `.md`, `.txt`, `.rst`
 
 ---
 

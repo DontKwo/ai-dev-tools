@@ -2,18 +2,18 @@
 """Type Annotation Booster.
 Analyzes unannotated Python functions (Rule 11) and safely infers type annotations
 from default values, return expressions, and control flow.
-
-Guarantees 100% safety:
-- Never touches existing explicit annotations.
-- Skips 'self' and 'cls' parameter annotations per PEP 484.
-- Safe AST round-trip verification: validates syntax with ast.parse before writing.
-- Dry-run by default: previews all inferred signatures before applying.
 """
 import ast
 import argparse
+import io
+import os
 import sys
+import tokenize
 from pathlib import Path
 from typing import NamedTuple
+
+IGNORED_BOOST_DIRS = {".git", ".venv", "venv", "__pycache__", "build", "dist", ".pytest_cache", ".ruff_cache"}
+MAX_BOOST_FILE_BYTES = 5 * 1024 * 1024
 
 
 class InferredFunction(NamedTuple):
@@ -59,28 +59,23 @@ def collect_return_types(fn_node: ast.FunctionDef | ast.AsyncFunctionDef) -> lis
 
     class ReturnVisitor(ast.NodeVisitor):
         def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
-            # Do not enter nested functions
             return None
 
         def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None:
-            # Do not enter nested async functions
             return None
 
         def visit_ClassDef(self, node: ast.ClassDef) -> None:
-            # Do not enter nested classes
             return None
 
         def visit_Return(self, node: ast.Return) -> None:
             if node.value is None:
                 returns.append("None")
             else:
-                lit_type = infer_literal_type(node.value)
-                returns.append(lit_type)
+                returns.append(infer_literal_type(node.value))
 
     visitor = ReturnVisitor()
     for stmt in fn_node.body:
         visitor.visit(stmt)
-
     return returns
 
 
@@ -89,52 +84,73 @@ def infer_return_annotation(
 ) -> str | None:
     """Infer the return type annotation string for a function."""
     if fn_node.returns is not None:
-        return None  # Already annotated
+        return None
 
     returns = collect_return_types(fn_node)
-
-    if not returns:
-        # No return statements at all -> returns None
-        return "None"
-
-    # If all returns are None
-    if all(ret_type == "None" for ret_type in returns):
+    if not returns or all(ret_type == "None" for ret_type in returns):
         return "None"
 
     non_none_returns = [ret_type for ret_type in returns if ret_type != "None"]
     has_none = "None" in returns
-
-    # If all non-none returns share the same inferred type
     unique_types = set(non_none_returns)
     if len(unique_types) == 1 and None not in unique_types:
         t = non_none_returns[0]
-        if has_none:
-            return f"{t} | None"
-        return t
+        return f"{t} | None" if has_none else t
 
-    if fallback_any:
-        return "Any"
-
-    return None
+    return "Any" if fallback_any else None
 
 
 def find_signature_bounds(lines: list[str], start_lineno: int) -> int:
     """Find the 1-indexed line number where the function signature ends (colon)."""
+    snippet = "".join(lines[start_lineno - 1 :])
     paren_depth = 0
-    in_signature = False
-    for i in range(start_lineno - 1, len(lines)):
-        line = lines[i]
-        # Ignore comments
-        clean_line = line.split("#", 1)[0]
-        for ch in clean_line:
-            if ch == "(":
-                paren_depth += 1
-                in_signature = True
-            elif ch == ")":
-                paren_depth -= 1
-            elif ch == ":" and in_signature and paren_depth == 0:
-                return i + 1
+    seen_open_paren = False
+    try:
+        for tok in tokenize.generate_tokens(io.StringIO(snippet).readline):
+            if tok.type == tokenize.OP:
+                if tok.string == "(":
+                    paren_depth += 1
+                    seen_open_paren = True
+                elif tok.string == ")":
+                    paren_depth -= 1
+                elif tok.string == ":" and seen_open_paren and paren_depth == 0:
+                    return start_lineno + tok.start[0] - 1
+    except (tokenize.TokenError, IndentationError):
+        return start_lineno
     return start_lineno
+
+
+def _format_positional_arg(
+    arg: ast.arg,
+    default_node: ast.AST | None,
+    fallback_any: bool,
+) -> tuple[str, int]:
+    arg_name = arg.arg
+    if arg_name in ("self", "cls") and arg.annotation is None and default_node is None:
+        return arg_name, 0
+
+    default_val = ast.unparse(default_node) if default_node is not None else None
+    if arg.annotation is not None:
+        ann_str = ast.unparse(arg.annotation)
+        if default_val is not None:
+            return f"{arg_name}: {ann_str} = {default_val}", 0
+        return f"{arg_name}: {ann_str}", 0
+
+    inferred: str | None = None
+    if default_node is not None:
+        inferred = infer_literal_type(default_node)
+        if inferred == "None":
+            inferred = "Any | None" if fallback_any else None
+    if not inferred and fallback_any:
+        inferred = "Any"
+
+    if inferred:
+        if default_val is not None:
+            return f"{arg_name}: {inferred} = {default_val}", 1
+        return f"{arg_name}: {inferred}", 1
+    if default_val is not None:
+        return f"{arg_name}={default_val}", 0
+    return arg_name, 0
 
 
 def boost_function_signature(
@@ -147,58 +163,20 @@ def boost_function_signature(
     orig_lines = lines[fn_node.lineno - 1 : sig_end_lineno]
     orig_sig = "".join(orig_lines).rstrip()
 
-    # Determine parameter defaults mapping
     args = fn_node.args
-    defaults_offset = len(args.args) - len(args.defaults)
+    combined_pos = list(args.posonlyargs) + list(args.args)
+    defaults_offset = len(combined_pos) - len(args.defaults)
     params_changed = 0
-
     new_args_list: list[str] = []
 
-    for i, arg in enumerate(args.args):
-        arg_name = arg.arg
-        # Skip self / cls
-        if arg_name in ("self", "cls"):
-            new_args_list.append(arg_name)
-            continue
+    for i, arg in enumerate(combined_pos):
+        default_node = args.defaults[i - defaults_offset] if i >= defaults_offset else None
+        formatted, changed = _format_positional_arg(arg, default_node, fallback_any)
+        params_changed += changed
+        new_args_list.append(formatted)
+        if args.posonlyargs and i == len(args.posonlyargs) - 1:
+            new_args_list.append("/")
 
-        # If already annotated, keep original
-        if arg.annotation is not None:
-            ann_str = ast.unparse(arg.annotation)
-            default_val = None
-            if i >= defaults_offset:
-                default_val = ast.unparse(args.defaults[i - defaults_offset])
-            if default_val is not None:
-                new_args_list.append(f"{arg_name}: {ann_str} = {default_val}")
-            else:
-                new_args_list.append(f"{arg_name}: {ann_str}")
-            continue
-
-        # Try to infer from default value
-        inferred = None
-        default_val = None
-        if i >= defaults_offset:
-            default_node = args.defaults[i - defaults_offset]
-            default_val = ast.unparse(default_node)
-            inferred = infer_literal_type(default_node)
-            if inferred == "None":
-                inferred = "Any | None" if fallback_any else None
-
-        if not inferred and fallback_any:
-            inferred = "Any"
-
-        if inferred:
-            params_changed += 1
-            if default_val is not None:
-                new_args_list.append(f"{arg_name}: {inferred} = {default_val}")
-            else:
-                new_args_list.append(f"{arg_name}: {inferred}")
-        else:
-            if default_val is not None:
-                new_args_list.append(f"{arg_name}={default_val}")
-            else:
-                new_args_list.append(arg_name)
-
-    # Varargs and Kwargs
     if args.vararg:
         if args.vararg.annotation:
             new_args_list.append(f"*{args.vararg.arg}: {ast.unparse(args.vararg.annotation)}")
@@ -207,43 +185,13 @@ def boost_function_signature(
             params_changed += 1
         else:
             new_args_list.append(f"*{args.vararg.arg}")
+    elif args.kwonlyargs:
+        new_args_list.append("*")
 
-    # Kwonly args
-    kw_defaults_map = {
-        arg.arg: default
-        for arg, default in zip(args.kwonlyargs, args.kw_defaults)
-        if default is not None
-    }
-    for kwarg in args.kwonlyargs:
-        kw_name = kwarg.arg
-        if kwarg.annotation:
-            ann_str = ast.unparse(kwarg.annotation)
-            if kw_name in kw_defaults_map:
-                new_args_list.append(f"{kw_name}: {ann_str} = {ast.unparse(kw_defaults_map[kw_name])}")
-            else:
-                new_args_list.append(f"{kw_name}: {ann_str}")
-        else:
-            inferred = None
-            def_str = None
-            if kw_name in kw_defaults_map:
-                def_node = kw_defaults_map[kw_name]
-                def_str = ast.unparse(def_node)
-                inferred = infer_literal_type(def_node)
-
-            if not inferred and fallback_any:
-                inferred = "Any"
-
-            if inferred:
-                params_changed += 1
-                if def_str is not None:
-                    new_args_list.append(f"{kw_name}: {inferred} = {def_str}")
-                else:
-                    new_args_list.append(f"{kw_name}: {inferred}")
-            else:
-                if def_str is not None:
-                    new_args_list.append(f"{kw_name}={def_str}")
-                else:
-                    new_args_list.append(kw_name)
+    for kwarg, default_node in zip(args.kwonlyargs, args.kw_defaults):
+        formatted, changed = _format_positional_arg(kwarg, default_node, fallback_any)
+        params_changed += changed
+        new_args_list.append(formatted)
 
     if args.kwarg:
         if args.kwarg.annotation:
@@ -254,7 +202,6 @@ def boost_function_signature(
         else:
             new_args_list.append(f"**{args.kwarg.arg}")
 
-    # Return annotation
     return_changed = False
     ret_annotation = None
     if fn_node.returns is not None:
@@ -268,7 +215,6 @@ def boost_function_signature(
     if params_changed == 0 and not return_changed:
         return None
 
-    # Construct clean signature with proper leading indentation
     prefix = "async def " if isinstance(fn_node, ast.AsyncFunctionDef) else "def "
     indent = " " * fn_node.col_offset
     args_str = ", ".join(new_args_list)
@@ -278,6 +224,36 @@ def boost_function_signature(
     return orig_sig, boosted_sig, params_changed, return_changed
 
 
+def _has_any_import(tree: ast.AST) -> bool:
+    for node in getattr(tree, "body", []):
+        if isinstance(node, ast.ImportFrom) and node.module == "typing":
+            if any(al.name in ("Any", "*") for al in node.names):
+                return True
+        elif isinstance(node, ast.Import):
+            if any(al.name == "typing" for al in node.names):
+                return True
+    return False
+
+
+def _find_import_insert_index(lines: list[str], tree: ast.AST) -> int:
+    insert_idx = 0
+    for node in getattr(tree, "body", []):
+        if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str):
+            insert_idx = getattr(node, "end_lineno", node.lineno)
+        elif isinstance(node, ast.ImportFrom) and node.module == "__future__":
+            insert_idx = getattr(node, "end_lineno", node.lineno)
+        else:
+            break
+    if insert_idx == 0:
+        for idx, line in enumerate(lines):
+            stripped = line.strip()
+            if stripped.startswith("#!") or "coding:" in stripped:
+                insert_idx = idx + 1
+            else:
+                break
+    return insert_idx
+
+
 def boost_file(
     file_path: Path,
     fix: bool = False,
@@ -285,21 +261,24 @@ def boost_file(
 ) -> tuple[int, list[InferredFunction]]:
     """Scan and optionally boost type annotations in a file."""
     try:
-        content = file_path.read_text(encoding="utf-8", errors="replace")
+        if file_path.is_symlink() or not file_path.is_file():
+            return 0, []
+        if file_path.stat().st_size > MAX_BOOST_FILE_BYTES:
+            return 0, []
+        with open(file_path, "rb") as fh:
+            if b"\x00" in fh.read(1024):
+                return 0, []
+        content = file_path.read_text(encoding="utf-8")
         tree = ast.parse(content, filename=str(file_path))
-    except (SyntaxError, UnicodeDecodeError):
+    except (SyntaxError, UnicodeDecodeError, OSError):
         return 0, []
 
     lines = content.splitlines(keepends=True)
     inferred_list: list[InferredFunction] = []
 
-    # Collect all functions in file
-    functions: list[ast.FunctionDef | ast.AsyncFunctionDef] = []
-    for node in ast.walk(tree):
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            functions.append(node)
-
-    # Sort descending by line number to replace cleanly from bottom to top
+    functions: list[ast.FunctionDef | ast.AsyncFunctionDef] = [
+        node for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+    ]
     functions.sort(key=lambda fn: fn.lineno, reverse=True)
 
     uses_any = False
@@ -326,44 +305,42 @@ def boost_file(
 
         if fix:
             sig_end = find_signature_bounds(lines, fn.lineno)
-            # Replace signature lines
             ending = "\n" if lines[fn.lineno - 1].endswith("\n") else ""
             lines[fn.lineno - 1 : sig_end] = [boosted_sig + ending]
 
     if fix and inferred_list:
-        # If 'Any' was introduced, check if 'from typing import Any' is present
-        if uses_any:
-            full_code = "".join(lines)
-            if "from typing import" not in full_code and "import typing" not in full_code:
-                # Add import at top
-                insert_idx = 0
-                for idx, line in enumerate(lines):
-                    stripped = line.strip()
-                    if stripped.startswith("#!") or "coding:" in stripped:
-                        insert_idx = idx + 1
-                    elif stripped.startswith('"""') or stripped.startswith("'''"):
-                        delim = '"""' if '"""' in stripped else "'''"
-                        if stripped.count(delim) >= 2:
-                            insert_idx = idx + 1
-                            break
-                        for doc_end in range(idx + 1, len(lines)):
-                            if delim in lines[doc_end]:
-                                insert_idx = doc_end + 1
-                                break
-                        break
-                lines.insert(insert_idx, "from typing import Any\n")
+        if uses_any and not _has_any_import(tree):
+            insert_idx = _find_import_insert_index(lines, tree)
+            lines.insert(insert_idx, "from typing import Any\n")
 
         new_content = "".join(lines)
-        # Guarantee behavior: Verify AST validity
         try:
             ast.parse(new_content, filename=str(file_path))
-        except SyntaxError as e:
-            print(f"Error: AST validation failed after boosting {file_path}: {e}", file=sys.stderr)
+        except SyntaxError as err:
+            sys.stderr.write(f"Error: AST validation failed after boosting {file_path}: {err}\n")
             return 0, []
 
         file_path.write_text(new_content, encoding="utf-8")
 
     return len(inferred_list), inferred_list
+
+
+def _collect_python_files(target: Path) -> list[Path]:
+    if target.is_file():
+        return [target] if target.suffix == ".py" and not target.is_symlink() else []
+    if not target.is_dir():
+        return []
+    collected: list[Path] = []
+    for cur_root, dirs, filenames in os.walk(target, followlinks=False):
+        cur_path = Path(cur_root)
+        dirs[:] = sorted(d for d in dirs if d not in IGNORED_BOOST_DIRS and not (cur_path / d).is_symlink())
+        for fname in sorted(filenames):
+            if not fname.endswith(".py"):
+                continue
+            cand = cur_path / fname
+            if not cand.is_symlink() and cand.is_file():
+                collected.append(cand)
+    return collected
 
 
 def main() -> int:
@@ -396,21 +373,11 @@ def main() -> int:
     target_path = Path(args.target).resolve()
 
     if not target_path.exists():
-        print(f"Error: Target path does not exist: {target_path}", file=sys.stderr)
+        sys.stderr.write(f"Error: Target path does not exist: {target_path}\n")
         return 1
 
-    py_files: list[Path] = []
-    if target_path.is_file():
-        if target_path.suffix == ".py":
-            py_files.append(target_path)
-    else:
-        for p in target_path.rglob("*.py"):
-            parts = p.parts
-            if any(part in (".git", ".venv", "venv", "__pycache__", "build", "dist") for part in parts):
-                continue
-            py_files.append(p)
-
-    print(f"Scanning {len(py_files)} Python file(s) for type annotation improvements...\n")
+    py_files = _collect_python_files(target_path)
+    sys.stdout.write(f"Scanning {len(py_files)} Python file(s) for type annotation improvements...\n\n")
 
     total_boosted = 0
     total_files_changed = 0
@@ -418,21 +385,21 @@ def main() -> int:
     for pf in py_files:
         count, items = boost_file(pf, fix=args.fix, fallback_any=args.fallback_any)
         if items:
-            total_boosted += len(items)
-            print(f"File: {pf}")
+            total_boosted += count
+            sys.stdout.write(f"File: {pf}\n")
             for item in items:
-                print(f"  Line {item.line_number}: def {item.name}()")
-                print(f"    - Original: {item.original_sig}")
-                print(f"    + Boosted:  {item.boosted_sig}")
+                sys.stdout.write(f"  Line {item.line_number}: def {item.name}()\n")
+                sys.stdout.write(f"    - Original: {item.original_sig}\n")
+                sys.stdout.write(f"    + Boosted:  {item.boosted_sig}\n")
             if args.fix:
                 total_files_changed += 1
-                print("    [APPLIED] Updated file safely.")
-            print()
+                sys.stdout.write("    [APPLIED] Updated file safely.\n")
+            sys.stdout.write("\n")
 
-    print("Summary:")
-    print(f"  Functions boostable: {total_boosted}")
+    sys.stdout.write("Summary:\n")
+    sys.stdout.write(f"  Functions boostable: {total_boosted}\n")
     if args.fix:
-        print(f"  Files safely updated: {total_files_changed}")
+        sys.stdout.write(f"  Files safely updated: {total_files_changed}\n")
 
     if args.check and total_boosted > 0:
         return 1

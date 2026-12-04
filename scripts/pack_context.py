@@ -5,7 +5,20 @@ import subprocess
 import sys
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+if __package__ in (None, ""):
+    _pkg_parent = str(Path(__file__).resolve().parent.parent)
+    if _pkg_parent not in sys.path:
+        sys.path.insert(0, _pkg_parent)
+
+from scripts.paths import get_package_root, get_scripts_dir  # noqa: 12
+
+if hasattr(sys.stdout, "reconfigure"):
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except Exception as reconf_err:
+        _ = reconf_err
+
+REPO_ROOT = get_package_root()
 
 
 def get_git_diff(staged: bool = False) -> str:
@@ -20,7 +33,7 @@ def get_git_diff(staged: bool = False) -> str:
 
 
 def get_symbol_map(ws: Path) -> str:
-    script = REPO_ROOT / "scripts" / "repo_map.py"
+    script = get_scripts_dir() / "repo_map.py"
     if not script.is_file():
         return ""
     try:
@@ -28,6 +41,8 @@ def get_symbol_map(ws: Path) -> str:
             [sys.executable, str(script), str(ws), "--max-lines", "150"],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             check=False,
         )
         return res.stdout.strip()
@@ -42,6 +57,12 @@ def pack_files(files: list[Path], root: Path, max_kb: float) -> tuple[list[str],
         if not f.is_file():
             continue
         if f.stat().st_size > max_kb * 1024:
+            continue
+        try:
+            with open(f, "rb") as fh:
+                if b"\x00" in fh.read(1024):
+                    continue
+        except OSError:
             continue
         try:
             rel = str(f.relative_to(root))

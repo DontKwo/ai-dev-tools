@@ -24,3 +24,8 @@ Elevate frontend interfaces above generic AI defaults using targeted design verb
 2. Eliminate thin italic serif headlines paired with pill-shaped buttons.
 3. Replace generic cards surrounded by faint grey borders with varied spatial grouping.
 4. Ensure every interactive button displays clear hover, focus-visible, and active states.
+
+## Knowledge Lookup Tools
+
+- CLI: `adt design "<verb_or_topic>" -c impeccable` (`scripts/ui_ux_search.py`)
+- MCP: `lookup_ui_ux_design` (`{"query": "<verb_or_topic>", "category": "impeccable"}`)
