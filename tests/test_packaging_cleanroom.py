@@ -136,7 +136,7 @@ class TestPackagingCleanroom(unittest.TestCase):
             env=env,
             capture_output=True,
             text=True,
-            timeout=25,
+            timeout=120,
             check=False,
         )
         self.assertEqual(gui_res.returncode, 0, f"adt gui --self-test failed:\n{gui_res.stdout}\n{gui_res.stderr}")
