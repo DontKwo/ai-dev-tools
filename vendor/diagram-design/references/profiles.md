@@ -124,7 +124,7 @@ Save the effective style guide as a new named profile.
 
 ### `load [slug]` / `switch [slug]`
 
-These are synonyms. They are the explicit “change my skin” flow.
+These are synonyms. They are the explicit "change my skin" flow.
 
 1. If no slug was supplied, run `list` and ask which exact slug to load. Validate it before constructing a path; never guess.
 2. Ensure `default.md`, then **Read** the canonical profile file. If missing, report it and offer `list`.

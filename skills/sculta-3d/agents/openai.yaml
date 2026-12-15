@@ -1,0 +1,3 @@
+interface:
+  display_name: "Sculta 3D"
+  short_description: "Generate watertight STL, OBJ, STEP, 3MF, GLB models and PNG/SVG previews with Sculta."

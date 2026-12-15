@@ -5,7 +5,6 @@
 | Component | Upstream Author / Project | License | Usage |
 | :--- | :--- | :--- | :--- |
 | Python Standard Library & Runtime | Python Software Foundation | PSF License Agreement | Desktop setup backend and CLI execution engine |
-| `tomli` | Taneli Hukkinen | MIT License | TOML configuration parsing on Python < 3.11 |
 | PyInstaller | PyInstaller Development Team | GPL-2.0-or-later with Bootloader Exception | Standalone desktop executable packaging |
 | Microsoft Edge / Chromium WebView | Microsoft Corporation | Respective Vendor Terms | Desktop GUI window presentation |
 | `ruff` (optional developer CLI) | Astral Software Inc. | MIT License | Supplemental static syntax checks |
@@ -21,8 +20,19 @@
 | Astryx | Meta Astryx Project | MIT License | React 19 UI component templates and design tokens |
 | RTK | RTK Project (`rtk`) | MIT License | Terminal output token compression and log filtering |
 | Code Review Graph | Tirth Patel (`code-review-graph`) | MIT License | AST code graph schemas and risk scoring algorithms |
-| Context Mode | Mert Koseoglu (`context-mode`) | MIT License | Subprocess sandboxing and SQLite FTS5 search patterns |
+| Context Mode | Mert Koseoglu (`context-mode`) | MIT License | Bounded subprocess output control and SQLite FTS5 search patterns |
 | Rust Anything | Erkam Yaman (`rust-anything`) | MIT License | Incremental migration harness and replay gate patterns |
+| Three.js Skills | CloudAI-X (`CloudAI-X/threejs-skills`) | MIT License | Three.js r186, WebGPU/TSL, glTF asset pipeline, and React Three Fiber reference skills |
+| Planning & Architecture Skills | Matt Pocock (`mattpocock/skills`) | MIT License | Frontier grilling, architecture deepening, TDD, triage, and ticket-slicing skill patterns |
+
+## Optional External Tools (Not Bundled)
+
+These tools remain separate upstream installations invoked only via user CLI/MCP configuration when present:
+
+| Tool | Upstream Author / Project | License | Role |
+| :--- | :--- | :--- | :--- |
+| Sculta (`sculta-3d`) | `wrong-nebula/sculta` | GPL-3.0-or-later | External CLI/WASM/MCP engine for watertight `.stl`, `.obj`, `.step`, `.3mf`, `.glb`, `.png`, `.svg` |
+| `build123d` / `build123d-mcp` | `gumyr/build123d`, `pzfreo/build123d-mcp` | Apache-2.0 | External OpenCASCADE Python CAD and MCP server via `uv` |
 
 ## Related Documentation
 

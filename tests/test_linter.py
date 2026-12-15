@@ -42,7 +42,7 @@ class TestAiLinter(unittest.TestCase):
         self.assertIn(1, codes)
 
     def test_rule_2_unicode(self) -> None:
-        codes = self._scan_snippet("text = ‘curly quote’\n")
+        codes = self._scan_snippet("text = \u2018curly quote\u2019\n")
         self.assertIn(2, codes)
 
     def test_rule_3_emoji(self) -> None:
@@ -250,7 +250,7 @@ class TestLintFixer(unittest.TestCase):
         self.assertEqual(len(changes), 2)
 
     def test_auto_fixer_rule_2_unicode(self) -> None:
-        line = "title = “smart quotes and ellipsis…”\n"
+        line = "title = \u201csmart quotes and ellipsis\u2026\u201d\n"
         fixed, changes = fix_line(line, 1, Path("test.py"), fix_emojis=False)
         self.assertEqual(fixed, 'title = "smart quotes and ellipsis..."\n')
         self.assertGreater(len(changes), 0)

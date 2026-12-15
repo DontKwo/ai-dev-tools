@@ -9,7 +9,7 @@ AI coding assistants read instruction files to align with project standards, sty
 ## Global Configuration vs Workspace Rules
 
 ### Global Configuration (Developer Machine)
-When you run `setup.bat`, `setup.sh`, or `scripts/configure.py`, configuration files are written to your user home directory (such as `~/.claude/CLAUDE.md` or `~/.gemini/config/AGENTS.md`). These global rules ensure that every project you open inherits unified guidelines for terse communication, type annotations, and automated linting.
+When you run `setup.sh`, `scripts/setup_gui.py`, or `scripts/configure.py`, configuration files are written to your user home directory (such as `~/.claude/CLAUDE.md` or `~/.gemini/config/AGENTS.md`). These global rules ensure that every project you open inherits unified guidelines for terse communication, type annotations, and automated linting.
 
 ### Workspace Rules (Repository Root)
 The root directory of this repository includes canonical instruction files:

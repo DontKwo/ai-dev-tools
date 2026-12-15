@@ -4,17 +4,10 @@ from __future__ import annotations
 
 import json
 import os
+import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
-
-try:
-    import tomllib  # noqa: 22
-except ModuleNotFoundError:
-    try:
-        import tomli as tomllib  # noqa: 22
-    except ModuleNotFoundError:
-        tomllib = None  # type: ignore
 
 DEFAULT_TOOLS = [
     "claude",

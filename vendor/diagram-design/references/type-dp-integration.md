@@ -48,7 +48,7 @@ consumers:                          # right column, 0..6 nodes
 footer:                             # 0..N cross-cutting bars stacked below zone (full-canvas width)
   - { name: "Active Directory", icon: key,        subtitle: "LDAP · SSO · group RBAC",
       color: "#b85450" }            # tinted red to flag the security concern
-  # additional footer nodes (Observability, Backup, …) stack below this one
+  # additional footer nodes (Observability, Backup, ...) stack below this one
 
 internal_connections:               # explicit platform-component edges
   - { from: "NiFi",        to: "MinIO",      style: "primary",   label: "WRITE" }
@@ -183,8 +183,8 @@ Bars span the full zone width minus 16-px padding on each side. Bars marked `foc
 ### 2.4 Source / consumer placement (side columns)
 
 ```
-source_y(k)       = col_top + k * 88            # 92, 180, 268, 356, …
-source_cy(k)      = source_y(k) + col_node_h/2  # 124, 212, 300, 388, …
+source_y(k)       = col_top + k * 88            # 92, 180, 268, 356, ...
+source_cy(k)      = source_y(k) + col_node_h/2  # 124, 212, 300, 388, ...
 consumer_y(k)     = source_y(k)                 # mirrored
 consumer_cy(k)    = source_cy(k)
 ```
@@ -344,7 +344,7 @@ Before emitting SVG, verify **every** item:
 
 ## 8. Sources and consumers — icon library
 
-Define each icon as `<g id="ico-…">` in `<defs>`, drawn at translate(cx, cy) with `stroke="currentColor"` so it inherits the surrounding text color. Common icons:
+Define each icon as `<g id="ico-...">` in `<defs>`, drawn at translate(cx, cy) with `stroke="currentColor"` so it inherits the surrounding text color. Common icons:
 
 - `ico-db` (cylinder) — relational sources
 - `ico-sftp` (folder with down arrow) — file drops
@@ -376,7 +376,7 @@ This is the one type where the default 9-node / 12-arrow budget is intentionally
 - 4–6 source nodes
 - 5 platform components
 - 4–6 consumer nodes
-- 1–3 footer nodes (identity, observability, backup, …)
+- 1–3 footer nodes (identity, observability, backup, ...)
 
 That's **14–20 nodes**. The complexity is the point — the diagram is making a claim about the *number of distinct integration surfaces*. Compressing them collapses the claim.
 

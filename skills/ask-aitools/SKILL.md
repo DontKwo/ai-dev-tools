@@ -35,6 +35,7 @@ grill-user -> prototype -> to-spec -> to-tickets -> implement (drives tdd) -> li
 | Foggy multi-session epic or unknown constraints | `/wayfinder` | `research` or `prototype`, then `/to-spec` |
 | Failing test or unexpected runtime behavior | `diagnosing-bugs` | `tdd` regression test, then `aitools lint` |
 | Incoming bug report, PR, or issue backlog | `/triage` | `/implement` (ready-for-agent) or `.out-of-scope/` |
+| Open-ended "audit", "improve", "harden" or "is this done" request | `repo-triage` | Fix only what the verdict lists, then `/definition-of-done` |
 | Large coupled module or shrinking change velocity | `/improve-codebase-architecture` | `codebase-design` + `grill-user` |
 | New repository onboarding | `/setup-ai-dev-tools` | `aitools doctor` |
 | Switching harnesses or mid-phase fork | `/handoff` | Fresh session or `/clear` |
@@ -48,7 +49,7 @@ grill-user -> prototype -> to-spec -> to-tickets -> implement (drives tdd) -> li
 | Area | Skills, CLI commands, and MCP tools |
 | :--- | :--- |
 | Domain and design | `domain-modeling`, `codebase-design`, `deep-dive` (`adt deep-dive`), `implicit-requirements`, `ui-ux-pro-max` (`adt design` / `lookup_ui_ux_design`), `impeccable`, `react-astryx`, `rust-anything` |
-| Visuals and extraction | `diagram-design` (`adt diagram` / `generate_diagram`), `scrapling` (`adt scrape` / `extract_web_content`), `doc-to-markdown` (`aimd` / `convert_to_markdown`) |
+| Visuals and extraction | `diagram-design` (`adt diagram` / `generate_diagram`), `sculta-3d` (`adt 3d sculta` / `generate_3d_model`), `cad-as-code`, `threejs-3d` (`adt 3d html-viewer`), `scrapling` (`adt scrape` / `extract_web_content`), `doc-to-markdown` (`aimd` / `convert_to_markdown`) |
 | Verification and UI | `exhaustive-testing`, `smart-test` (`adt test`), `ux-audit` (`adt ui audit` / `ui_lint`), `code-review`, `executing-plans`, `continue` (`adt continue` / `continue_work`) |
 | Security and hygiene | `security-audit`, `lint-and-fix` (`adt lint` / `adt fix`), `humanizer` (`adt humanize` / `humanize_text`), `codebase-health` (`aiprune`, `aiboost`, `aivars`, `aispell`), `codebase-context` (`airepo`, `aitree`, `aicontext`), `caveman` (`adt compress --caveman`), `clean-encoding`, `dependency-guard` (`aideps`), `secret-sanitizer` (`aisec`), `ponytail`, `workspace-checkpoint` (`adt checkpoint`), `session-wrap-up` (`adt memory` / `manage_memory`) |
 | Agent authoring | `writing-for-agents`, `research` |
@@ -57,4 +58,5 @@ grill-user -> prototype -> to-spec -> to-tickets -> implement (drives tdd) -> li
 
 - `lint-and-fix` vs `code-review`: use `lint-and-fix` (`adt lint` / `adt fix`) for mechanical 115-rule AST/UI compliance; use `code-review` for dual-axis semantic review of spec fidelity and architectural smells across a branch diff.
 - `ui-ux-pro-max` vs `impeccable` vs `ux-audit` vs `react-astryx`: pick `react-astryx` when scaffolding React 19 Astryx apps, `ui-ux-pro-max` for tokens/palettes/font pairings, `impeccable` for visual hierarchy critique, and `ux-audit` for interactive accessibility/contrast/responsive verification.
+- `diagram-design` vs `sculta-3d` vs `cad-as-code` vs `threejs-3d`: pick `diagram-design` for 2D flow/architecture SVGs; pick `sculta-3d` for fast polyhedral `.stl`/`.obj`/`.step`/`.3mf`/`.glb` models and previews; pick `cad-as-code` for exact NURBS `build123d` `.step`/`.dxf` CAD or `trimesh` repair; pick `threejs-3d` for interactive `three@0.186` WebGL/WebGPU `.html` scenes and viewers.
 - `security-audit` vs `secret-sanitizer` vs `dependency-guard`: use `security-audit` for static injection/deserialization/path-traversal review; use `secret-sanitizer` for leaked credentials and `dependency-guard` for undeclared or hallucinated packages.

@@ -1,0 +1,42 @@
+name: Bug report
+description: Something does not work as expected
+labels: ["bug", "needs-triage"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what you got.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Run ...\n2. Pass ...\n3. See ..."
+    validations:
+      required: true
+  - type: input
+    id: rule
+    attributes:
+      label: Linter rule code (if this is about a rule)
+      placeholder: "e.g. 34, 57, 109"
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: "0.4.0 (see adt doctor or the release page)"
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options: ["Windows", "macOS", "Linux"]
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      render: text

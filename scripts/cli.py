@@ -11,6 +11,7 @@ if __package__ in (None, ""):
     if _pkg_parent not in sys.path:
         sys.path.insert(0, _pkg_parent)
 
+from scripts.lint_report_view import run_lint_with_view  # noqa: 12
 from scripts.paths import get_package_root, get_scripts_dir  # noqa: 12
 from scripts.tools_config import generate_default_config, resolve_linter_profile  # noqa: 12
 
@@ -76,11 +77,13 @@ COMMAND_MAP: dict[str, str] = {
     "crop-icons": "crop_icons.py",
     "scrape": "scrapling_tool.py",
     "diagram": "diagram_generator.py",
+    "3d": "model3d_tool.py",
     "humanize": "humanizer_tool.py",
     "memory": "memory_tool.py",
     "design": "ui_ux_search.py",
     "deep-dive": "deep_dive.py",
     "continue": "continue_work.py",
+    "repo-triage": "repo_triage.py",
 }
 
 COMMAND_ALIASES: dict[str, str] = {
@@ -98,6 +101,10 @@ COMMAND_ALIASES: dict[str, str] = {
     "scrapling": "scrape",
     "diagrams": "diagram",
     "svg": "diagram",
+    "sculta": "3d",
+    "cad": "3d",
+    "stl": "3d",
+    "threejs": "3d",
     "human": "humanize",
     "mem": "memory",
     "ui-search": "design",
@@ -128,11 +135,12 @@ def print_usage() -> None:
     print("  type-coverage Calculate type annotation coverage percentages")
     print("  grill         Interrogate plans, architecture, and tradeoffs")
     print("  deep-dive     Survey repository, spot defects/UI friction, and scaffold design doc")
-    print("  continue      Inspect live files and state to finish interrupted plans after cutoff\n")
+    print("  continue      Inspect live files and state to finish interrupted plans after cutoff")
+    print("  repo-triage   Run gates, keep an evidence ledger, and end audits with one verdict\n")
     print("Context & Optimization:")
     print("  repo-map      Generate compact AST symbol and dependency trees")
     print("  compress      Compress noisy terminal and test output (RTK filter)")
-    print("  ctx           Run Context Mode sandbox exec, FTS5 search, and session logs")
+    print("  ctx           Run Context Mode bounded exec, FTS5 search, and session logs")
     print("  graph         Build code review graph and transitive blast-radius impact")
     print("  tree          Display token-efficient directory hierarchy")
     print("  slice         Extract targeted line ranges from source files")
@@ -144,6 +152,7 @@ def print_usage() -> None:
     print("  md            Convert documents (PDF, DOCX, XLSX, HTML) to Markdown")
     print("  scrape        Extract clean markdown and tables from web pages (Scrapling)")
     print("  diagram       Generate self-contained SVG/HTML architecture & flow diagrams")
+    print("  3d            Generate watertight CAD/meshes (Sculta), inspect, and emit Three.js HTML viewers")
     print("  humanize      Audit and clean AI writing tells from documentation")
     print("  design        Search UI/UX Pro Max catalogs, styles, and Impeccable verbs")
     print("  memory        Search and record two-tier persistent memory and preferences\n")
@@ -277,7 +286,11 @@ def main(argv: list[str] | None = None) -> int:
 
     if subcmd == "lint":
         rest = handle_lint_args(rest)
-    elif subcmd == "uninstall":
+        code = run_lint_with_view(rest)
+        if argv is None:
+            sys.exit(code)
+        return code
+    if subcmd == "uninstall":
         rest = ["--uninstall"] + rest
     elif subcmd == "detect":
         rest = ["--detect", "--dry-run"] + rest

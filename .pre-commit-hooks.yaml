@@ -1,13 +1,13 @@
 - id: adt-lint
   name: adt-lint
   description: Run ai-dev-tools universal multi-language AST, UI, and code quality linter
-  entry: uv run --no-project python scripts/ai_linter.py --diff
-  language: system
+  entry: ailint --staged --level strict
+  language: python
   pass_filenames: false
 
 - id: adt-secrets
   name: adt-secrets
-  description: Scan files for leaked credentials and sensitive keys
-  entry: uv run --no-project python scripts/secret_sanitizer.py --staged
-  language: system
+  description: Scan staged files for leaked credentials and sensitive keys
+  entry: aisec --staged
+  language: python
   pass_filenames: false

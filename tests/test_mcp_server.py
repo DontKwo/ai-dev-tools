@@ -65,8 +65,8 @@ class TestMCPServer(unittest.TestCase):
         self.assertIn("lint ok", res[0].get("text", ""))
 
     def test_tools_list_count(self) -> None:
-        """Verify all 40 tools are defined."""
-        self.assertEqual(len(TOOLS), 40)
+        """Verify all 44 tools are defined."""
+        self.assertEqual(len(TOOLS), 44)
         for tool_def in TOOLS:
             self.assertIn("name", tool_def)
             self.assertIn("description", tool_def)
@@ -239,8 +239,10 @@ class TestMCPServer(unittest.TestCase):
         handle_tool_call("manage_memory", {"action": "record", "topic": "style", "note": "terse"})
         handle_tool_call("run_deep_dive_survey", {"target": ".", "topic": "audit", "scaffold": True})
         handle_tool_call("continue_work", {"target": ".", "plan": "Finish task", "json": True})
+        handle_tool_call("generate_3d_model", {"action": "doctor"})
+        handle_tool_call("generate_3d_model", {"action": "html_viewer", "model_path": "part.glb", "title": "Part"})
         handle_tool_call("run_linter", {"target": ".", "level": "strict", "full_scan": True, "diff_only": False})
-        self.assertEqual(mock_run.call_count, 8)
+        self.assertEqual(mock_run.call_count, 10)
         last_cmd = mock_run.call_args[0][0]
         self.assertIn("--level", last_cmd)
         self.assertIn("--full", last_cmd)

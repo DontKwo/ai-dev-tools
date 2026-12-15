@@ -22,6 +22,12 @@ All external tools and methodologies incorporated into `ai-dev-tools` maintain r
 - `vendor/rust-anything/`: Erkam Yaman's incremental language-to-Rust migration harness, behavior recording, and replay gate patterns.
 - `vendor/scrapling/`: D4Vinci's Scrapling adaptive HTML parsing, DOM selection, and structured content extraction patterns.
 - `vendor/superpowers/`: Jesse Vincent's agentic software development methodology, TDD discipline, plan execution, and verification gates.
+- `vendor/threejs-skills/`: CloudAI-X's Three.js r186, WebGPU/TSL, asset pipeline, and React Three Fiber reference skills (`CloudAI-X/threejs-skills`, MIT).
 - `vendor/ui-ux-pro-max/`: NextLevelBuilder's 194 UI/UX reasoning rules, 80 searchable visual aesthetics, and design system token schemas.
+
+## Optional External Tool Integrations (Not Vendored)
+
+- `wrong-nebula/sculta` (`sculta-3d`, GPL-3.0-or-later): Invoked strictly as an external subprocess/MCP server (`npx -y sculta-3d` or `sculta` binary) for polyhedral CAD, `.stl`, `.obj`, `.step`, `.3mf`, `.glb`, `.png`, and `.svg` generation without copying GPL source into this MIT repository.
+- `gumyr/build123d` & `pzfreo/build123d-mcp` (Apache-2.0): Invoked optionally via `uv run --with build123d` or `uv tool run --python 3.12 build123d-mcp@latest` for OpenCASCADE NURBS CAD and `.step`/`.dxf` exports.
 
 See [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) for full licensing information and original author attributions.

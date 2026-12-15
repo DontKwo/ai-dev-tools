@@ -21,7 +21,11 @@ class TestCleanContent(unittest.TestCase):
 
     def test_mojibake_replacements_individual(self) -> None:
         # Test specific known mojibake pairs from MOJIBAKE_MAP
-        text = "Quotes: â€˜singleâ€™ and â€œdoubleâ€\x9d and ellipsisâ€¦ and hyphen â€“"
+        text = (
+            "Quotes: \u00e2\u20ac\u02dcsingle\u00e2\u20ac\u2122 and "
+            "\u00e2\u20ac\u0153double\u00e2\u20ac\x9d and "
+            "ellipsis\u00e2\u20ac\u00a6 and hyphen \u00e2\u20ac\u201c"
+        )
         cleaned_text, change_list = clean_content(text)
         self.assertIn("'single'", cleaned_text)
         self.assertIn('"double"', cleaned_text)

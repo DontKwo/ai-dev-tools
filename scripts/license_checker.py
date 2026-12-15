@@ -1,18 +1,12 @@
 import argparse
-import importlib.util
 import json
 import re
 import sys
+import tomllib
 import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import List, Tuple
-
-tomllib = None
-if sys.version_info >= (3, 11):
-    import tomllib
-elif importlib.util.find_spec("tomli") is not None:
-    import tomli as tomllib
 
 APPROVED_LICENSES = {"MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC"}
 
@@ -50,35 +44,19 @@ def parse_pyproject_toml(file_path: Path) -> List[str]:
     if not file_path.exists():
         return packages
 
-    if tomllib is not None:
-        with open(file_path, "rb") as f:
-            data = tomllib.load(f)
+    with open(file_path, "rb") as f:
+        data = tomllib.load(f)
 
-        if "project" in data and "dependencies" in data["project"]:
-            for dep in data["project"]["dependencies"]:
-                match = re.match(r"^([a-zA-Z0-9_\-]+)", dep)
-                if match:
-                    packages.append(match.group(1))
+    if "project" in data and "dependencies" in data["project"]:
+        for dep in data["project"]["dependencies"]:
+            match = re.match(r"^([a-zA-Z0-9_\-]+)", dep)
+            if match:
+                packages.append(match.group(1))
 
-        if "tool" in data and "poetry" in data["tool"] and "dependencies" in data["tool"]["poetry"]:
-            for dep in data["tool"]["poetry"]["dependencies"].keys():
-                if dep != "python":
-                    packages.append(dep)
-        return packages
-
-    content = file_path.read_text(encoding="utf-8")
-    proj_match = re.search(r"\[project\][^\[]*dependencies\s*=\s*\[(.*?)\]", content, re.DOTALL)
-    if proj_match:
-        for dep in re.findall(r'["\']([a-zA-Z0-9_\-]+)', proj_match.group(1)):
-            packages.append(dep)
-
-    poetry_match = re.search(r"\[tool\.poetry\.dependencies\]([^\[]*)", content, re.DOTALL)
-    if poetry_match:
-        for line in poetry_match.group(1).splitlines():
-            m = re.match(r"^\s*([a-zA-Z0-9_\-]+)\s*=", line)
-            if m and m.group(1) != "python":
-                packages.append(m.group(1))
-
+    if "tool" in data and "poetry" in data["tool"] and "dependencies" in data["tool"]["poetry"]:
+        for dep in data["tool"]["poetry"]["dependencies"].keys():
+            if dep != "python":
+                packages.append(dep)
     return packages
 
 def get_pypi_license(package: str) -> str:

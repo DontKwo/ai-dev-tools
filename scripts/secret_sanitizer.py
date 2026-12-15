@@ -22,7 +22,7 @@ SECRET_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("Google API Key", re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b")),
     ("Slack Token", re.compile(r"\bxox[baprs]-[0-9a-zA-Z\-]{10,}\b")),
     ("Private Key Header", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
-    ("Database URL with Password", re.compile(r"[a-zA-Z0-9+]+://[^:\s]+:[^@\s]+@[^/\s]+/\w+")),
+    ("Database URL with Password", re.compile(r"(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|redis|rediss|amqp|amqps|mssql|cockroachdb)://[^:\s/]*:[^\s@/]+@[^/\s'\"),]+(?:/[^\s'\"),]*)?")),
     ("Generic Bearer Token", re.compile(r"\bBearer\s+[a-zA-Z0-9\-_\.]{24,}\b", re.IGNORECASE)),
 ]
 

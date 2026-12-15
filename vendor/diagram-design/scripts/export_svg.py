@@ -11,7 +11,7 @@ Fixes the export gaps that make a fragment unsafe to open or inline:
 
 1. Class-styled diagrams keep their page ``<style>`` rules by embedding a
    scoped copy inside the SVG (otherwise every shape falls back to black).
-2. Referenceable ``<defs>`` IDs (markers, patterns, gradients, …) are prefixed
+2. Referenceable ``<defs>`` IDs (markers, patterns, gradients, ...) are prefixed
    with the file slug so several exported figures can share one host document
    without ``url(#arrow)`` resolving to the wrong declaration.
 3. HTML-only attribute syntax (``<g data-motion-item>``, ``data-step=1``) is
@@ -597,7 +597,7 @@ def scope_selector(selector: str, root_id: str) -> str:
         if not part:
             continue
         if part == ":root" or part.startswith(":root"):
-            # `:root { … }` and rare `:root .x` → bind tokens to the SVG root.
+            # `:root { ... }` and rare `:root .x` → bind tokens to the SVG root.
             remainder = part[len(":root") :].strip()
             scoped.append(f"#{root_id}" + (f" {remainder}" if remainder else ""))
         elif root_bound_compound(part, root_id):

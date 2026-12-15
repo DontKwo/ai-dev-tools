@@ -1,4 +1,4 @@
-"""Unit tests for context_mode.py (sandboxed exec, FTS5 search, and compaction continuity)."""
+"""Unit tests for context_mode.py (bounded exec, FTS5 search, and compaction continuity)."""
 
 from __future__ import annotations
 

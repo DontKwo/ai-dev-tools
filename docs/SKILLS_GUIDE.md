@@ -20,6 +20,7 @@ The repository includes two categories of skills:
 | Skill | Companion Files | Purpose |
 |:---|:---|:---|
 | `caveman` | None | Enforce extreme token efficiency and compact subagent contracts. |
+| `cad-as-code` | None | Author exact NURBS CAD models (`.step`, `.dxf`, `.stl`) via `build123d` and `trimesh`. |
 | `clean-encoding` | None | Repair mojibake, double-encoded UTF-8, and stray character corruption. |
 | `code-review` | None | Run parallel standards and specification reviewers on git diffs. |
 | `codebase-context` | None | Generate compact symbol maps, slices, packed bundles, and token budgets. |
@@ -41,13 +42,16 @@ The repository includes two categories of skills:
 | `ponytail` | None | Apply minimalist engineering decisions to prevent over-engineering and bloat. |
 | `prototype` | None | Build single-file HTML logic simulators and multi-variant UI spikes. |
 | `react-astryx` | None | Scaffold and style React 19 apps using the Astryx token palette. |
+| `repo-triage` | None | Run gates, keep an evidence ledger, and end open-ended audits with one verdict. |
 | `research` | None | Run isolated subagent investigations citing primary code and git history. |
 | `rust-anything` | None | Incrementally migrate hot or brittle modules to pure Rust with replay gates. |
 | `scrapling` | None | Extract clean documentation, articles, and tables from web pages and HTML. |
+| `sculta-3d` | None | Generate watertight `.stl`, `.obj`, `.step`, `.3mf`, `.glb` models and previews via Sculta. |
 | `secret-sanitizer` | None | Scan source files and diffs for leaked credentials and API keys. |
 | `security-audit` | None | Audit static injection flaws, unsafe deserialization, and path traversal risks. |
 | `smart-test` | None | Map git diffs to affected unit test suites and execute them selectively. |
 | `tdd` | `tests.md`, `mocking.md` | Execute vertical red-green-refactor cycles at public seams with minimal mocks. |
+| `threejs-3d` | `PATTERNS.md` | Build standalone Three.js r186 WebGL/WebGPU HTML scenes and GLB/STL/OBJ viewers. |
 | `ui-ux-pro-max` | None | Search domain aesthetic styles, accessible palettes, and typography pairings. |
 | `ux-audit` | None | Audit UI responsiveness (360px+), WCAG AA contrast, themes, and states. |
 | `workspace-checkpoint` | None | Save workspace snapshot checkpoints and restore state in one step. |

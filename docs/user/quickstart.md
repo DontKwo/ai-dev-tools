@@ -2,21 +2,19 @@
 
 Get started with AI-Dev-Tools in 3 simple steps without writing code or running terminal commands.
 
-## Step 1: Download the Setup App
+## Step 1: Install as an Isolated Tool
 
-Download the standalone setup application for your operating system:
+Install `ai-dev-tools` with [`uv`](https://docs.astral.sh/uv/getting-started/installation/) (or `pipx`):
 
-| Platform | Download File |
-| :--- | :--- |
-| **Windows** | `adt-setup-Windows.exe` |
-| **macOS** | `adt-setup-macOS.zip` |
-| **Linux** | `adt-setup-Linux.tar.gz` |
+```bash
+uv tool install git+https://github.com/DontKwo/ai-dev-tools
+```
 
-Prebuilt binaries are available on [Latest Releases](https://github.com/DontKwo/ai-dev-tools/releases/latest). Follow [Desktop Installation Guide](../INSTALLATION.md) if your OS displays a security prompt.
+Check your installation with `adt --help` or review platform details in [Installation Guide](../INSTALLATION.md).
 
 ## Step 2: Open the Setup Assistant
 
-1. Double-click the downloaded setup application.
+1. Run `adt gui` (or `adt detect --diff` followed by `adt apply --detect` from the CLI).
 2. The setup assistant window opens displaying your current project folder.
 3. Select which AI assistants you use:
    - Claude Code (`CLAUDE.md`)

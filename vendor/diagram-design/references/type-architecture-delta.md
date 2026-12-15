@@ -126,7 +126,7 @@ It is **not** a browser renderer or a proof of the source system. Authors remain
 ## Anti-patterns
 
 - Two independently arranged snapshots that manufacture apparent movement.
-- A center ledger that says only “updated” without naming the object and difference.
+- A center ledger that says only "updated" without naming the object and difference.
 - Color-only statuses or a separate bright color for every kind of change.
 - Unchanged node positions drifting to make room, with no `MOVED` entry.
 - Semantic edits hidden behind an unchanged signature, or all signatures regenerated just because the snapshot changed.

@@ -15,13 +15,13 @@ The setup script configures four integration layers:
 
 2. **Automated Linter and MCP Server**
    - `scripts/ai_linter.py`: 115-rule universal multi-language, UI, and prose validation script.
-   - `mcp/server.py`: Standard Model Context Protocol server exposing 27 native tools.
+   - `mcp/server.py`: Standard Model Context Protocol server exposing native developer tools.
 
 3. **Global Terminal Shortcuts**
    - Command wrappers in `bin/` (`ailint`, `aifix`, `airepo`, `aimd`, `aitree`, `aisearch`, `airollback`, etc.) utilizing `uv` when available.
 
 4. **Agent Skills**
-   - 16 on-demand workflow runbooks in `skills/` installed to Google Antigravity (`~/.gemini/antigravity/skills/` globally or `.agent/skills/` in workspaces).
+   - On-demand workflow runbooks in `skills/` installed across supported AI coding tools (`.gemini/antigravity/skills/` or `.claude/skills/`, `.cursor/skills/`, `.windsurf/skills/`, `.cline/skills/`, `.codex/skills/`).
 
 ---
 
@@ -34,13 +34,13 @@ The setup script configures four integration layers:
    git clone <repo-url> ai-dev-tools
    cd ai-dev-tools
    ```
-2. Run the automated installer:
-   ```cmd
-   setup.bat
+2. Launch the graphical Setup Assistant or run the CLI configurator:
+   ```powershell
+   uv run --no-project python scripts\setup_gui.py
+   # Or configure all tools without GUI:
+   uv run --no-project python scripts\configure.py --tools all --scope global
    ```
-3. Follow the on-screen prompts:
-   - Select configuration mode (Claude only, all tools, or custom interactive wizard).
-   - Choose whether to add `ai-dev-tools\bin` to your User PATH.
+3. Follow the on-screen prompts (or add `ai-dev-tools\bin` to your User PATH via `uv tool install .`).
 
 ### 2. Linux and macOS (Bash / Terminal)
 

@@ -92,14 +92,22 @@ class TestSecretSanitizerTokens(unittest.TestCase):
         self.assertIsNotNone(pattern.search(ec_header))
 
     def test_detect_database_url_with_password(self) -> None:
-        db_url = "postgresql://dbuser:supersecretpass@localhost:5432/production"
-        content = f"DATABASE_URL={db_url}"
         pattern_dict = dict(SECRET_PATTERNS)
         pattern = pattern_dict["Database URL with Password"]
-        match = pattern.search(content)
-        self.assertIsNotNone(match)
-        if match is not None:
-            self.assertEqual(match.group(0), db_url)
+
+        for db_url in (
+            "postgresql://dbuser:supersecretpass@localhost:5432/production",
+            "redis://:secretpass@redis.example.com:6379",
+            "postgres://admin:p4ssw0rd@db.example.com/app-db?sslmode=require",
+            "mysql://writer:topsecret@10.0.0.12",
+        ):
+            match = pattern.search(f"DATABASE_URL='{db_url}'")
+            self.assertIsNotNone(match, f"Expected match for {db_url}")
+            if match is not None:
+                self.assertEqual(match.group(0), db_url)
+
+        self.assertIsNone(pattern.search("https://example.com/docs/path:colon"))
+        self.assertIsNone(pattern.search("postgres://localhost:5432/production"))
 
     def test_detect_bearer_token(self) -> None:
         header = "Authorization: Bearer abcdef1234567890ghijklmnop"

@@ -4,17 +4,15 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ai-dev-tools"
-version = "0.2.0"
+dynamic = ["version"]
 description = "Universal AI developer tools suite: multi-editor skills, 115-rule universal multi-language & UI linter, MCP server, and unified CLI."
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.11"
 license = { text = "MIT" }
 authors = [
   { name = "DontKwo" }
 ]
-dependencies = [
-  'tomli>=2.0.0; python_version < "3.11"',
-]
+dependencies = []
 
 [project.optional-dependencies]
 test = [
@@ -42,10 +40,12 @@ airepo = "scripts.repo_map:main"
 aicontext = "scripts.pack_context:main"
 aicompress = "scripts.token_compressor:main"
 aicontinue = "scripts.continue_work:main"
+aitriage = "scripts.repo_triage:main"
 aictx = "scripts.context_mode:main"
 aideepdive = "scripts.deep_dive:main"
 aidesign = "scripts.ui_ux_search:main"
 aidiagram = "scripts.diagram_generator:main"
+ai3d = "scripts.model3d_tool:main"
 aigraph = "scripts.code_review_graph:main"
 aihumanize = "scripts.humanizer_tool:main"
 aimemory = "scripts.memory_tool:main"
@@ -70,6 +70,9 @@ aiboost = "scripts.boost_types:main"
 aiprune = "scripts.prune_dead_code:main"
 aitype = "scripts.type_coverage:main"
 ailinks = "scripts.link_checker:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "scripts.__version__" }
 
 [tool.setuptools.packages.find]
 where = ["."]

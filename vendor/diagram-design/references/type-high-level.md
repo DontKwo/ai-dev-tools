@@ -140,14 +140,14 @@ cluster_h          = 336
 
 Stroke: `ink @ 0.18`, `stroke-width=1.2`, `rx=8`. Fill: `ink @ 0.02`. K8s icon + label at `(cluster_x + 16, 352)` (icon) and `(cluster_x + 40, 362)` (text).
 
-### 2.5 Cross-cutting bars (identity, observability, …)
+### 2.5 Cross-cutting bars (identity, observability, ...)
 
 Zero or more `kind: cross-cutting` components stack below the cluster. Each gets its own 40-px row with a 4-px gap.
 
 ```
 crosscuts          = [c for c in components if c.kind == "cross-cutting"]   # ordered as declared
 cross_x            = 4
-cross_y(k)         = 388 + k * 44                  # 388, 432, 476, …
+cross_y(k)         = 388 + k * 44                  # 388, 432, 476, ...
 cross_w            = effective_w - 4               # spans body width, stops at the strip margin
 cross_h            = 40
 ```

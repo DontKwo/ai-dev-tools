@@ -213,11 +213,11 @@ Reused verbatim from `type-process.md` §3.1. No diagonals — ever.
 ```svg
 <!-- Same zone, adjacent component (same vertical column): single vertical line -->
 <line x1="{src_cx}" y1="{src_bot}" x2="{dst_cx}" y2="{dst_top}"
-      stroke="…" stroke-width="…" marker-end="…"/>
+      stroke="..." stroke-width="..." marker-end="..."/>
 
 <!-- Cross-zone or cross-row: exit right → H → Q-bend → V → enter top (or bottom) -->
 <path d="M {src_right},{src_cy}  H {dst_cx - 8}  Q {dst_cx},{src_cy} {dst_cx},{src_cy ± 8}  V {dst_top_or_bottom}"
-      fill="none" stroke="…" stroke-width="…" marker-end="…"/>
+      fill="none" stroke="..." stroke-width="..." marker-end="..."/>
 ```
 
 - Use `{src_cy + 8}` and `V {dst_top}` when destination lies BELOW source.

@@ -21,7 +21,7 @@ Source you provide (URL / skill name / folder path)
       ↓
 [2] extract dominant colors + fonts
       ↓
-[3] map to semantic roles (paper, ink, muted, accent, …)
+[3] map to semantic roles (paper, ink, muted, accent, ...)
       ↓
 [4] propose a style-guide.md diff
       ↓
@@ -88,7 +88,7 @@ Parse the rendered CSS and screenshot:
 - **Container / card background** slightly darker than paper → `paper-2`
 - **Border / hairline color** → `rule` (convert to rgba of ink at ~0.12 opacity)
 
-Prefer CSS custom properties when the site exposes them (`:root { --accent: …; }`). Otherwise pull via rendered `getComputedStyle` samples or a color-histogram pass over the screenshot.
+Prefer CSS custom properties when the site exposes them (`:root { --accent: ...; }`). Otherwise pull via rendered `getComputedStyle` samples or a color-histogram pass over the screenshot.
 
 ### Fonts
 
@@ -124,7 +124,7 @@ Propose a diff by filling this table:
 | ink | `#111111` | high |
 | muted | `#6b6b68` | medium |
 | accent | `#c73a2b` | high |
-| … | … | … |
+| ... | ... | ... |
 
 Flag low-confidence guesses so the user can correct before applying.
 
@@ -163,7 +163,7 @@ Include a compact **brand fidelity receipt** with the preview:
 - `exact` or `fallback` for each font role;
 - any page-specific figure styling that should override the global site skin.
 
-The receipt is required when the user says “match this site,” “use their branding,” or provides a page as the visual reference.
+The receipt is required when the user says "match this site," "use their branding," or provides a page as the visual reference.
 
 ---
 
@@ -258,7 +258,7 @@ Glob the skill directory for any of these files and read them all:
 
 | Priority | Pattern | What to look for |
 |---|---|---|
-| 1 | `*.css`, `colors*.css`, `tokens.css` | CSS custom properties in `:root { --color-*: …; }` |
+| 1 | `*.css`, `colors*.css`, `tokens.css` | CSS custom properties in `:root { --color-*: ...; }` |
 | 2 | `tokens.json`, `design-tokens.json`, `*.tokens.json` | Style Dictionary / Figma token JSON |
 | 3 | `SKILL.md`, `README.md` | Markdown tables listing colors, fonts, hex values |
 | 4 | `style-guide.md`, `*design*.md` | Any narrative design documentation |
@@ -271,7 +271,7 @@ Read all matches and merge — CSS custom properties take priority over inferred
 **From CSS custom properties:**
 Map variable names to semantic roles using name-heuristics:
 
-| If the variable name contains… | Map to role |
+| If the variable name contains... | Map to role |
 |---|---|
 | `background`, `bg`, `paper`, `surface`, `canvas` | `paper` |
 | `foreground`, `text`, `body`, `ink`, `on-surface` | `ink` |
@@ -280,7 +280,7 @@ Map variable names to semantic roles using name-heuristics:
 | `border`, `rule`, `divider`, `outline` | `rule` |
 | `mono`, `code`, `pre` | `sublabel` font |
 
-**From JSON tokens:** follow the same heuristics on key names. If the JSON follows Style Dictionary format (`{ "color": { "brand": { "value": "#…" } } }`), flatten the path and apply heuristics to the leaf key.
+**From JSON tokens:** follow the same heuristics on key names. If the JSON follows Style Dictionary format (`{ "color": { "brand": { "value": "#..." } } }`), flatten the path and apply heuristics to the leaf key.
 
 **From Markdown tables:** look for rows with hex values (`#rrggbb`) adjacent to role-like words. A row like `| accent | #eb6c36 |` maps directly.
 

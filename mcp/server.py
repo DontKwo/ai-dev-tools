@@ -13,12 +13,14 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+from typing import Any
 
 if __package__ in (None, ""):
     _pkg_parent = str(Path(__file__).resolve().parent.parent)
     if _pkg_parent not in sys.path:
         sys.path.insert(0, _pkg_parent)
 
+from scripts import __version__  # noqa: 12
 from scripts.paths import get_package_root, get_scripts_dir, is_repo_checkout  # noqa: 12
 from scripts.token_compressor import compress_command_output as rtk_compress  # noqa: 12
 from scripts.tools_config import resolve_linter_profile  # noqa: 12
@@ -57,11 +59,13 @@ CONTEXT_MODE_SCRIPT = SCRIPTS_DIR / "context_mode.py"
 CODE_REVIEW_GRAPH_SCRIPT = SCRIPTS_DIR / "code_review_graph.py"
 SCRAPLING_SCRIPT = SCRIPTS_DIR / "scrapling_tool.py"
 DIAGRAM_SCRIPT = SCRIPTS_DIR / "diagram_generator.py"
+MODEL3D_SCRIPT = SCRIPTS_DIR / "model3d_tool.py"
 HUMANIZER_SCRIPT = SCRIPTS_DIR / "humanizer_tool.py"
 MEMORY_SCRIPT = SCRIPTS_DIR / "memory_tool.py"
 UI_UX_SEARCH_SCRIPT = SCRIPTS_DIR / "ui_ux_search.py"
 DEEP_DIVE_SCRIPT = SCRIPTS_DIR / "deep_dive.py"
 CONTINUE_SCRIPT = SCRIPTS_DIR / "continue_work.py"
+REPO_TRIAGE_SCRIPT = SCRIPTS_DIR / "repo_triage.py"
 
 IS_WINDOWS = platform.system() == "Windows"
 BASE_CMD: list[str] = (
@@ -522,7 +526,7 @@ TOOLS = [
     },
     {
         "name": "ctx_execute",
-        "description": "Run command in Context Mode sandbox and cap summary lines.",
+        "description": "Run command in Context Mode and cap summary lines.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -665,6 +669,97 @@ TOOLS = [
                 "target": {"type": "string", "description": "Root (default: .)"},
                 "plan": {"type": "string", "description": "Original plan"},
                 "json": {"type": "boolean", "description": "JSON output"},
+            },
+        },
+    },
+    {
+        "name": "generate_3d_model",
+        "description": "Generate STL/OBJ/STEP/3MF/GLB models via Sculta or standalone Three.js HTML viewers.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "action": {"type": "string", "enum": ["sculta", "html_viewer", "doctor", "inspect", "spec", "mcp_snippet"], "description": "Action"},
+                "script": {"type": "string", "description": "Inline Sculta-Pipe script"},
+                "input_file": {"type": "string", "description": "Path to .sculta file or mesh"},
+                "out": {"type": "string", "description": "Output 3D path (.stl, .obj, .step, .3mf, .glb, .html)"},
+                "render": {"type": "string", "description": "Studio PNG preview path"},
+                "draw": {"type": "string", "description": "Dimensioned SVG blueprint path"},
+                "unit": {"type": "string", "description": "Unit (mm, cm, m, in)"},
+                "scene": {"type": "boolean", "description": "Export multi-part scene"},
+                "model_path": {"type": "string", "description": "Model path for HTML viewer (.glb, .stl, .obj)"},
+                "title": {"type": "string", "description": "Viewer page title"},
+                "theme": {"type": "string", "enum": ["dark", "light"], "description": "Viewer theme"},
+                "topic": {"type": "string", "description": "Sculta spec topic"},
+                "cwd": {"type": "string", "description": "Working directory"},
+            },
+            "required": ["action"],
+        },
+    },
+    {
+        "name": "repo_triage_run_gates",
+        "description": "Run objective repo gates; compact pass/fail JSON.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "target": {"type": "string"},
+                "only": {"type": "string"},
+                "round": {"type": "integer"},
+                "goal": {"type": "string"},
+            },
+        },
+    },
+    {
+        "name": "repo_triage_record",
+        "description": "Append one evidence-backed finding to .triage/ledger.json.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "target": {"type": "string"},
+                "title": {"type": "string"},
+                "category": {
+                    "type": "string",
+                    "enum": [
+                        "correctness",
+                        "security",
+                        "test-quality",
+                        "reliability-ux",
+                        "gui-ui",
+                        "maintainability",
+                        "performance",
+                        "docs-dx",
+                        "features",
+                    ],
+                },
+                "severity": {"type": "string", "enum": ["P0", "P1", "P2", "P3"]},
+                "confidence": {"type": "string", "enum": ["verified", "probable", "speculative"]},
+                "evidence": {"type": "string"},
+                "location": {"type": "string"},
+                "affected": {"type": "string"},
+                "cost": {"type": "string", "enum": ["S", "M", "L"]},
+                "round": {"type": "integer"},
+                "pass": {"type": "string"},
+                "same_as": {"type": "string"},
+                "new_evidence": {"type": "string"},
+                "hunch": {"type": "string"},
+                "id": {"type": "string"},
+                "status": {"type": "string", "enum": ["open", "fixed", "wontfix", "deferred", "reopened"]},
+                "note": {"type": "string"},
+                "pass_done": {"type": "boolean"},
+                "method": {"type": "string"},
+                "independent": {"type": "boolean"},
+            },
+        },
+    },
+    {
+        "name": "repo_triage_verdict",
+        "description": "Ledger status, capture-recapture estimate, and verdict template.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "target": {"type": "string"},
+                "verdict": {"type": "string", "enum": ["CONTINUE", "TARGETED", "DIMINISHING", "DONE"]},
+                "include": {"type": "string"},
+                "before_round": {"type": "integer"},
             },
         },
     },
@@ -1194,6 +1289,133 @@ def _handle_continue_work(arguments: dict, effective_cwd: Path | None) -> list[d
     return [{"type": "text", "text": output}]
 
 
+def _handle_generate_3d_model(arguments: dict, effective_cwd: Path | None) -> list[dict]:
+    action = str(arguments.get("action") or "doctor")
+    if action == "doctor":
+        cmd = BASE_CMD + [str(MODEL3D_SCRIPT), "doctor", "--json"]
+    elif action == "mcp_snippet":
+        cmd = BASE_CMD + [str(MODEL3D_SCRIPT), "mcp-snippet"]
+    elif action == "spec":
+        cmd = BASE_CMD + [str(MODEL3D_SCRIPT), "spec"]
+        if arguments.get("topic"):
+            cmd.extend(["--topic", str(arguments["topic"])])
+    elif action == "inspect":
+        mesh_path, err = _require_str_arg(arguments, "input_file")
+        if err or mesh_path is None:
+            return err or _error_text("Missing 'input_file' for inspect.")
+        cmd = BASE_CMD + [str(MODEL3D_SCRIPT), "inspect", mesh_path]
+    elif action == "html_viewer":
+        cmd = BASE_CMD + [str(MODEL3D_SCRIPT), "html-viewer"]
+        if arguments.get("model_path"):
+            cmd.extend(["--model", str(arguments["model_path"])])
+        if arguments.get("title"):
+            cmd.extend(["--title", str(arguments["title"])])
+        if arguments.get("theme"):
+            cmd.extend(["--theme", str(arguments["theme"])])
+        if arguments.get("out"):
+            cmd.extend(["--output", str(arguments["out"])])
+    elif action == "sculta":
+        cmd = BASE_CMD + [str(MODEL3D_SCRIPT), "sculta"]
+        if arguments.get("input_file"):
+            cmd.append(str(arguments["input_file"]))
+        elif arguments.get("script"):
+            cmd.extend(["--script", str(arguments["script"])])
+        else:
+            return _error_text("Provide 'script' or 'input_file' for action 'sculta'.")
+        if arguments.get("out"):
+            cmd.extend(["--out", str(arguments["out"])])
+        if arguments.get("render"):
+            cmd.extend(["--render", str(arguments["render"])])
+        if arguments.get("draw"):
+            cmd.extend(["--draw", str(arguments["draw"])])
+        if arguments.get("unit"):
+            cmd.extend(["--unit", str(arguments["unit"])])
+        if arguments.get("scene"):
+            cmd.append("--scene")
+    else:
+        return _error_text(f"Unknown generate_3d_model action '{action}'.")
+
+    output = run_command_tool(cmd, cwd=effective_cwd)
+    return [{"type": "text", "text": output}]
+
+
+def _handle_repo_triage_run_gates(arguments: dict, effective_cwd: Path | None) -> list[dict]:
+    target = str(arguments.get("target") or ".")
+    cmd = BASE_CMD + [str(REPO_TRIAGE_SCRIPT), "gates", "--root", target]
+    if arguments.get("only"):
+        cmd.extend(["--only", str(arguments["only"])])
+    if arguments.get("goal") is not None:
+        cmd.extend(["--goal", str(arguments["goal"])])
+    if arguments.get("round") is not None:
+        cmd.extend(["--record", "--round", str(arguments["round"])])
+    output = run_command_tool(cmd, cwd=effective_cwd, timeout=1800)
+    return [{"type": "text", "text": output}]
+
+
+def _handle_repo_triage_record(arguments: dict, effective_cwd: Path | None) -> list[dict]:
+    target = str(arguments.get("target") or ".")
+    cmd = BASE_CMD + [str(REPO_TRIAGE_SCRIPT), "record", "--root", target]
+    flag_map = (
+        ("title", "--title"),
+        ("category", "--category"),
+        ("severity", "--severity"),
+        ("confidence", "--confidence"),
+        ("evidence", "--evidence"),
+        ("location", "--location"),
+        ("affected", "--affected"),
+        ("cost", "--cost"),
+        ("pass", "--pass"),
+        ("same_as", "--same-as"),
+        ("new_evidence", "--new-evidence"),
+        ("hunch", "--hunch"),
+        ("id", "--id"),
+        ("status", "--status"),
+        ("note", "--note"),
+        ("method", "--method"),
+    )
+    for key, flag in flag_map:
+        if arguments.get(key) is not None:
+            cmd.extend([flag, str(arguments[key])])
+    if arguments.get("round") is not None:
+        cmd.extend(["--round", str(arguments["round"])])
+    if arguments.get("pass_done"):
+        cmd.append("--pass-done")
+    if arguments.get("independent") is not None:
+        cmd.extend(["--independent", "yes" if arguments["independent"] else "no"])
+    output = run_command_tool(cmd, cwd=effective_cwd)
+    return [{"type": "text", "text": output}]
+
+
+def _parse_json_or_raw(text: str) -> Any:
+    try:
+        return json.loads(text)
+    except (TypeError, ValueError):
+        return text
+
+
+def _handle_repo_triage_verdict(arguments: dict, effective_cwd: Path | None) -> list[dict]:
+    target = str(arguments.get("target") or ".")
+    if arguments.get("before_round") is not None:
+        before = str(arguments["before_round"])
+        cmd = BASE_CMD + [str(REPO_TRIAGE_SCRIPT), "status", "--root", target, "--json", "--before-round", before]
+        return [{"type": "text", "text": run_command_tool(cmd, cwd=effective_cwd)}]
+
+    status_out = run_command_tool(BASE_CMD + [str(REPO_TRIAGE_SCRIPT), "status", "--root", target, "--json"], cwd=effective_cwd)
+    est_out = run_command_tool(BASE_CMD + [str(REPO_TRIAGE_SCRIPT), "estimate", "--root", target, "--json"], cwd=effective_cwd)
+    ver_cmd = BASE_CMD + [str(REPO_TRIAGE_SCRIPT), "verdict-template", "--root", target, "--json"]
+    if arguments.get("verdict"):
+        ver_cmd.extend(["--verdict", str(arguments["verdict"])])
+    if arguments.get("include"):
+        ver_cmd.extend(["--include", str(arguments["include"])])
+    ver_out = run_command_tool(ver_cmd, cwd=effective_cwd)
+    combined = {
+        "status": _parse_json_or_raw(status_out),
+        "estimate": _parse_json_or_raw(est_out),
+        "verdict": _parse_json_or_raw(ver_out),
+    }
+    return [{"type": "text", "text": json.dumps(combined, ensure_ascii=False)}]
+
+
 TOOL_HANDLERS = {
     "run_linter": _handle_run_linter,
     "run_safe_fixer": _handle_run_safe_fixer,
@@ -1235,6 +1457,10 @@ TOOL_HANDLERS = {
     "manage_memory": _handle_manage_memory,
     "run_deep_dive_survey": _handle_run_deep_dive_survey,
     "continue_work": _handle_continue_work,
+    "generate_3d_model": _handle_generate_3d_model,
+    "repo_triage_run_gates": _handle_repo_triage_run_gates,
+    "repo_triage_record": _handle_repo_triage_record,
+    "repo_triage_verdict": _handle_repo_triage_verdict,
 }
 
 
@@ -1306,7 +1532,7 @@ def _dispatch_message(msg: object, use_ndjson: bool) -> None:
                 "result": {
                     "protocolVersion": "2024-11-05",
                     "capabilities": {"tools": {}},
-                    "serverInfo": {"name": "ai-dev-tools-mcp", "version": "1.0.0"},
+                    "serverInfo": {"name": "ai-dev-tools-mcp", "version": __version__},
                 },
             },
             use_ndjson=use_ndjson,

@@ -122,7 +122,7 @@ only = []
 | Code | Category | Rule & Description | How to Fix |
 |:---:|:---|:---|:---|
 | **1** | AI Writing | Em dash (`—`) present | Rewrite the sentence fully; do not just swap punctuation. (Automated replacement is strictly forbidden). |
-| **2** | AI Writing | Non-standard unicode (curly quotes, ellipsis `…`, en dash, nbsp, BOM, etc.) | Replace with plain standard ASCII characters. |
+| **2** | AI Writing | Non-standard unicode (curly quotes, ellipsis `...`, en dash, nbsp, BOM, etc.) | Replace with plain standard ASCII characters. |
 | **3** | AI Writing | Emoji present | Remove entirely from code, comments, and strings. |
 | **4** | AI Writing | AI-style filler/transition/hype phrase (Over 300+ guards against AI copulatives, significance inflations, and conversational fluff) | Delete or rewrite plainly with direct technical language. |
 | **5** | AI Writing | Negative-parallelism construction (`"not X, it's Y"` / `"not just X but Y"` / `"Y rather than X"`) | Rewrite as a direct, positive statement. |

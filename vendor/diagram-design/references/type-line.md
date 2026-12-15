@@ -250,7 +250,7 @@ Not for: exact per-period values (the reader gets shape, not numbers — use a *
 <!-- A layer: closed region, top boundary left-to-right, then bottom back.
      Absolute M/C/L/Z only; on-curve vertices at every period column. -->
 <path data-layer="Docs" data-values="8,9,7,6,0,0,5,7,8,8,9,9"
-      d="M 80 297.5 C … L 960 403.8 C … Z"
+      d="M 80 297.5 C ... L 960 403.8 C ... Z"
       fill="{ink @ 0.30}" stroke="{paper}" stroke-width="1"/>
 
 <!-- Period captions: data-index places the column, data-period binds the text -->

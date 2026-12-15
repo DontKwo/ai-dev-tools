@@ -1,6 +1,6 @@
 # Flowchart
 
-**Best for:** decision logic, algorithms, user-facing branching flows ("Should I…?"), onboarding routing, support-triage trees.
+**Best for:** decision logic, algorithms, user-facing branching flows ("Should I...?"), onboarding routing, support-triage trees.
 
 ## Layout conventions
 - Shape carries type, not color:
