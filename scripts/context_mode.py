@@ -1,4 +1,4 @@
-"""Context Mode runtime: sandboxed command execution, SQLite FTS5 indexing, and compaction continuity."""
+"""Context Mode runtime: bounded subprocess execution, SQLite FTS5 indexing, and compaction continuity."""
 
 from __future__ import annotations
 
@@ -294,7 +294,7 @@ def build_continuity_summary(
 
 
 def main(argv: list[str] | None = None) -> int:
-    """CLI entrypoint for Context Mode sandbox execution, FTS5 search, and session logs."""
+    """CLI entrypoint for Context Mode bounded execution, FTS5 search, and session logs."""
     parser = argparse.ArgumentParser(description="Context Mode token-saving workspace utility.")
     sub = parser.add_subparsers(dest="cmd")
 

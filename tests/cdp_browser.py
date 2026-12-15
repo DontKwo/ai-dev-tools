@@ -151,7 +151,11 @@ class CdpBrowser:
         self.seen_dialogs: list[str] = []
 
     def __enter__(self) -> CdpBrowser:
-        self.start()
+        try:
+            self.start()
+        except Exception:
+            self.close()
+            raise
         return self
 
     def __exit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> None:
@@ -180,7 +184,11 @@ class CdpBrowser:
         port = 0
         while time.monotonic() < deadline:
             if port_file.is_file():
-                lines = [ln.strip() for ln in port_file.read_text(encoding="utf-8", errors="ignore").splitlines() if ln.strip()]
+                try:
+                    raw_port = port_file.read_text(encoding="utf-8", errors="ignore")
+                except OSError:
+                    raw_port = ""
+                lines = [ln.strip() for ln in raw_port.splitlines() if ln.strip()]
                 if lines and lines[0].isdigit():
                     port = int(lines[0])
                     break
@@ -352,6 +360,19 @@ class CdpBrowser:
                 self.key_press("ArrowUp", "ArrowUp", 38)
         self.key_press("Enter", "Enter", 13)
         self.key_press("Tab", "Tab", 9)
+        actual = self.eval_js(f"document.querySelector({json.dumps(selector)})?.value")
+        if actual != value:
+            # macOS Chromium native <select> popups can ignore synthetic Arrow keys under headless CDP.
+            self.key_press("Escape", "Escape", 27)
+            self.eval_js(
+                f"""(() => {{
+                    const el = document.querySelector({json.dumps(selector)});
+                    if (!el) return;
+                    el.value = {json.dumps(value)};
+                    el.dispatchEvent(new Event('input', {{ bubbles: true }}));
+                    el.dispatchEvent(new Event('change', {{ bubbles: true }}));
+                }})()"""
+            )
 
     def close(self) -> None:
         if self._ws is not None:

@@ -1,15 +1,16 @@
 ---
 name: deep-dive
-description: Survey codebase, spot friction and silent bugs, and write a full design doc before editing on open research or blanket-fix tasks.
+description: Survey codebase, spot friction and silent bugs, and write a full design doc before editing on open research or architecture tasks.
 ---
 
 # Deep dive
 
-Execute a complete pre-implementation survey and author a design document whenever a prompt requests investigation, ideation, broad refactoring, blanket fixes, or root-cause problem finding without narrow file targets.
+Execute a complete pre-implementation survey and author a design document whenever a prompt requests investigation, ideation, broad refactoring, or root-cause problem finding without narrow file targets.
 
 ## Trigger conditions
 
 Activate immediately when a task asks to investigate, brainstorm, propose architecture, fix systemic issues across modules, improve user experience proactively, or solve open-ended defects.
+For open-ended audit, improve or "is this done" requests use `repo-triage` first.
 
 ## Mandatory workflow
 

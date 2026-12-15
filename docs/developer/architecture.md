@@ -79,12 +79,11 @@ Before writing any file, the execution engine evaluates the target path:
 
 ## Cross-Platform Build Pipeline
 
-GitHub Actions (`.github/workflows/ci.yml`) compiles `scripts/setup_gui.py` into standalone executables using PyInstaller on every push:
-- Windows: `adt-setup-Windows.exe`
-- macOS: `adt-setup-macOS.zip`
-- Linux: `adt-setup-Linux.tar.gz`
+GitHub Actions (`.github/workflows/ci.yml`) runs the strict linter, unit tests across Windows/macOS/Linux and Python 3.11-3.13, GUI self-test, wheel/sdist packaging, SHA-256 checksums, SPDX SBOM generation, and tagged release provenance attestations:
+- Wheel & sdist packages (`release-dist/*.whl`, `release-dist/*.tar.gz`)
+- Checksums & SBOM (`release-dist/SHA256SUMS.txt`, `release-dist/ai-dev-tools-sbom.spdx.json`)
 
-Executables bundle the pure-Python YAML engine, WebView UI assets, and rule templates directly inside the binary.
+The isolated tool install packages scripts, templates, skills, configs, and WebView UI assets together with cross-platform console entry points.
 
 ---
 

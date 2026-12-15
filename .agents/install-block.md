@@ -46,10 +46,12 @@ npx skills@latest add DontKwo/ai-dev-tools
 
 ## Full local CLI, MCP server, and linter setup
 
-Clone the repository and run the setup script for your platform to register rules, the 28-tool MCP server, the `aitools` CLI shortcuts, and synchronized skills across all detected editors:
+Clone the repository and run setup for your platform to register rules, the MCP server, the `adt` CLI shortcuts, and synchronized skills across detected editors:
 
-```cmd
-setup.bat
+```powershell
+uv run --no-project python scripts\setup_gui.py
+# Or headless CLI setup:
+uv run --no-project python scripts\configure.py --tools all --scope global
 ```
 
 On macOS and Linux:

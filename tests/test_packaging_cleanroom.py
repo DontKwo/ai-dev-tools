@@ -103,7 +103,7 @@ class TestPackagingCleanroom(unittest.TestCase):
         """Every [project.scripts] entrypoint must run --help cleanly outside the repo."""
         pyproject = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         script_names = sorted(pyproject["project"]["scripts"].keys())
-        self.assertEqual(len(script_names), 40)
+        self.assertEqual(len(script_names), 42)
 
         env = self._clean_env()
         for name in script_names:
@@ -240,7 +240,7 @@ class TestPackagingCleanroom(unittest.TestCase):
         responses = [json.loads(line) for line in res.stdout.splitlines() if line.strip()]
         self.assertEqual(len(responses), 4, f"Unexpected MCP output:\n{res.stdout}")
         self.assertEqual(responses[0]["result"]["serverInfo"]["name"], "ai-dev-tools-mcp")
-        self.assertEqual(len(responses[1]["result"]["tools"]), 40)
+        self.assertEqual(len(responses[1]["result"]["tools"]), 44)
         self.assertIn("clean.py", responses[2]["result"]["content"][0]["text"])
         self.assertIn("None. Lint clean.", responses[3]["result"]["content"][0]["text"])
 

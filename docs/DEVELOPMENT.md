@@ -4,7 +4,7 @@ Build, test, lint, and package `ai-dev-tools` across Windows, macOS, and Linux. 
 
 ## Prerequisites
 
-1. Python 3.10 through 3.13
+1. Python 3.11 through 3.13
 2. `uv` (follow [Developer uv Installation Guide](UV_INSTALLATION.md))
 3. Git
 
@@ -17,7 +17,9 @@ Build, test, lint, and package `ai-dev-tools` across Windows, macOS, and Linux. 
 ```powershell
 git clone https://github.com/DontKwo/ai-dev-tools.git
 cd ai-dev-tools
-.\setup.bat
+uv run --no-project python scripts\setup_gui.py
+# Or configure via CLI:
+uv run --no-project python scripts\configure.py --tools all --scope global
 ```
 
 ### macOS

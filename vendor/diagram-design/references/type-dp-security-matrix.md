@@ -117,7 +117,7 @@ Solid paper fill across the full viewBox. No dot pattern.
 
 **Component-column header cell:**
 - Rect: `(comp_col_x, header_y, comp_col_w, header_h)`, fill white, stroke `ink @ 0.12` 0.8, `rx=6`
-- Two-line label centered at `(comp_col_x + comp_col_w/2, header_y+24)` and `(…, header_y+40)`:
+- Two-line label centered at `(comp_col_x + comp_col_w/2, header_y+24)` and `(..., header_y+40)`:
   - Line 1: `"Component"` — `node-name` role at 11px, ink
   - Line 2: `"vs. AD group"` — `sublabel` role, muted
 

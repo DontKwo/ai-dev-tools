@@ -40,7 +40,7 @@ promotions:                           # adjacent-tier arrows; len = n_tiers - 1
   - { from: 3, to: 4, label: "LIFECYCLE",     style: "lifecycle" }    # dashed
 
 paths:                                # 0..2 write-method cards at the bottom (optional)
-  - { tag: "SQL PATH",      title: "Trino INSERT INTO … SELECT",
+  - { tag: "SQL PATH",      title: "Trino INSERT INTO ... SELECT",
       sub: "filter · reshape · join · aggregate — set-based transforms" }
   - { tag: "NOTEBOOK PATH", title: "DuckDB + Python/R in JupyterHub",
       sub: "stats · ML · interactive analysis — row-iterative work" }
@@ -160,7 +160,7 @@ Each promotion is a **cubic Bézier arc** anchored at the **top-center** of each
 
 ```svg
 <path d="M {tier_cx(i)},{tier_y} C {tier_cx(i)},0 {tier_cx(i+1)},0 {tier_cx(i+1)},{tier_y}"
-      fill="none" stroke="…" stroke-width="…" marker-end="…"/>
+      fill="none" stroke="..." stroke-width="..." marker-end="..."/>
 ```
 
 Concrete for the canonical 5-tier shape (`tier_y = 80`, tier centers at x = 102, 290, 478, 666, 854):

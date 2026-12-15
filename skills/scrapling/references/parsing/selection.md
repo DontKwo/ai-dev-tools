@@ -411,13 +411,13 @@ Find all elements that have children.
 Find all elements that contain the word 'world' in their content.
 ```python
 >>> page.find_all(lambda element: "world" in element.text)
-[<data='<span class="text" itemprop="text">“The...' parent='<div class="quote" itemscope itemtype="h...'>,
+[<data='<span class="text" itemprop="text">"The...' parent='<div class="quote" itemscope itemtype="h...'>,
  <data='<a class="tag" href="/tag/world/page/1/"...' parent='<div class="tags"> Tags: <meta class="ke...'>]
 ```
 Find all span elements that match the given regex
 ```python
 >>> page.find_all('span', re.compile(r'world'))
-[<data='<span class="text" itemprop="text">“The...' parent='<div class="quote" itemscope itemtype="h...'>]
+[<data='<span class="text" itemprop="text">"The...' parent='<div class="quote" itemscope itemtype="h...'>]
 ```
 Find all div and span elements with class 'quote' (No span elements like that, so only div returned)
 ```python

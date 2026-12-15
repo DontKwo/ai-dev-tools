@@ -15,17 +15,17 @@ class TestReleaseLinks(unittest.TestCase):
         self.assertTrue(readme_path.is_file(), "README.md must exist")
         content = readme_path.read_text(encoding="utf-8")
 
-        expected_artifacts = [
-            "adt-setup-Windows.exe",
-            "adt-setup-macOS.zip",
-            "adt-setup-Linux.tar.gz",
+        expected_snippets = [
+            "https://github.com/DontKwo/ai-dev-tools/releases/latest",
+            "uv tool install git+https://github.com/DontKwo/ai-dev-tools",
+            "pipx install git+https://github.com/DontKwo/ai-dev-tools",
+            "adt --help",
         ]
-        for artifact in expected_artifacts:
-            expected_url = f"https://github.com/DontKwo/ai-dev-tools/releases/latest/download/{artifact}"
+        for snippet in expected_snippets:
             self.assertIn(
-                expected_url,
+                snippet,
                 content,
-                f"README.md is missing expected release download URL: {expected_url}",
+                f"README.md is missing expected install or release link: {snippet}",
             )
 
     def test_workflow_defines_all_release_artifacts(self) -> None:
@@ -33,12 +33,18 @@ class TestReleaseLinks(unittest.TestCase):
         self.assertTrue(workflow_path.is_file(), "ci.yml must exist")
         wf_content = workflow_path.read_text(encoding="utf-8")
 
-        self.assertIn("adt-setup-Windows.exe", wf_content)
-        self.assertIn("adt-setup-macOS.zip", wf_content)
-        self.assertIn("adt-setup-Linux.tar.gz", wf_content)
-        self.assertIn("--self-test", wf_content)
-        self.assertIn("prerelease: false", wf_content)
-        self.assertIn("make_latest: true", wf_content)
+        expected_entries = [
+            "release-dist/*.whl",
+            "release-dist/*.tar.gz",
+            "release-dist/SHA256SUMS.txt",
+            "release-dist/ai-dev-tools-sbom.spdx.json",
+            "--self-test",
+            "attest-build-provenance",
+            "prerelease: false",
+            "make_latest: true",
+        ]
+        for entry in expected_entries:
+            self.assertIn(entry, wf_content)
 
 
 if __name__ == "__main__":

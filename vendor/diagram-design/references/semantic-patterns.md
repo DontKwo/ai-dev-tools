@@ -6,7 +6,7 @@ Use one primary pattern per figure. A second pattern may supply at most one supp
 
 ## Routing table
 
-| The reader must understand… | Semantic pattern | Nearest visual type |
+| The reader must understand... | Semantic pattern | Nearest visual type |
 |---|---|---|
 | Many arrivals competing for finite service capacity | **Fan-in queue / bottleneck** | Data flow |
 | Repeated questions, inputs, controls, and outputs across stages | **Stage framework with semantic slots** | Process |
@@ -22,7 +22,7 @@ Use one primary pattern per figure. A second pattern may supply at most one supp
 
 **Selection triggers:** Several producers converge on one reviewer, service, gate, or constrained resource; the story depends on arrival rate, queue depth, wait, capacity, or backpressure.
 
-**Required primitives:** Distinct sources; fanned ingress; an ordered queue with visible slots and count; a capacity/service-rate label; one constrained service point; admitted and deferred/rejected outcomes. Label units (`8/hour`, `3 slots`), not just “high.”
+**Required primitives:** Distinct sources; fanned ingress; an ordered queue with visible slots and count; a capacity/service-rate label; one constrained service point; admitted and deferred/rejected outcomes. Label units (`8/hour`, `3 slots`), not just "high."
 
 **Complexity budget:** ≤5 sources, ≤5 queue slots, one bottleneck, two outcomes, and ≤9 primary nodes. Aggregate excess sources as a named cohort.
 
@@ -54,7 +54,7 @@ Use one primary pattern per figure. A second pattern may supply at most one supp
 
 **Complexity budget:** ≤4 exchanges, ≤6 artifact fields, one transformation, and ≤3 provenance links. Show representative content, not a transcript.
 
-**Anti-patterns:** “AI magic” sparkle between two boxes; artifact shown as another chat bubble; fields appearing without sources; inventing certainty for missing facts; typing animation as the only readable copy.
+**Anti-patterns:** "AI magic" sparkle between two boxes; artifact shown as another chat bubble; fields appearing without sources; inventing certainty for missing facts; typing animation as the only readable copy.
 
 **Static fallback:** Show a short source excerpt beside the completed labeled artifact, with at least one provenance mapping and any unknown fields visible.
 
@@ -82,7 +82,7 @@ Use one primary pattern per figure. A second pattern may supply at most one supp
 
 **Complexity budget:** ≤3 trust zones, ≤8 components, ≤10 paths, ≤2 forbidden paths, and one privileged gate. Split control detail into a catalog figure.
 
-**Anti-patterns:** Dashed box called “security” with no route semantics; forbidden arrow crossing into the protected zone; secrets or identity implied but unlabeled; every component styled as trusted; a bypass path that visually rejoins the approved route.
+**Anti-patterns:** Dashed box called "security" with no route semantics; forbidden arrow crossing into the protected zone; secrets or identity implied but unlabeled; every component styled as trusted; a bypass path that visually rejoins the approved route.
 
 **Static fallback:** Render every boundary and both permitted/forbidden routes. Blocked paths must visibly stop before entry or deployment.
 

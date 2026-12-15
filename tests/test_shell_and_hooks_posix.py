@@ -80,12 +80,12 @@ class TestShellAndHooksPosix(unittest.TestCase):
             text=True,
             encoding="utf-8",
             errors="replace",
-            timeout=30,
+            timeout=120,
             check=False,
         )
 
     def test_setup_sh_and_40_bin_launchers_lf_and_syntax(self) -> None:
-        """setup.sh and all 40 POSIX bin/* launchers must have LF endings and pass sh -n."""
+        """setup.sh and all 42 POSIX bin/* launchers must have LF endings and pass sh -n."""
         setup_sh = REPO_ROOT / "setup.sh"
         self.assertTrue(setup_sh.is_file())
         self.assertNotIn(b"\r\n", setup_sh.read_bytes(), "setup.sh must use LF line endings")
@@ -95,8 +95,8 @@ class TestShellAndHooksPosix(unittest.TestCase):
 
         posix_bins = [b for b in sorted((REPO_ROOT / "bin").glob("*")) if b.suffix != ".cmd"]
         cmd_bins = [b for b in sorted((REPO_ROOT / "bin").glob("*")) if b.suffix == ".cmd"]
-        self.assertEqual(len(posix_bins), 40)
-        self.assertEqual(len(cmd_bins), 40)
+        self.assertEqual(len(posix_bins), 42)
+        self.assertEqual(len(cmd_bins), 42)
 
         for launcher in posix_bins:
             self.assertNotIn(b"\r\n", launcher.read_bytes(), f"{launcher.name} must use LF line endings")

@@ -67,9 +67,9 @@ def _fail(message: str) -> NoReturn:
     raise SystemExit(2)
 
 
-# --------------------------------------------------------------------------
+# ---
 # IR model — mirrors the draw.io / Mermaid extractors' digest shape
-# --------------------------------------------------------------------------
+# ---
 
 
 @dataclass
@@ -391,9 +391,9 @@ def parse_scene(path: Path, document: dict[str, Any]) -> Scene:
     return scene
 
 
-# --------------------------------------------------------------------------
+# ---
 # structural analysis — signals, not decisions
-# --------------------------------------------------------------------------
+# ---
 
 
 def _has_cycle(nodes: list[Node], edges: list[Edge]) -> bool:
@@ -533,9 +533,9 @@ def analyze(scene: Scene) -> dict[str, Any]:
     }
 
 
-# --------------------------------------------------------------------------
+# ---
 # rendering the digest
-# --------------------------------------------------------------------------
+# ---
 
 
 def _escape_markdown(text: str) -> str:
@@ -656,7 +656,7 @@ def digest(path: Path, scene: Scene, max_rows: int) -> str:
             f"{int(node.x)},{int(node.y)} {int(node.w)}×{int(node.h)} |"
         )
     if len(listed) > max_rows:
-        out.append(f"| … | +{len(listed) - max_rows} more (use --json) | | | | | |")
+        out.append(f"| ... | +{len(listed) - max_rows} more (use --json) | | | | | |")
 
     out.append("")
     out.append("### Edges")
@@ -678,7 +678,7 @@ def digest(path: Path, scene: Scene, max_rows: int) -> str:
             f"{_escape_table(edge.label) or '-'} | {' '.join(marks) or '-'} |"
         )
     if len(scene.edges) > max_rows:
-        out.append(f"| … | +{len(scene.edges) - max_rows} more (use --json) | | |")
+        out.append(f"| ... | +{len(scene.edges) - max_rows} more (use --json) | | |")
     out.append("")
     return "\n".join(out)
 

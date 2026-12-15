@@ -105,7 +105,7 @@ legend_row_y     = [legend_y_top + 16, legend_y_top + 37,
 
 - Paper fill across full viewBox.
 - Dot pattern: 22×22 grid, `circle r=0.8`, `fill ink @ 0.10`. Opacity 0.55.
-- Alternating lane tints: odd-indexed lanes (0, 2, …) receive `ink @ 0.018` fill from `x=140` to `viewBox_w`.
+- Alternating lane tints: odd-indexed lanes (0, 2, ...) receive `ink @ 0.018` fill from `x=140` to `viewBox_w`.
 - Lane dividers: horizontal hairlines at every `lane_y_top(k)` and at `legend_y_top`; stroke `ink @ 0.12` width 0.8.
 - Label column right border: vertical hairline at `x = label_col_w`, stroke `ink @ 0.20` width 1, from `y = header_h` to `y = legend_y_top`.
 
@@ -200,15 +200,15 @@ Resolve `{ink @ 0.10}`, `{muted}`, and `{accent}` against the active skin in [`s
 ```svg
 <!-- Downward (destination lane > source lane) -->
 <path d="M {rx},{src_cy} H {dst_cx - 8} Q {dst_cx},{src_cy} {dst_cx},{src_cy + 8} V {dst_top}"
-      fill="none" stroke="…" stroke-width="…" marker-end="…"/>
+      fill="none" stroke="..." stroke-width="..." marker-end="..."/>
 
 <!-- Upward (destination lane < source lane) -->
 <path d="M {rx},{src_cy} H {dst_cx - 8} Q {dst_cx},{src_cy} {dst_cx},{src_cy - 8} V {dst_bottom}"
-      fill="none" stroke="…" stroke-width="…" marker-end="…"/>
+      fill="none" stroke="..." stroke-width="..." marker-end="..."/>
 
 <!-- Same lane (adjacent step) -->
 <line x1="{src_right}" y1="{lane_cy}" x2="{dst_left}" y2="{lane_cy}"
-      stroke="…" stroke-width="…" marker-end="…"/>
+      stroke="..." stroke-width="..." marker-end="..."/>
 ```
 
 - **Z-order:** all `<path>` and `<line>` connectors emitted **before** any node `<rect>`.

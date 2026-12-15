@@ -137,6 +137,54 @@ def check_ci_workflows(repo_root: Path) -> dict[str, Union[bool, list[str]]]:
     return info
 
 
+def check_repo_triage(repo_root: Path, cwd: Path) -> list[str]:
+    """Check Repo Triage assets under repo_root and ledger status in cwd without changing exit code."""
+    lines: list[str] = []
+    skill_path = repo_root / "skills" / "repo-triage" / "SKILL.md"
+    if skill_path.is_file():
+        lines.append("  [OK] Skill: repo-triage")
+    else:
+        lines.append("  [WARN] Skill missing: skills/repo-triage/SKILL.md")
+
+    scripts_cand = repo_root / "scripts" / "repo_triage.py"
+    if scripts_cand.is_file() or (repo_root == REPO_ROOT and (get_scripts_dir() / "repo_triage.py").is_file()):
+        lines.append("  [OK] Script: repo_triage.py")
+    else:
+        lines.append("  [WARN] Script missing: repo_triage.py")
+
+    mcp_path = repo_root / "mcp" / "server.py"
+    mcp_text = mcp_path.read_text(encoding="utf-8", errors="ignore") if mcp_path.is_file() else ""
+    required_tools = ("repo_triage_run_gates", "repo_triage_record", "repo_triage_verdict")
+    missing_tools = [name for name in required_tools if name not in mcp_text]
+    if not missing_tools:
+        lines.append("  [OK] MCP tools: 3 registered")
+    else:
+        lines.append(f"  [WARN] MCP tools missing: {', '.join(missing_tools)}")
+
+    tpl_path = repo_root / "templates" / "INSTRUCTIONS_TEMPLATE.md"
+    tpl_text = tpl_path.read_text(encoding="utf-8", errors="ignore") if tpl_path.is_file() else ""
+    if "# Repo Triage" in tpl_text:
+        lines.append("  [OK] Always-on rule present")
+    else:
+        lines.append("  [WARN] Always-on rule missing from template")
+
+    ledger_path = cwd / ".triage" / "ledger.json"
+    if not ledger_path.exists():
+        lines.append("  [-] No .triage/ledger.json in this directory")
+    else:
+        try:
+            data = json.loads(ledger_path.read_text(encoding="utf-8"))
+            if not isinstance(data, dict) or data.get("schema") != 1 or not isinstance(data.get("findings"), list):
+                lines.append(f"  [WARN] Ledger unreadable: {ledger_path}")
+            else:
+                findings = data["findings"]
+                open_cnt = sum(1 for item in findings if isinstance(item, dict) and item.get("status") in ("open", "reopened"))
+                lines.append(f"  [OK] Ledger: {len(findings)} findings, {open_cnt} open")
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+            lines.append(f"  [WARN] Ledger unreadable: {ledger_path}")
+    return lines
+
+
 def check_git_tracking(repo_root: Path) -> dict[str, Union[str, bool]]:
     info: dict[str, Union[str, bool]] = {"has_git": False, "is_repo": False, "has_tracking": False, "branch": ""}
     git_bin = shutil.which("git")
@@ -384,11 +432,12 @@ def clean_stale_reports_and_cache(dry_run: bool = False) -> int:
     return removed_count
 
 
-def run_diagnostics(auto_heal: bool = False, clean_cache: bool = False, repair: bool = False) -> None:
+def run_diagnostics(auto_heal: bool = False, clean_cache: bool = False, repair: bool = False) -> int:
     print("Developer AI Tools Health & Diagnostic Doctor")
     print(f"Current Repo Root:  {REPO_ROOT}")
     print(f"Current Linter:     {LINTER_SCRIPT}")
     print("")
+    has_failure = False
 
     # 1. Check Python Environment
     print("[1] Python Runtime:")
@@ -401,11 +450,13 @@ def run_diagnostics(auto_heal: bool = False, clean_cache: bool = False, repair: 
             print(f"  [OK] Python {py_ver} (meets project requirement: {req})")
         else:
             print(f"  [FAIL] Python {py_ver} (does not meet project requirement: {req})")
+            has_failure = True
     else:
-        if sys.version_info >= (3, 9):
-            print(f"  [OK] Python {py_ver} (>= 3.9 requirement met)")
+        if sys.version_info >= (3, 11):
+            print(f"  [OK] Python {py_ver} (>= 3.11 requirement met)")
         else:
-            print(f"  [FAIL] Python {py_ver} is too old! Please upgrade to Python 3.9+.")
+            print(f"  [FAIL] Python {py_ver} is too old! Please upgrade to Python 3.11+.")
+            has_failure = True
 
     # 2. Check uv Package Manager
     print("\n[2] uv Package Manager:")
@@ -575,23 +626,43 @@ def run_diagnostics(auto_heal: bool = False, clean_cache: bool = False, repair: 
         for warn_msg in ci_info["warnings"]:
             print(f"  [WARN] {warn_msg}")
 
-    # 12. Healing action
+    # 12. Repo Triage
+    print("\n[12] Repo Triage:")
+    for triage_line in check_repo_triage(REPO_ROOT, cwd_root):
+        print(triage_line)
+
+    # 13. Healing action
     if needs_heal:
         print(f"\n[!] Found {len(needs_heal)} configuration(s) pointing to stale or missing linter paths.")
         if auto_heal:
             do_heal = True
+        elif not sys.stdin.isatty():
+            print("    Non-interactive stdin detected; skipping repair prompt (pass --heal to repair).")
+            do_heal = False
         else:
-            choice = input("    Repair and heal these paths to point to this repository? [Y/n]: ").strip().lower()
-            do_heal = choice in ("", "y", "yes")
+            try:
+                choice = input("    Repair and heal these paths to point to this repository? [y/N]: ").strip().lower()
+            except EOFError:
+                choice = ""
+            do_heal = choice in ("y", "yes")
 
         if do_heal:
             print("\nHealing configurations...")
+            unrepaired = False
             for info in needs_heal:
                 if info.get("type") == "config" and heal_config_file(info):
                     print(f"  [+] Repaired: {info['name']} -> {LINTER_SCRIPT}")
                 elif info.get("type") == "mcp":
                     print(f"  [!] MCP Repair not yet implemented for {info['name']}")
-            print("\n[OK] All broken configurations successfully healed!")
+                    unrepaired = True
+                else:
+                    unrepaired = True
+            if unrepaired:
+                has_failure = True
+            else:
+                print("\n[OK] All broken configurations successfully healed!")
+        else:
+            has_failure = True
     else:
         print("\n[OK] All installed AI tool configurations are healthy and synchronized.")
 
@@ -599,6 +670,8 @@ def run_diagnostics(auto_heal: bool = False, clean_cache: bool = False, repair: 
         print("\nCleaning lint reports and cache...")
         count = clean_stale_reports_and_cache()
         print(f"[OK] Cleaned {count} file(s).")
+
+    return 1 if has_failure else 0
 
 
 def main() -> None:
@@ -608,7 +681,9 @@ def main() -> None:
     parser.add_argument("--repair", action="store_true", help="Automated repair to reinstall missing skills")
     args = parser.parse_args()
 
-    run_diagnostics(auto_heal=args.heal, clean_cache=args.clean, repair=args.repair)
+    rc = run_diagnostics(auto_heal=args.heal, clean_cache=args.clean, repair=args.repair)
+    if rc != 0:
+        sys.exit(rc)
 
 
 if __name__ == "__main__":

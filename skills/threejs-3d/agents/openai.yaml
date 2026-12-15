@@ -1,0 +1,3 @@
+interface:
+  display_name: "Three.js 3D"
+  short_description: "Build Three.js r186 WebGL/WebGPU HTML scenes and GLB/STL/OBJ viewers."

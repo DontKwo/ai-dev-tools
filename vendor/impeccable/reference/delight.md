@@ -65,6 +65,6 @@ For authored motion, load [animate.md](animate.md). Respect screen readers, keyb
 - The interface remains fast and obvious without the flourish.
 - Repetition does not turn charm into friction.
 - Muted, keyboard, touch, and localized paths work.
-- The result feels like the selected world, not a generic “delight” treatment.
+- The result feels like the selected world, not a generic "delight" treatment.
 
 When the personality feels earned, hand off to `{{command_prefix}}impeccable polish` for the final pass.

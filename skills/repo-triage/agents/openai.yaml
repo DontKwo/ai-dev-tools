@@ -1,0 +1,3 @@
+interface:
+  display_name: "Repo Triage"
+  short_description: "Evidence-based repo audit ending in CONTINUE, TARGETED, DIMINISHING or DONE."

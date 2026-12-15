@@ -88,7 +88,7 @@ Run automated linter and secret checks before commit via `.pre-commit-config.yam
 ```yaml
 repos:
   - repo: https://github.com/DontKwo/ai-dev-tools
-    rev: v0.2.0
+    rev: v0.4.0
     hooks:
       - id: adt-lint
       - id: adt-secrets
@@ -131,6 +131,23 @@ When you need specific diagnostics from the command line:
 - [Setup Guide](SETUP_GUIDE.md): Installation details across operating systems.
 - [Frequently Asked Questions](FAQ.md): Common questions, verification levels, and rule suppressions.
 
+## Repo Triage
+
+Use it when you would otherwise ask an agent to "audit" or "improve" a repo. It ends with one verdict instead of another list.
+
+```text
+adt repo-triage gates --record --round 1     run tests, linter, type check, secret scan, dependency scan, build
+adt repo-triage record ...                   log one finding with evidence (agents do this for you)
+adt repo-triage status                       open findings by severity, new findings per round
+adt repo-triage estimate                     overlap between two passes and estimated hidden defects
+adt repo-triage verdict-template             CONTINUE, TARGETED, DIMINISHING or DONE, with the evidence
+```
+
+Agents with the `repo-triage` skill or the MCP tools `repo_triage_run_gates`, `repo_triage_record` and `repo_triage_verdict` run these steps themselves.
+
+Files: `.triage/ledger.json` is the audit memory. Commit it so the next session, machine or cloud agent does not report the same findings again. `.triage/gates.json` (optional) overrides gate commands. `.triage/tmp/` is scratch space and is ignored by the `.gitignore` the tool writes inside `.triage/`.
+
+The hidden-defect number is a Lincoln-Petersen estimate. Passes run by language models are not independent samples, so read it as a lower bound. With zero overlap or fewer than 3 findings in a pass the tool reports "not meaningful".
 
 ---
 

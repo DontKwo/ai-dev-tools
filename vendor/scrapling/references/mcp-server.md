@@ -370,7 +370,7 @@ scrapling-mcp --http --allowed-host 'your-server.example.com:8000'
     ```
     But a better prompt would be:
     ```
-    Go to the following category URL and extract all product URLs using the CSS selector "a". Then, reuse the session to fetch the first 3 product pages in order and extract each product’s price and details. Close the session when done.
+    Go to the following category URL and extract all product URLs using the CSS selector "a". Then, reuse the session to fetch the first 3 product pages in order and extract each product's price and details. Close the session when done.
 
     Keep the output in markdown format to reduce irrelevant content.
 

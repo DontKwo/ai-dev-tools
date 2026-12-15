@@ -182,6 +182,7 @@
     let appState = null;
     let csrfToken = "";
     let reqSeq = 0;
+    let lastPreviewJson = "";
 
     function toggleTheme() {
       const htmlEl = document.documentElement;
@@ -345,6 +346,7 @@
 
     function markPreviewStale() {
       const box = document.getElementById("previewPanel");
+      lastPreviewJson = "";
       if (box && box.dataset.fresh === "true") {
         box.dataset.fresh = "false";
         box.textContent = "[Stale preview - click Preview Changes to refresh]\n\n" + box.textContent;
@@ -353,12 +355,15 @@
 
     async function previewPlan() {
       const mySeq = ++reqSeq;
+      const stateSnapshot = collectState();
+      const snapshotJson = JSON.stringify(stateSnapshot);
       setBusy(true, "Generating change preview...");
       try {
-        const res = await apiCall("/api/preview", collectState());
+        const res = await apiCall("/api/preview", stateSnapshot);
         if (mySeq !== reqSeq) return;
         const box = document.getElementById("previewPanel");
         box.dataset.fresh = "true";
+        lastPreviewJson = snapshotJson;
         box.textContent = res.preview || "No pending changes for the selected configuration.";
         setStatus("Preview updated", false);
       } catch (err) {
@@ -370,11 +375,27 @@
     }
 
     async function applyPlan() {
+      const box = document.getElementById("previewPanel");
+      const currentState = collectState();
+      const currentJson = JSON.stringify(currentState);
+      if (!box || box.dataset.fresh !== "true" || currentJson !== lastPreviewJson) {
+        markPreviewStale();
+        setStatus("Preview is missing or stale. Click Preview Changes before applying.", true);
+        return;
+      }
+      if (currentState.write_mode === "overwrite") {
+        if (!window.confirm("Overwrite mode will replace existing rule files (with .bak backups). Apply changes?")) {
+          setStatus("Apply cancelled", false);
+          return;
+        }
+      }
       const mySeq = ++reqSeq;
       setBusy(true, "Applying configuration...");
       try {
-        const res = await apiCall("/api/apply", collectState());
+        const res = await apiCall("/api/apply", currentState);
         if (mySeq !== reqSeq) return;
+        box.dataset.fresh = "false";
+        lastPreviewJson = "";
         setStatus(res.message || "Configuration applied", false);
       } catch (err) {
         if (mySeq !== reqSeq) return;
@@ -411,7 +432,9 @@
       fetch("/api/heartbeat", { method: "POST", headers: headers }).catch((err) => { void err; });
     }, 3000);
 
-    document.querySelector(".app-shell").addEventListener("change", () => markPreviewStale());
+    const shellEl = document.querySelector(".app-shell");
+    shellEl.addEventListener("change", () => markPreviewStale());
+    shellEl.addEventListener("input", () => markPreviewStale());
     window.addEventListener("error", (ev) => {
       setStatus("UI Error: " + (ev.message || "Unexpected failure"), true);
     });

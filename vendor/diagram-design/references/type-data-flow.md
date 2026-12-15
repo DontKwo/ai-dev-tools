@@ -114,7 +114,7 @@ legend_row_y     = [legend_y_top + 16, legend_y_top + 37, legend_y_top + 59]
 
 - Paper fill across full viewBox.
 - Dot pattern: 22×22 grid, `circle r=0.8`, `fill ink @ 0.10`.
-- Alternating lane tints: odd-indexed lanes (0, 2, …) receive `ink @ 0.018` fill.
+- Alternating lane tints: odd-indexed lanes (0, 2, ...) receive `ink @ 0.018` fill.
 - Lane dividers: horizontal hairlines at every `lane_y_top(k)` and at `legend_y_top`, stroke `ink @ 0.12` width 0.8.
 - Label column right border: vertical hairline at `x = label_col_w`, from `y = header_h` to `y = legend_y_top`.
 

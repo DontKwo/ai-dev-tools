@@ -35,9 +35,9 @@ from typing import Any
 from urllib.parse import unquote
 from xml.etree import ElementTree as ET
 
-# --------------------------------------------------------------------------
+# ---
 # container / payload decoding
-# --------------------------------------------------------------------------
+# ---
 
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 MAX_INPUT_BYTES = 32 * 1024 * 1024
@@ -190,9 +190,9 @@ def load_mxfile(path: Path) -> str:
     _fail(f"{path.name}: not a draw.io file (no mxfile, mxGraphModel, or payload)")
 
 
-# --------------------------------------------------------------------------
+# ---
 # style + label helpers
-# --------------------------------------------------------------------------
+# ---
 
 BR_RE = re.compile(r"<br\s*/?>|</p\s*>|</div\s*>", re.IGNORECASE)
 HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
@@ -310,9 +310,9 @@ def shape_family(shape: str) -> str:
     return shape
 
 
-# --------------------------------------------------------------------------
+# ---
 # IR model
-# --------------------------------------------------------------------------
+# ---
 
 
 @dataclass
@@ -623,9 +623,9 @@ def parse_file(path: Path) -> list[Page]:
     return [parse_page(d, i) for i, d in enumerate(diagrams)]
 
 
-# --------------------------------------------------------------------------
+# ---
 # structural analysis — signals, not decisions
-# --------------------------------------------------------------------------
+# ---
 
 
 def _has_cycle(nodes: list[Node], edges: list[Edge]) -> bool:
@@ -764,9 +764,9 @@ def analyze(page: Page) -> dict[str, Any]:
     }
 
 
-# --------------------------------------------------------------------------
+# ---
 # rendering the digest
-# --------------------------------------------------------------------------
+# ---
 
 
 def _escape_markdown(text: str) -> str:
@@ -883,7 +883,7 @@ def digest(path: Path, pages: list[Page], selected: list[Page], max_rows: int) -
                 f"{int(node.x)},{int(node.y)} {int(node.w)}×{int(node.h)} |"
             )
         if len(listed) > max_rows:
-            out.append(f"| … | +{len(listed) - max_rows} more (use --json) | | | | | |")
+            out.append(f"| ... | +{len(listed) - max_rows} more (use --json) | | | | | |")
 
         out.append("")
         out.append("### Edges")
@@ -905,7 +905,7 @@ def digest(path: Path, pages: list[Page], selected: list[Page], max_rows: int) -
                 f"{_escape_table(edge.label) or '-'} | {' '.join(marks) or '-'} |"
             )
         if len(page.edges) > max_rows:
-            out.append(f"| … | +{len(page.edges) - max_rows} more (use --json) | | |")
+            out.append(f"| ... | +{len(page.edges) - max_rows} more (use --json) | | |")
     out.append("")
     return "\n".join(out)
 

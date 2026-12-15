@@ -57,7 +57,7 @@ mcp:
 
 # AI agent skills configuration
 # Installs specialized agent skills (debugging, review, testing, encoding) into target assistant folders.
-# Available bundles: 'all' (all 47 skills), 'core', 'architecture', 'context', 'workflow', 'none'
+# Available bundles: 'all' (all 51 skills), 'core', 'architecture', 'context', 'workflow', 'none'
 skills:
   enabled: true
   bundle: all

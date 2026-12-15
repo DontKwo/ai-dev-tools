@@ -16,7 +16,7 @@
 ```svg
 <!-- right+down: from (x1,y1) to (x2,y2), mid = (x1+x2)/2 -->
 <path d="M x1,y1 H mid-8 Q mid,y1 mid,y1+8 V y2-8 Q mid,y2 mid+8,y2 H x2"
-      fill="none" stroke="…" stroke-width="1.2" marker-end="url(#arrow)"/>
+      fill="none" stroke="..." stroke-width="1.2" marker-end="url(#arrow)"/>
 ```
 
 Flip the vertical signs for right+up. Use a plain `<line>` only when endpoints share the same x or y. Arrow labels sit on the vertical segment, centered horizontally on `mid` and vertically between the two corners.
@@ -26,7 +26,7 @@ Flip the vertical signs for right+up. Use a plain `<line>` only when endpoints s
 ```svg
 <!-- destination above source: leave the source's right edge at (x_right, y_port), enter the destination's bottom edge at x2 -->
 <path d="M x_right,y_port H x2-8 Q x2,y_port x2,y_port-8 V y_dst"
-      fill="none" stroke="…" stroke-width="1.2" marker-end="url(#arrow)"/>
+      fill="none" stroke="..." stroke-width="1.2" marker-end="url(#arrow)"/>
 ```
 
 Every segment leaves its box perpendicular to the edge it starts on. Never start a horizontal segment on a top or bottom edge: it runs along the border, hidden behind the node fill, and the arrow looks like it grows out of the corner. When two of these connectors leave the same side edge, fan their ports (primitives-core.md rule 4) and keep each port at least 8px from a corner so it never lands on the corner radius.
@@ -44,7 +44,7 @@ When two orthogonal arrows must cross, add a small arc (hop/bridge) on the **les
 ```svg
 <!-- Horizontal hop over a vertical crossing at x=cx, on a line at y -->
 <path d="M x1,y H cx-8 a 8,8 0 0,1 16,0 H x2"
-      fill="none" stroke="…" stroke-width="1.2" marker-end="url(#arrow)"/>
+      fill="none" stroke="..." stroke-width="1.2" marker-end="url(#arrow)"/>
 ```
 
 `a 8,8 0 0,1 16,0` is an SVG arc: rx=ry=8, large-arc=0, sweep=1 (curves visually upward), advancing 16px right — creating an 8px-radius semicircular bump over the crossing. For a vertical hop over a horizontal, use `a 8,8 0 0,0 0,16` on the vertical path.

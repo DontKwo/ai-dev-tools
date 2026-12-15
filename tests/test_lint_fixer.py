@@ -15,13 +15,13 @@ class TestLintFixerUnicode(unittest.TestCase):
     """Test unicode normalization (Rule 2)."""
 
     def test_curly_quotes_normalization(self) -> None:
-        raw = "‘single’ and “double”\n"
+        raw = "\u2018single\u2019 and \u201cdouble\u201d\n"
         fixed, changes = fix_line(raw, 1, Path("example.py"), fix_emojis=False)
         self.assertEqual(fixed, "'single' and \"double\"\n")
         self.assertEqual(len(changes), 4)
 
     def test_ellipsis_normalization(self) -> None:
-        raw = "loading…\n"
+        raw = "loading\u2026\n"
         fixed, changes = fix_line(raw, 1, Path("example.py"), fix_emojis=False)
         self.assertEqual(fixed, "loading...\n")
         self.assertEqual(len(changes), 1)
@@ -129,13 +129,13 @@ class TestLintFixerEmDashSafety(unittest.TestCase):
     """Verify critical safety guarantee regarding em dashes."""
 
     def test_em_dash_line_never_modified_and_emits_warning(self) -> None:
-        raw = "Before — after ‘smart quotes’ and == None\n"
+        raw = "Before \u2014 after \u2018smart quotes\u2019 and == None\n"
         captured = io.StringIO()
         with redirect_stdout(captured):
             fixed, changes = fix_line(raw, 42, Path("critical.py"), fix_emojis=True)
 
         self.assertIn("\u2014", fixed)
-        self.assertIn("‘smart quotes’", fixed)
+        self.assertIn("\u2018smart quotes\u2019", fixed)
         output = captured.getvalue()
         self.assertIn("[!] Skipped Rule 1 (em dash) at critical.py:42", output)
         self.assertIn("Manual sentence rewrite required", output)
@@ -152,7 +152,7 @@ class TestLintFixerFileProcessing(unittest.TestCase):
 
     def test_dry_run_does_not_modify_file(self) -> None:
         file_path = self.temp_dir / "dry_run_test.py"
-        original = "x = None\nif x == None:\n    msg = ‘hello’\n"
+        original = "x = None\nif x == None:\n    msg = \u2018hello\u2019\n"
         file_path.write_text(original, encoding="utf-8")
 
         count = fix_file(file_path, dry_run=True, fix_emojis=False)
@@ -161,7 +161,7 @@ class TestLintFixerFileProcessing(unittest.TestCase):
 
     def test_in_place_modifications(self) -> None:
         file_path = self.temp_dir / "inplace_test.py"
-        original = "if a == None or b != None:\n    s = “test”\n"
+        original = "if a == None or b != None:\n    s = \u201ctest\u201d\n"
         file_path.write_text(original, encoding="utf-8")
 
         count = fix_file(file_path, dry_run=False, fix_emojis=False)
@@ -171,7 +171,7 @@ class TestLintFixerFileProcessing(unittest.TestCase):
 
     def test_process_file_alias(self) -> None:
         file_path = self.temp_dir / "alias_test.py"
-        original = "if x == None:\n    val = ‘alias’\n"
+        original = "if x == None:\n    val = \u2018alias\u2019\n"
         file_path.write_text(original, encoding="utf-8")
 
         count = process_file(file_path, dry_run=False, fix_emojis=False)

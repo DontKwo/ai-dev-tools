@@ -1,0 +1,3 @@
+interface:
+  display_name: "CAD as Code"
+  short_description: "Build exact STEP, DXF, and STL engineering CAD models with build123d and trimesh."

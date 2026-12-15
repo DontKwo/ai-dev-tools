@@ -1981,7 +1981,7 @@ def digest(
             )
         if len(diagram.nodes) > max_rows:
             output.append(
-                f"| … | +{len(diagram.nodes) - max_rows} more (use --json) | | | | | | |"
+                f"| ... | +{len(diagram.nodes) - max_rows} more (use --json) | | | | | | |"
             )
 
         output.extend(
@@ -2016,7 +2016,7 @@ def digest(
             )
         if len(diagram.edges) > max_rows:
             output.append(
-                f"| … | +{len(diagram.edges) - max_rows} more (use --json) | | | |"
+                f"| ... | +{len(diagram.edges) - max_rows} more (use --json) | | | |"
             )
     output.append("")
     return "\n".join(output)

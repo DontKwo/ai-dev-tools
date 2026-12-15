@@ -81,7 +81,7 @@ Pick the lane pitch by lane count so every rail stays on the 720px canvas. Exten
 
 Pick the column pitch from the largest column index so the last commit stays on the canvas: `col_x(max_col)` must be at most 1240. Use `col_pitch = min(120, (1240 - col_origin) / max_col)`, rounded down to the 4px grid. Eight columns keep the 120px pitch; fifteen (the most sixteen commits can use) drop it to 64px. If tags or merge rings collide at that pitch, split the graph into an overview plus a zoom.
 
-Time reads left to right on the column grid. Every commit sits on its lane's `y` and on `col_x(column)`. Do not nudge a dot “to open space”; the grid is the claim.
+Time reads left to right on the column grid. Every commit sits on its lane's `y` and on `col_x(column)`. Do not nudge a dot "to open space"; the grid is the claim.
 
 ### Lanes
 
@@ -105,7 +105,7 @@ Time reads left to right on the column grid. Every commit sits on its lane's `y`
 - Empty columns are allowed. Column `i` still sits at `col_origin + i × col_pitch`; an unused index does not stretch the gap between occupied dots.
 - Bake corners as one continuous `M/H/V/L` path; a slant with an arrowhead is not (SKILL.md §6).
 - Connectors never run right-to-left. Parent columns are strictly earlier than the child.
-- Paint connectors under the dots. No arrowheads: the grid already says “later”.
+- Paint connectors under the dots. No arrowheads: the grid already says "later".
 
 ### Tags
 

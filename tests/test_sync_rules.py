@@ -110,5 +110,21 @@ class TestSyncRules(unittest.TestCase):
                 exit_code = sync_rules(None, self.ws, False)
                 self.assertEqual(exit_code, 1)
 
+    @patch("sync_rules.get_user_home")
+    def test_sync_propagates_repo_triage_rule(self, mock_home: MagicMock) -> None:
+        mock_home.return_value = self.home
+        targets = get_rule_targets(self.ws)
+        all_paths = [p for paths in targets.values() for p in paths]
+        for dest in all_paths:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_text("# Old rules\n", encoding="utf-8")
+
+        exit_code = sync_rules(None, self.ws, False)
+        self.assertEqual(exit_code, 0)
+        for dest in all_paths:
+            text = dest.read_text(encoding="utf-8")
+            self.assertIn("# Repo Triage", text, f"Missing Repo Triage heading in {dest}")
+            self.assertIn("invoke `repo-triage` BEFORE changing anything", text, f"Missing directive in {dest}")
+
 if __name__ == "__main__":
     unittest.main()

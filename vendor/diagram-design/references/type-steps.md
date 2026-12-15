@@ -1,6 +1,6 @@
 # Steps
 
-**Best for:** a short, ordered sequence of stages where the order is the claim and each stage needs a number, a compact visual cue, a title, and one brief explanation. Use it for methods, playbooks, onboarding paths, launch checklists, and “how it works” explainers.
+**Best for:** a short, ordered sequence of stages where the order is the claim and each stage needs a number, a compact visual cue, a title, and one brief explanation. Use it for methods, playbooks, onboarding paths, launch checklists, and "how it works" explainers.
 
 Prefer **Timeline** when spacing encodes real elapsed time, **Flowchart** when the route branches, **Swimlane** when ownership and handoffs matter, and **Process** when each stage must expose actors, tools, or input/output payloads. Steps has one rail, no branches, no time scale, and no actor lanes.
 
@@ -38,7 +38,7 @@ Rules:
 
 - `steps` contains 3–7 entries. Fewer than three is a list; more than seven needs grouping or a second diagram.
 - Exactly one step is `focal: true`. It is the decision, transformation, or risk the figure exists to emphasize.
-- `number` is two digits for fewer than 100 steps (`01`, `02`, …) so the rail scans evenly.
+- `number` is two digits for fewer than 100 steps (`01`, `02`, ...) so the rail scans evenly.
 - `description` is one or two short lines, each no longer than 26 characters at the standard ramp. Rewrite rather than shrink.
 - `icon` is optional and must come from [`primitive-icons.md`](primitive-icons.md). Omit icons from every step if a coherent set is unavailable; never mix line icons, emoji, and brand marks.
 
@@ -177,4 +177,4 @@ A minimal three-stage figure that passes, with the second stage focal:
 - Using Steps for dated events, branching decisions, actor handoffs, or feedback loops.
 - Paragraphs under each stage; two short lines is the ceiling.
 - A different icon style per stage, emoji mixed with line icons, or icons that repeat the title without adding recognition.
-- Arrowheads between every adjacent segment. The left-to-right rail already says “next.”
+- Arrowheads between every adjacent segment. The left-to-right rail already says "next."

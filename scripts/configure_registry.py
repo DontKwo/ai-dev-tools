@@ -10,7 +10,7 @@ import re
 import shutil
 import sys
 
-from scripts.paths import get_package_root, get_resource_path, get_scripts_dir
+from scripts.paths import get_package_root, get_resource_path, get_scripts_dir, is_repo_checkout
 from scripts.skills_manager import get_tool_skill_dirs, install_single_skill
 from scripts.utils import IS_WINDOWS, format_command_path, get_user_home
 
@@ -34,6 +34,7 @@ SKILL_BUNDLES: dict[str, list[str]] = {
         "secret-sanitizer",
         "security-audit",
         "codebase-health",
+        "repo-triage",
     ],
     "architecture": [
         "codebase-design",
@@ -49,6 +50,9 @@ SKILL_BUNDLES: dict[str, list[str]] = {
         "ux-audit",
         "react-astryx",
         "diagram-design",
+        "sculta-3d",
+        "cad-as-code",
+        "threejs-3d",
     ],
     "context": [
         "codebase-context",
@@ -444,9 +448,13 @@ def get_mcp_server_configs(
     home_dir = (home_fn or get_user_home)()
     workspace_dir = workspace or Path.cwd()
     mcp_script = repo_root / "mcp" / "server.py"
+    if not mcp_script.is_file():
+        installed_mcp = get_scripts_dir().parent / "mcp" / "server.py"
+        if installed_mcp.is_file():
+            mcp_script = installed_mcp
 
     uv_binary = shutil.which("uv")
-    if uv_binary:
+    if uv_binary and is_repo_checkout():
         resolved_uv = str(Path(uv_binary).resolve())
         base_entry: dict = {
             "command": resolved_uv,

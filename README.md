@@ -1,86 +1,92 @@
 <p align="center">
-  <img src="assets/logo.png" alt="AI-Dev-Tools Logo" width="240" />
+  <img src="assets/logo.png" width="96" alt="ai-dev-tools logo">
+</p>
+<h1 align="center">ai-dev-tools</h1>
+<p align="center"><b>Guardrails for AI coding agents: shared rules, strict linter, audits that end.</b></p>
+
+<p align="center">
+  <a href="https://github.com/DontKwo/ai-dev-tools/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/DontKwo/ai-dev-tools?style=flat-square"></a>
+  <a href="https://github.com/DontKwo/ai-dev-tools/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/DontKwo/ai-dev-tools/ci.yml?branch=main&style=flat-square"></a>
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/DontKwo/ai-dev-tools?style=flat-square"></a>
+  <img alt="Platforms" src="https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-informational?style=flat-square">
 </p>
 
-# AI-Dev-Tools
+<p align="center">
+  <a href="#download"><b>Download</b></a> ·
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#quickstart">Quickstart</a> ·
+  <a href="#how-it-compares">How it compares</a> ·
+  <a href="#documentation">Documentation</a> ·
+  <a href="#safety--disclaimers">Safety</a>
+</p>
 
-**Configure clean coding rules, safety checks, and skills for your AI coding assistants in one click.**
+<p align="center">
+  <img src="assets/screenshots/hero.png" alt="Terminal: adt lint lists rule violations in an AI-written Python file, one per line" width="900">
+</p>
 
-AI-Dev-Tools gives you a simple graphical setup app that equips **Claude Code**, **Cursor**, **Google Antigravity**, **GitHub Copilot**, **Cline**, **Windsurf**, and **Aider** with consistent engineering guardrails. Everything runs locally on your computer with automatic backups and one-click undo.
+## Why
 
----
+AI coding agents read different instruction files, drift from rules mid-task, and leave behind untyped functions, swallowed exceptions, dead code, shims, and filler prose. `adt` writes one rule set to every agent you use, enforces it with a deterministic 115-rule linter, exposes 44 MCP tools plus 51 agent skills across 42 launchers, and ends open-ended audits through Repo Triage.
+
+| Area | What `adt` ships |
+| :--- | :--- |
+| Multi-agent sync | Syncs one rule source and 51 agent skills to 8 tools (Claude Code, Cursor, Codex, Copilot, Cline, Windsurf, Aider, Antigravity) |
+| Deterministic lint | 115-rule AST, UI, secret, and prose linter runnable from the CLI or pre-commit hooks |
+| Repo Triage | Tracks findings ledger and stopping estimate to return one verdict (`CONTINUE`, `TARGETED`, `DIMINISHING`, `DONE`) |
+| Context tools | 44 MCP tools for AST symbol maps, line slicing, diff/test compression, and dependency checks |
+| Windows parity | `.cmd` twins for all 42 launchers and cross-platform scripts verified across Windows, macOS, and Linux |
 
 ## Download
 
-| Platform | Download | How to Install |
-| :--- | :--- | :--- |
-| **Windows** | [adt-setup-Windows.exe](https://github.com/DontKwo/ai-dev-tools/releases/latest/download/adt-setup-Windows.exe) | [Windows Install Steps](docs/INSTALLATION.md#windows) |
-| **macOS** | [adt-setup-macOS.zip](https://github.com/DontKwo/ai-dev-tools/releases/latest/download/adt-setup-macOS.zip) | [macOS Install Steps](docs/INSTALLATION.md#macos) |
-| **Linux** | [adt-setup-Linux.tar.gz](https://github.com/DontKwo/ai-dev-tools/releases/latest/download/adt-setup-Linux.tar.gz) | [Linux Install Steps](docs/INSTALLATION.md#linux) |
+Requires [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.11+ (`uv` downloads Python automatically when absent).
 
-Browse release notes on [All Releases](https://github.com/DontKwo/ai-dev-tools/releases/latest).
+| Method | Command |
+| :--- | :--- |
+| uv (recommended) | `uv tool install git+https://github.com/DontKwo/ai-dev-tools` |
+| pipx | `pipx install git+https://github.com/DontKwo/ai-dev-tools` |
 
----
+Check with `adt --help` and update with `uv tool upgrade ai-dev-tools`. Install as an isolated tool (separate from shared environments) so top-level `scripts` and `mcp` modules stay isolated.
 
 ## Screenshots
 
 <p align="center">
-  <img src="assets/screenshots/01_main.png" alt="AI-Dev-Tools Setup Assistant Main Screen" width="760" />
+  <img src="assets/screenshots/01_main.png" alt="adt setup GUI showing detected agent targets and planned rule file actions" width="840">
 </p>
 
----
+## Quickstart
 
-## How to Use
+1. Preview planned rule and skill sync without writes: `adt detect --diff`
+2. Apply rules for detected agents in your repository: `adt apply --detect`
+3. Lint changed or all project files: `adt lint .`
+4. Run full environment diagnostics or open-ended triage: `adt doctor` / `adt repo-triage status`
 
-1. **Download `AI-Dev-Tools`** from the table above for Windows, macOS, or Linux.
-2. **Launch the Setup Assistant** following [Desktop Installation Guide](docs/INSTALLATION.md) if your OS displays an unverified-app prompt.
-3. **Choose your workspace folder** and click **Auto-Detect** to select the AI assistants in your project.
-4. **Click "Preview Changes"** to inspect exact edits, then click **Apply Changes** (or **Clean Uninstall** to restore backups anytime).
+Existing rule files keep `.bak` backups on overwrite and restore cleanly via `adt uninstall`.
 
----
+## How it compares
 
-## Key Features
+| Tool | Multi-agent sync | Deterministic lint + AI-slop rules | Context MCP tools | Audit convergence (`Repo Triage`) |
+| :--- | :--- | :--- | :--- | :--- |
+| **`ai-dev-tools` (`adt`)** | 8 agents from 1 template | 115 rules across code, UI, prose | 44 tools built in | Ledger + stopping heuristic |
+| Raw `ruff` / `eslint` | None | Code syntax/style only | None | None |
+| Hand-maintained `.cursorrules` | Manual copy per tool | None | None | None |
 
-- **Multi-Assistant Setup**: Configures `CLAUDE.md`, `AGENTS.md`, `.cursorrules`, `.clinerules`, and Copilot rules together.
-- **Built-In Safety Backups**: Saves `.bak` copies before overwriting existing files and supports clean one-click uninstall.
-- **115 Automated Checks**: Keeps codebases clean, strongly typed, and uniform across repositories.
-- **100% Local**: No accounts, cloud syncing, or subscriptions required.
+Planned next: [Gemini CLI native sync (#5)](https://github.com/DontKwo/ai-dev-tools/issues/5), [Zed and Kiro adapters (#6)](https://github.com/DontKwo/ai-dev-tools/issues/6), [SARIF 2.1.0 lint output (#7)](https://github.com/DontKwo/ai-dev-tools/issues/7), and [PyPI `adt-cli` namespace migration (#14)](https://github.com/DontKwo/ai-dev-tools/issues/14).
 
----
+Everything I build here is vibe-coded with AI coding agents, and I test that it all works.
 
 ## Documentation
 
 ### User Documentation
-- [User Guide](docs/USER_GUIDE.md)
-- [Everyday Quickstart](docs/user/quickstart.md)
-- [Desktop Installation Guide](docs/INSTALLATION.md)
-- [Frequently Asked Questions](docs/FAQ.md)
+- [User Guide](docs/USER_GUIDE.md) · [Installation](docs/INSTALLATION.md) · [uv Guide](docs/UV_INSTALLATION.md) · [Skills Guide](docs/SKILLS_GUIDE.md) · [Linter Rules](docs/LINTER_RULES.md) · [Rule Files](docs/RULE_FILES.md)
 
 ### Developer Documentation
-- [Developer Guide](docs/DEVELOPMENT.md)
-- [Developer uv Installation](docs/UV_INSTALLATION.md)
-- [CLI Reference](docs/power-users/cli-reference.md)
-- [YAML Configuration Guide](docs/power-users/yaml-guide.md)
-- [Rule Profiles Reference](docs/power-users/profiles.md)
-
-### AI & Technical Documentation
-- [AI Agent Rules](AGENTS.md)
-- [System Architecture](docs/ARCHITECTURE.md)
-- [115 Linter Rules Reference](docs/LINTER_RULES.md)
-- [Developer Manual](docs/DEV_MANUAL.md)
-- [Agent Skills Guide](docs/SKILLS_GUIDE.md)
-- [Rule Files Reference](docs/RULE_FILES.md)
-- [UI Quality Rules](docs/UI_RULES.md)
+- [Architecture](docs/ARCHITECTURE.md) · [Development](docs/DEVELOPMENT.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Code of Conduct](CODE_OF_CONDUCT.md)
 
 ### Legal & Security Policies
-- [Security Policy](SECURITY.md)
-- [Third-Party Notices](THIRD_PARTY_NOTICES.md)
-- [MIT License](LICENSE)
-
----
+- [Security Policy](SECURITY.md) · [Third-Party Notices](THIRD_PARTY_NOTICES.md) · [MIT License](LICENSE)
 
 ## Safety & Disclaimers
 
-- **Official `main` Releases Only**: Download installers exclusively from [DontKwo/ai-dev-tools Releases](https://github.com/DontKwo/ai-dev-tools/releases/latest) (`main` branch). Never run forked builds unless you are sure they contain no malware; only official `main` releases are maintained by the author, and I make no promises.
-- **OS Security Warnings**: Windows SmartScreen and macOS Gatekeeper will likely warn that independently built executables are unrecognized or unsafe. Bypassing prompts is strictly at your own discretion following [Desktop Installation Guide](docs/INSTALLATION.md).
-- **Workspace Modification & AS-IS Disclaimer**: This tool creates and updates configuration, instruction, skill, and git hook files inside folders you select. Provided "AS IS" under the [MIT License](LICENSE) with zero warranty or liability; review change previews and back up files at your own risk.
+- **Local execution & network**: No telemetry or automatic update phone-home. Network requests occur only when you invoke `adt licenses`, `adt links`, or `adt scrape`.
+- **Command execution scope**: MCP tools `ctx_execute` and `smart_test_runner` run with your local user permissions; enable the MCP server only for trusted agents.
+- **License & credit**: MIT License ([LICENSE](LICENSE)). Free and open source; credit to [DontKwo](https://github.com/DontKwo) when reusing or redistributing is appreciated.

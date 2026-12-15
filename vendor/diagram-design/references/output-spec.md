@@ -69,7 +69,7 @@ unless the reader thinks to look for them:
 
 ```html
 <div class="diagram-container">
-  <svg viewBox="0 0 960 600" …> … </svg>
+  <svg viewBox="0 0 960 600" ...> ... </svg>
 </div>
 ```
 
