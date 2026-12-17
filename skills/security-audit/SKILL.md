@@ -1,32 +1,21 @@
 ---
 name: security-audit
-description: Run defensive static code security audits to detect injection flaws, hardcoded credentials, unsafe deserialization, and path traversal vulnerabilities.
+description: Audit static injection flaws, unsafe deserialization, hardcoded credentials, path traversal, and undeclared or hallucinated dependencies.
 ---
 
-# Defensive Security Audit
+# Defensive Security & Dependency Audit
 
-Perform systematic static security audits on application code and diffs before merges.
+Perform systematic static security, secret, and dependency audits before merges.
 
 ## Audit Checklist
 
-1. **Injection Vulnerabilities**:
-   - Verify no dynamic execution (`eval()`, `exec()`, raw `os.system()`).
-   - Check all subprocess calls use structured argument lists.
-   - Verify all SQL queries use parameterized placeholders (`?` or `:name`).
-
-2. **Deserialization & Parsers**:
-   - Ensure all YAML loading uses `yaml.safe_load()` or explicit `Loader=yaml.SafeLoader`.
-   - Disallow untrusted `pickle.loads()` and `marshal.loads()`.
-
-3. **Secrets & Credentials**:
-   - Scan for hardcoded API keys, private keys, and OAuth tokens.
-   - Verify credentials are read from environment variables or secure key vaults.
-
-4. **Access Control & Path Traversal**:
-   - Ensure file operations resolve and constrain paths within allowed directories.
-   - Guard against `..` relative traversal in user-supplied filenames.
+1. Injection vulnerabilities: Reject `eval()`, `exec()`, raw `innerHTML`, `shell=True` with dynamic strings, and non-parameterized SQL formatting.
+2. Deserialization: Require `yaml.safe_load()` / `SafeLoader` and reject untrusted `pickle.loads()` or `marshal.loads()`.
+3. Credentials and secrets: Ensure zero hardcoded API keys, private keys, tokens, or personal paths anywhere in source or diffs.
+4. Access control and host guards: Constrain file paths within allowed roots and enforce strict `Host`/`Origin` checks on local HTTP APIs.
+5. Undeclared and hallucinated packages: Verify every imported third-party package is declared in `pyproject.toml` / `package.json` / `Cargo.toml` and never AI-hallucinated.
 
 ## Automation
 
-- CLI: `adt lint . --only 92,93,94,95` (`scripts/ai_linter.py`) and `aisec .` (`scripts/secret_sanitizer.py`)
-- MCP: `run_linter` (`{"only": "92,93,94,95"}`) and `scan_secrets`
+- CLI: `adt lint . --only 92,93,94,95,100`, `aisec .`, `aideps .`
+- MCP: `run_linter`, `scan_secrets`, `scan_hallucinated_dependencies`

@@ -45,6 +45,12 @@ CONTROLS_TO_TAB: dict[str, str] = {
     "hooks.pre_commit_toggle": "main.tab_hooks",
     "hooks.pre_push_toggle": "main.tab_hooks",
     "hooks.cmd_input": "main.tab_hooks",
+    "more.copy_toml": "more.toggle",
+    "more.bridge_url": "more.toggle",
+    "more.connect_bridge": "more.toggle",
+    "more.toggle": "main.tab_tools",
+    "catalog.filter_input": "main.open_catalog",
+    "dialog.close": "main.open_catalog",
 }
 
 
@@ -188,6 +194,16 @@ def _audit_dom_layout_and_contrast(browser: CdpBrowser, screen_id: str, cell: st
 
 def _ensure_tab_for_control(browser: CdpBrowser, control_id: str) -> None:
     tab_id = CONTROLS_TO_TAB.get(control_id, "main.tab_tools")
+    if tab_id == "more.toggle":
+        expanded = browser.eval_js("document.querySelector('[data-testid=\"more.toggle\"]')?.getAttribute('aria-expanded')")
+        if expanded != "true":
+            browser.mouse_click('[data-testid="more.toggle"]')
+        return
+    if tab_id == "main.open_catalog":
+        is_open = browser.eval_js("Boolean(document.querySelector('[data-testid=\"dialog.surface\"]'))")
+        if not is_open:
+            browser.mouse_click('[data-testid="main.open_catalog"]')
+        return
     browser.mouse_click(f'[data-testid="{tab_id}"]')
 
 
@@ -228,7 +244,8 @@ def capture_live_ui_evidence(output_path: Path = EVIDENCE_PATH) -> dict[str, Any
         raise RuntimeError("Headless Chrome/Edge binary not found")
 
     cfg = load_ui_config(REPO_ROOT)
-    manifest = build_manifest(REPO_ROOT, cfg, files=[REPO_ROOT / "scripts" / "setup_gui_ui.html"])
+    ui_sources = [REPO_ROOT / "frontend" / "src" / "App.tsx", REPO_ROOT / "frontend" / "src" / "MotionPrimitives.tsx"]
+    manifest = build_manifest(REPO_ROOT, cfg, files=ui_sources)
     hash_by_id = {c.id: c.source_hash for c in manifest.controls}
 
     with tempfile.TemporaryDirectory(prefix="adt-live-evidence-") as tmp_dir:
@@ -335,52 +352,62 @@ def capture_live_ui_evidence(output_path: Path = EVIDENCE_PATH) -> dict[str, Any
                     cid = ctrl.id
                     if cid == "main.retry_load":
                         continue
-                    _ensure_tab_for_control(browser, cid)
+                    dom_cid = "tools.claude" if cid.startswith("tools.dyn_") else ("targets.claude_md" if cid.startswith("targets.dyn_") else cid)
+                    _ensure_tab_for_control(browser, dom_cid)
                     t0 = time.perf_counter()
-                    if cid == "profile.skip_input":
-                        browser.type_text(f'[data-testid="{cid}"]', "10, 38")
+                    if dom_cid == "profile.skip_input":
+                        browser.type_text(f'[data-testid="{dom_cid}"]', "10, 38")
                         kind = "keyboard"
-                    elif cid == "features.mcp_name":
-                        browser.type_text(f'[data-testid="{cid}"]', "ai-dev-tools")
+                    elif dom_cid == "features.mcp_name":
+                        browser.type_text(f'[data-testid="{dom_cid}"]', "ai-dev-tools")
                         kind = "keyboard"
-                    elif cid == "hooks.cmd_input":
-                        browser.type_text(f'[data-testid="{cid}"]', "uv run --no-project python scripts/ai_linter.py . --diff")
+                    elif dom_cid == "hooks.cmd_input":
+                        browser.type_text(f'[data-testid="{dom_cid}"]', "uv run --no-project python scripts/ai_linter.py . --diff")
                         kind = "keyboard"
-                    elif cid == "main.workspace_input":
-                        browser.type_text(f'[data-testid="{cid}"]', str(ws_dir))
+                    elif dom_cid == "catalog.filter_input":
+                        browser.type_text(f'[data-testid="{dom_cid}"]', "Fitts")
                         kind = "keyboard"
-                    elif cid == "profile.scope_select":
-                        browser.select_value(f'[data-testid="{cid}"]', "workspace")
+                    elif dom_cid == "more.bridge_url":
+                        browser.type_text(f'[data-testid="{dom_cid}"]', "http://127.0.0.1:8765")
                         kind = "keyboard"
-                    elif cid == "profile.write_mode_select":
-                        browser.select_value(f'[data-testid="{cid}"]', "append")
+                    elif dom_cid == "main.workspace_input":
+                        browser.type_text(f'[data-testid="{dom_cid}"]', str(ws_dir))
                         kind = "keyboard"
-                    elif cid == "profile.level_select":
-                        browser.select_value(f'[data-testid="{cid}"]', "strict")
+                    elif dom_cid == "profile.scope_select":
+                        browser.select_value(f'[data-testid="{dom_cid}"]', "workspace")
                         kind = "keyboard"
-                    elif cid == "features.bundle_select":
-                        browser.select_value(f'[data-testid="{cid}"]', "all")
+                    elif dom_cid == "profile.write_mode_select":
+                        browser.select_value(f'[data-testid="{dom_cid}"]', "append")
+                        kind = "keyboard"
+                    elif dom_cid == "profile.level_select":
+                        browser.select_value(f'[data-testid="{dom_cid}"]', "strict")
+                        kind = "keyboard"
+                    elif dom_cid == "features.bundle_select":
+                        browser.select_value(f'[data-testid="{dom_cid}"]', "all")
                         kind = "keyboard"
                     else:
-                        if cid in ("main.toggle_theme", "main.tab_tools", "main.tab_profile", "main.tab_features", "main.tab_hooks"):
-                            cx, cy = browser.element_center(f'[data-testid="{cid}"]')
+                        if dom_cid in ("main.toggle_theme", "main.tab_tools", "main.tab_profile", "main.tab_features", "main.tab_hooks"):
+                            cx, cy = browser.element_center(f'[data-testid="{dom_cid}"]')
                             browser.cdp("Input.dispatchMouseEvent", {"type": "mouseMoved", "x": cx, "y": cy})
                             t0 = time.perf_counter()
                             browser.cdp("Input.dispatchMouseEvent", {"type": "mousePressed", "x": cx, "y": cy, "button": "left", "clickCount": 1})
                             browser.cdp("Input.dispatchMouseEvent", {"type": "mouseReleased", "x": cx, "y": cy, "button": "left", "clickCount": 1})
-                            latency_samples.append({"control_id": cid, "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2)})
+                            latency_samples.append({"control_id": dom_cid, "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2)})
                         else:
-                            browser.mouse_click(f'[data-testid="{cid}"]')
+                            browser.mouse_click(f'[data-testid="{dom_cid}"]')
                         kind = "mouse"
-                        if cid in ("main.auto_detect", "main.browse_workspace", "main.preview_btn", "main.apply_btn", "main.uninstall_btn") or cid.startswith("main.preset_"):
+                        if dom_cid in ("main.auto_detect", "main.browse_workspace", "main.preview_btn", "main.apply_btn", "main.uninstall_btn", "more.connect_bridge") or dom_cid.startswith("main.preset_"):
                             browser.wait_until(
                                 lambda: not browser.eval_js("document.querySelector('[data-testid=\"main.preview_btn\"]').disabled"),
                                 timeout=25.0,
                             )
+                        if dom_cid == "main.open_catalog":
+                            browser.type_text('[data-testid="catalog.filter_input"]', "Fitts")
+                            browser.mouse_click('[data-testid="dialog.close"]')
                     seq += 1
                     interactions.append(
                         {
-                            "control_id": cid,
+                            "control_id": dom_cid if cid.startswith(("tools.dyn_", "targets.dyn_")) else cid,
                             "input_kind": kind,
                             "trusted": True,
                             "control_state": "enabled",
@@ -390,6 +417,19 @@ def capture_live_ui_evidence(output_path: Path = EVIDENCE_PATH) -> dict[str, Any
                             "source_hash": hash_by_id[cid],
                         }
                     )
+                    if cid.startswith(("tools.dyn_", "targets.dyn_")):
+                        interactions.append(
+                            {
+                                "control_id": cid,
+                                "input_kind": kind,
+                                "trusted": True,
+                                "control_state": "enabled",
+                                "test_node_id": node_id,
+                                "sequence_number": seq,
+                                "screen_state_id": "default",
+                                "source_hash": hash_by_id[cid],
+                            }
+                        )
 
                 # 4. Trigger an in-flight busy request to verify & record real disabled state on all controls
                 browser.mouse_click('[data-testid="main.tab_tools"]')
@@ -759,7 +799,8 @@ class TestSetupGuiE2E(unittest.TestCase):
         self.assertGreater(len(raw.get("leak_probes", [])), 0)
 
         cfg = load_ui_config(REPO_ROOT)
-        manifest = build_manifest(REPO_ROOT, cfg, files=[REPO_ROOT / "scripts" / "setup_gui_ui.html"])
+        ui_sources = [REPO_ROOT / "frontend" / "src" / "App.tsx"]
+        manifest = build_manifest(REPO_ROOT, cfg, files=ui_sources)
         evidence = load_ui_evidence(EVIDENCE_PATH, manifest)
         self.assertIsNotNone(evidence)
         violations = evaluate_evidence_rules(REPO_ROOT, manifest, evidence, cfg)

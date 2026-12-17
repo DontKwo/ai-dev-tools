@@ -8,7 +8,7 @@
   <a href="https://github.com/DontKwo/ai-dev-tools/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/DontKwo/ai-dev-tools?style=flat-square"></a>
   <a href="https://github.com/DontKwo/ai-dev-tools/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/DontKwo/ai-dev-tools/ci.yml?branch=main&style=flat-square"></a>
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/DontKwo/ai-dev-tools?style=flat-square"></a>
-  <img alt="Platforms" src="https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-informational?style=flat-square">
+  <img alt="Platforms" src="https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Android%20%7C%20Web-informational?style=flat-square">
 </p>
 
 <p align="center">
@@ -26,24 +26,28 @@
 
 ## Why
 
-AI coding agents read different instruction files, drift from rules mid-task, and leave behind untyped functions, swallowed exceptions, dead code, shims, and filler prose. `adt` writes one rule set to every agent you use, enforces it with a deterministic 115-rule linter, exposes 44 MCP tools plus 51 agent skills across 42 launchers, and ends open-ended audits through Repo Triage.
+AI coding agents read different instruction files, drift from rules mid-task, and leave behind untyped functions, swallowed exceptions, dead code, shims, and filler prose. `adt` writes one rule set to every agent you use, enforces it with a deterministic 145-rule linter, exposes 44 MCP tools plus 29 agent skills across 42 launchers, and ends open-ended audits through Repo Triage.
 
 | Area | What `adt` ships |
 | :--- | :--- |
-| Multi-agent sync | Syncs one rule source and 51 agent skills to 11 tools (Claude Code, Cursor, Codex, Copilot, Gemini CLI, Cline, Windsurf, Aider, Zed, Kiro, Antigravity) |
-| Deterministic lint | 115-rule AST, UI, secret, and prose linter runnable from the CLI, pre-commit hooks, or `--format sarif` |
+| Multi-agent sync | Syncs one rule source and 29 agent skills to 11 tools (Claude Code, Cursor, Codex, Copilot, Gemini CLI, Cline, Windsurf, Aider, Zed, Kiro, Antigravity) |
+| Deterministic lint | 145-rule AST, UI motion/anti-slop, secret, and prose linter runnable from the CLI, pre-commit hooks, or `--format sarif` |
 | Repo Triage | Tracks findings ledger and stopping estimate to return one verdict (`CONTINUE`, `TARGETED`, `DIMINISHING`, `DONE`) |
 | Context tools | 44 MCP tools (`--profile core` 12 tools / ~1,305 tokens, `--profile context` 12 tools / ~1,450 tokens, `--profile all` ~4,977 tokens) |
 | Windows parity | `.cmd` twins for all 42 launchers and cross-platform scripts verified across Windows, macOS, and Linux |
 
 ## Download
 
-Requires [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.11+ (`uv` downloads Python automatically when absent).
+Open the browser studio directly or install the native CLI/desktop app locally:
 
-| Method | Command |
+| Target | Download or Command |
 | :--- | :--- |
-| uv (recommended) | `uv tool install git+https://github.com/DontKwo/ai-dev-tools` |
-| pipx | `pipx install git+https://github.com/DontKwo/ai-dev-tools` |
+| Live Web App | [dontkwo.github.io/ai-dev-tools](https://dontkwo.github.io/ai-dev-tools/) (offline client UI) |
+| Windows Desktop | [`ai-dev-tools-Windows.exe`](https://github.com/DontKwo/ai-dev-tools/releases/latest) |
+| Linux Desktop | [`ai-dev-tools-Linux.tar.gz`](https://github.com/DontKwo/ai-dev-tools/releases/latest) |
+| Android APK | [`ai-dev-tools-Android.apk`](https://github.com/DontKwo/ai-dev-tools/releases/latest) ([Install Guide](docs/APK_INSTALLATION.md)) |
+| uv CLI (Python 3.11+) | `uv tool install git+https://github.com/DontKwo/ai-dev-tools` |
+| pipx CLI | `pipx install git+https://github.com/DontKwo/ai-dev-tools` |
 
 Check with `adt --help` and update with `uv tool upgrade ai-dev-tools`. Install as an isolated tool (separate from shared environments) so top-level `scripts` and `mcp` modules stay isolated.
 
@@ -66,7 +70,7 @@ Existing rule files keep `.bak` backups on overwrite and restore cleanly via `ad
 
 | Tool | Multi-agent sync | Deterministic lint + AI-slop rules | Context MCP tools | Audit convergence (`Repo Triage`) |
 | :--- | :--- | :--- | :--- | :--- |
-| **`ai-dev-tools` (`adt`)** | 11 agents from 1 template | 115 rules across code, UI, prose | 44 tools (`core`/`context` profiles) | Ledger + stopping heuristic |
+| **`ai-dev-tools` (`adt`)** | 11 agents from 1 template | 145 rules across code, UI craft, prose | 44 tools (`core`/`context` profiles) | Ledger + stopping heuristic |
 | Raw `ruff` / `eslint` | None | Code syntax/style only | None | None |
 | Hand-maintained `.cursorrules` | Manual copy per tool | None | None | None |
 
@@ -77,7 +81,7 @@ Everything I build here is vibe-coded with AI coding agents, and I test that it 
 ## Documentation
 
 ### User Documentation
-- [User Guide](docs/USER_GUIDE.md) · [Installation](docs/INSTALLATION.md) · [uv Guide](docs/UV_INSTALLATION.md) · [Skills Guide](docs/SKILLS_GUIDE.md) · [Linter Rules](docs/LINTER_RULES.md) · [Rule Files](docs/RULE_FILES.md)
+- [User Guide](docs/USER_GUIDE.md) · [Installation](docs/INSTALLATION.md) · [Android APK Guide](docs/APK_INSTALLATION.md) · [uv Guide](docs/UV_INSTALLATION.md) · [Skills Guide](docs/SKILLS_GUIDE.md) · [Linter Rules](docs/LINTER_RULES.md) · [Rule Files](docs/RULE_FILES.md)
 
 ### Developer Documentation
 - [Architecture](docs/ARCHITECTURE.md) · [Development](docs/DEVELOPMENT.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Code of Conduct](CODE_OF_CONDUCT.md)

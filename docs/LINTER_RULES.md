@@ -60,8 +60,8 @@ The linter provides tiered verification profiles. Strict evaluation remains the 
 
 | Profile | Level | Default Skips | Description |
 |:---|:---|:---|:---|
-| **`full`** | `full` | None | All 115 rules active including runtime evidence, module graph, and full UI matrices. |
-| **`strict` (Default)** | `strict` | None | Core AST safety, type hints, anti-slop, UI static rules, repo standards, and cleanliness. |
+| **`full`** | `full` | None | All 145 rules active including runtime evidence, module graph, and full UI craft matrices. |
+| **`strict` (Default)** | `strict` | None | Core AST safety, type hints, anti-slop, UI craft static rules, repo standards, and cleanliness. |
 | **`standard`** | `standard` | 1, 5, 17, 38 | Core AST safety, hallucination guards, dependencies, and secrets; relaxes prose style, comment limits, and single-letter variable checks. |
 | **`safe`** | `standard` | 1, 2, 3, 4, 5, 6, 7, 8, 11, 17, 18, 19, 23, 24, 25, 28, 31, 33, 34, 38, 41, 44, 113 | Essential runtime safety: catches crashes, bad syntax, hallucinated imports, and secrets without enforcing style opinions. |
 | **`minimal`** | `safe` | None | Safe-level core AST runtime crashes, syntax, dependencies, and secrets only (`--level safe`). |
@@ -236,6 +236,36 @@ only = []
 | **113** | Prose Polish | Staged openers, forced 3+ triads, or 5+ consecutive bold-lead list items (`- **Label**: ...`) | Rewrite openings directly, vary rhythm, and use tables or plain bullets instead of repetitive bold-lead dumps. |
 | **114** | Test Coverage | Test function contains zero assertions or verification calls (empty or smoke-only test body) | Add explicit behavioral assertions (or `pytest.raises` / `assertRaises`) verifying observable outputs or failure modes. |
 | **115** | Network Errors | Frontend `fetch(...)` call lacks try/catch or response status/error handling | Check `response.ok`, catch rejection errors, and render user-visible error state. |
+| **116** | UI / Feedback | Action or submit button lacks tactile confirmation pulse (`ui-pulse-confirm`) | Trigger a visual pulse confirmation on save, submit, apply, or copy actions. |
+| **117** | UI / Transitions | UI element or panel swapped abruptly instead of morphing in place | Use layout/grid-row expansion or shared-element transitions instead of raw conditional swaps. |
+| **118** | UI / Icons | Icon toggle swaps glyphs harshly without a blurred crossfade | Apply blur and opacity transition helper (`ui-icon-morph` / `Crossfade`) when toggling icon states. |
+| **119** | UI / Scroll | Scroll container stops sharply without rubber-band overscroll resistance | Set `overscroll-behavior` or spring bounce helper on scrollable viewports. |
+| **120** | UI / Motion | Reveal keyframe fades opacity only without a clip-path or mask entrance | Add `clip-path` or `mask-image` progression (`ui-mask-reveal`) to panel entrances. |
+| **121** | UI / Focus | Overlay, dialog, or drawer opens without dimming background surfaces | Render focus scrim (`ui-focus-scrim` / `inert` background) when modal overlays open. |
+| **122** | UI / Motion | Repetitive controls animate slowly without frequency-of-use scaling | Keep frequent repeated interactions concise and declare motion tiers (`data-frequency`). |
+| **123** | UI / Fitts Law | Primary or interactive button target height or width is under 44px | Size interactive targets to `>= 44x44px` (`48x48dp` Android) near active work. |
+| **124** | UI / Hick Law | Toolbar or nav exposes more than 6 flat actions without a disclosure menu | Group secondary choices under a `"More options"` or `"Advanced"` collapsible menu. |
+| **125** | UI / Doherty | Async UI call lacks pending feedback or response latency exceeds 400ms | Set optimistic/pending state immediately and keep interaction latency under `400ms`. |
+| **126** | UI Slop | Arrows placed on every button (`->`, right arrow, `ArrowRight`) | Remove decorative arrows from standard action buttons. |
+| **127** | UI Slop | Little dots (`·`, `•`) separating chains of UI words or chips | Use spacing, clean layout groups, or punctuation-free lists instead of dot chains. |
+| **128** | UI Slop | Stacked uppercase tracked eyebrow labels above headings | Let headings carry hierarchy cleanly without decorative kickers. |
+| **129** | UI Slop | Cream or beige AI template backgrounds (`#f5f0e8`, `#fdfbf7`, `bg-amber-50`) | Replace with neutral surface steps tinted intentionally to the product world. |
+| **130** | UI Slop | Single italic word styled inside a headline (`<h1>Word <em>ital</em></h1>`) | Keep headline font style uniform and signal emphasis through layout or copy. |
+| **131** | UI Slop | Sparkle icons (`Sparkles`, `AutoAwesome`, sparkle glyphs) | Replace generic sparkles with concrete domain icons or plain text. |
+| **132** | UI Slop | Wrapping all UI sections in identical `.card` containers | Vary visual grouping using hairlines, split views, and whitespace rhythm. |
+| **133** | UI Slop | Overused word `quiet` or `quietly` in visible UI copy | State literal product behavior plainly without vague copywriting tells. |
+| **134** | UI Slop | Decorative `01`, `02`, `03` numbered section headers | Use descriptive section titles without template step badges. |
+| **135** | UI Slop | Pulsing green live status dots (`animate-pulse` on green circle) | Replace animated status beacons with static crisp status indicators or text. |
+| **136** | UI Slop | Blurry decorative gradient glow blobs behind hero sections | Remove large `blur-3xl` glow layers; create depth with surface contrast. |
+| **137** | UI Slop | `Instrument Serif` font styling or webfont imports | Use clean product-matched sans/monospace pairings (`adt design`). |
+| **138** | UI Slop | Decorative colored left borders (`border-l-4`, `border-left: 4px solid`) | Use neutral hairlines and surface contrast to separate panels. |
+| **139** | UI Slop | Three icon cards arranged in a boilerplate 3-column grid row | Present domain workspaces or primary controls instead of 3-card feature grids. |
+| **140** | UI Slop | Pill badge floating directly above an `h1` headline | Start directly with concise heading and primary product focus. |
+| **141** | UI Slop | Hype word `real` in visible UI copy (`real craft`, `real magic`) | Replace with concrete nouns or direct verbs describing what happens. |
+| **142** | UI Slop | Made-up vanity marketing statistics (`99.9%`, `10x faster`, `10,000+`) | Show computed metrics from real app state or omit synthetic stats. |
+| **143** | UI Slop | Choppy consecutive two-word tagline sentences (`Zero bloat. Pure speed.`) | Write plain complete sentences explaining functionality. |
+| **144** | UI Slop | Sections fading in on scroll (`IntersectionObserver` / `whileInView`) | Render structural content stably or use crisp directional masks where purposeful. |
+| **145** | UI Slop | Decorative dithering or `feTurbulence` noise texture overlays | Remove synthetic noise filters and keep UI surfaces crisp. |
 
 ---
 

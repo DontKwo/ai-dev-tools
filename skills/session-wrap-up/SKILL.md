@@ -1,42 +1,27 @@
 ---
 name: session-wrap-up
-description: Run a 7-lever environment retrospective and consolidate durable memory updates as a separate commit.
+description: Run a 7-lever environment retrospective, consolidate durable memory updates, or package a clean redacted session handoff.
 ---
 
-# Session wrap-up
+# Session Wrap-Up & Handoff
 
-Convert session friction into permanent tooling guardrails and record durable knowledge in repository memory.
+Turn session friction into permanent tooling guardrails, record durable repository knowledge in `memory/`, or package a concise handoff Markdown file when switching contexts.
 
-## Part 1: Seven-lever environment retrospective
+## Part 1: Seven-Lever Retrospective
 
-Review every surprise, retry, wrong turn, or correction from the session and trace each back to a permanent fix across seven levers:
+Review surprises, retries, or corrections across seven levers:
+1. Navigation: Add entrypoint pointers to `AGENTS.md` or update `GLOSSARY.md`.
+2. Automated checks: Add deterministic rules to `linter_custom.yaml` or hooks (`aihook`).
+3. Coding standards: Enforce banned symbols or patterns in config so checks stay automated across sessions.
+4. Global instructions: Tighten stale or unclear rules in `AGENTS.md` (within 120 lines).
+5. Tool economy: Route searches and diffs through `aitools` commands (`airepo`, `aitest`, `aisearch`, `aicompress`).
+6. No-op rules: Prune redundant rules via [writing-for-agents](../writing-for-agents/SKILL.md).
+7. Information access: Document missing commands or MCP tools cleanly.
 
-| Lever | Question to ask | Concrete artifact to update |
-| :--- | :--- | :--- |
-| 1. Navigation | Did the agent search aimlessly or read wrong files? | Add entry pointers to `AGENTS.md` or update `GLOSSARY.md` |
-| 2. Automated checks | Did a mechanical mistake repeat across edits? | Add a rule in `linter_custom.yaml` or git hook (`aihook`) |
-| 3. Coding standards | Was a style or naming rule violated repeatedly? | Add banned terms or `banned_vars` to `linter_custom.yaml` |
-| 4. Global instructions | Were repo-wide conventions unclear or missing? | Update `AGENTS.md` (keep within line budget) |
-| 5. Tool economy | Did verbose bash loops waste tokens? | Prefer `aitools` commands (`airepo`, `aitest`, `aisearch`) |
-| 6. No-op rules | Were any instructions ignored, stale, or redundant? | Prune dead rules via [writing-for-agents](../writing-for-agents/SKILL.md) |
-| 7. Information access | Was required doc/test/runtime evidence unreachable? | Document the command in repo docs or MCP config |
+## Part 2: Memory Consolidation
 
-Apply immediate zero-risk config fixes, or propose larger architectural changes with `grill-user` before modifying shared instructions.
+Update `memory/{preferences,user-profile,decisions,lessons-learned}.md` or `memory/projects/<repo>.md` using plain `- YYYY-MM-DD: <text>` entries, zero secrets, and zero private paths; commit separately from code changes when applicable.
 
-## Part 2: Memory consolidation
+## Part 3: Clean Handoff (When Switching Sessions)
 
-Identify durable knowledge from the session:
-
-- `memory/preferences.md`: User workflow tastes and communication expectations.
-- `memory/user-profile.md`: Persistent operating context.
-- `memory/decisions.md`: System design choices and rationale.
-- `memory/lessons-learned.md`: Verified solutions to tricky pitfalls.
-- `memory/projects/<repo>.md`: Repository-specific stack and layout facts.
-
-Check every memory entry against constraints:
-
-- Plain Markdown line format: `- YYYY-MM-DD: <text>`.
-- Place newest entries first; delete or supersede stale entries.
-- Store zero secrets, tokens, private paths, or personal names.
-- Avoid duplicating canonical rules already defined in `AGENTS.md`.
-- Commit memory updates in a distinct commit separate from feature edits.
+Write a concise handoff summary in OS temp/scratch storage containing only goal, locked decisions, open questions, current git state, verified test commands, and exact file pointers (`git diff --stat`), stripping all secrets or tokens.

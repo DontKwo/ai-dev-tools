@@ -3,34 +3,26 @@ name: definition-of-done
 description: Pre-flight verification checklist and PR summary package with merge danger rating before opening a pull request.
 ---
 
-# Definition of done
+# Definition of Done
 
 Finalize changes, verify quality gates, and prepare a clear pull request package before proposing a merge.
 
-## Trigger
+## Verification Gates
 
-Invoke when all planned tickets or edits are complete and ready for branch verification and PR drafting.
+1. Automated tests: Run the project test suite (`aitools test` and full platform tests) with zero skipped or relaxed assertions.
+2. Linter and style: Run `aitools lint . --level strict` (`ailint . --level strict --full`) and confirm `None. Lint clean.`.
+3. Security and dependencies: Confirm zero secret leaks (`aisec --diff`), clean dependencies (`aideps`), and strict Host/Origin guards on local APIs.
+4. Documentation links: Run `ailinks .` to verify zero broken local links or heading anchors.
+5. User interface (when UI exists): Run `ui-redesign` (`aitools ui audit`), checking `360px` to `1920px` viewports, light/dark themes, all 10 UX/motion laws (Rules 116-125), 0 of 20 AI-slop tells (Rules 126-145), `< 400ms` Doherty timing, and multi-platform Web + Android + Windows/Linux Desktop delivery.
+6. Clean diff: Confirm no temporary debug logs or unexpected root artifacts remain.
+7. CI/CD polling: Poll remote GitHub Actions checks after push until every required job passes.
 
-## Verification gates
+## PR Summary Structure
 
-1. Automated tests: Run the test runner (`aitools test` or project test command) and confirm every suite passes with zero skipped or relaxed assertions and explicit failure-mode coverage.
-2. Linter and style: Run `aitools lint . --level strict` (and confirm `None. Lint clean.`).
-3. Security and dependencies: Run `aitools secrets --diff` (`secret-sanitizer`) and `aitools deps` (`dependency-guard`).
-4. Documentation links: Run `ailinks .` to verify zero broken local file paths or heading anchors.
-5. User interface (when applicable): Run `aitools ui audit` (`ux-audit`), checking 360px through 1920px viewports, light and dark themes, empty/loading/error states, and accessibility.
-6. Clean diff: Confirm no `[DEBUG-...]` instrumentation, leftover temporary files, or unrequested documentation files remain.
-7. CI/CD pipeline polling: After pushing commits or opening a PR, poll the remote CI/CD status (GitHub Actions, GitLab CI). If any job fails, diagnose the failure, fix it locally, verify with tests/linter, and update using `git commit --amend --no-edit` and `git push --force-with-lease` until all remote checks succeed.
+- Summary: Concise overview plus a compact table or diagram when faster than prose.
+- Before and after: Measurable behavioral or platform deltas.
+- Verification: Exact commands run and observed counts (list unverified items under `Not verified`).
+- Merge danger: `Door` (`Two-way` vs `One-way`) and `Blast radius` (`Low` / `Medium` / `High`).
+- Assumptions, risks, and follow-ups: Settled defaults and deferred owner actions.
 
-## PR summary structure
-
-Prepare the pull request description with these sections:
-
-- Summary: Concise overview plus a visual aid when faster to read than prose (ASCII file tree, call graph, or Mermaid diagram tracing what changed).
-- Before and after: Compact comparison table or command output showing measurable behavioral change.
-- Verification: Exact commands executed and observed counts (explicitly state anything not verified under a `Not verified` section).
-- Merge danger: Rate risk across `Door` (`Two-way` reversible config/UI/helper change vs `One-way` schema migration/contract break) and `Blast radius` (`Low` / `Medium` / `High` affected modules and callers).
-- Assumptions, risks, and follow-ups: State assumed defaults, known edge cases, and deferred follow-up items.
-
-## Next step
-
-Run `/session-wrap-up` after PR preparation to capture durable lessons and environment improvements in `memory/`.
+Run `/session-wrap-up` after PR preparation when durable repository lessons belong in `memory/`.

@@ -75,7 +75,7 @@ LOOSE_NULL_RE = re.compile(
 )
 CPP_NULL_CMP_RE = re.compile(r"(?:==|!=)\s*NULL\b|\bNULL\s*(?:==|!=)")
 LEGACY_FMT_RE = re.compile(r"\bsprintf\s*\(|\butil\.format\s*\(")
-ABS_PATH_LIT_RE = re.compile(r"""["'][^"'\n]*(?:[A-Za-z]:[\\/][^"'\n]+|/(?:home|Users)/[^"'\n]+)["']""")
+ABS_PATH_LIT_RE = re.compile(r"""["'][^"'\n]*(?:[A-Za-z]:(?:\\|/(?!/))[^"'\n]+|/(?:home|Users)/[^"'\n]+)["']""")
 HEX_COLOR_RE = re.compile(
     r"#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})\b|\b(?:rgba?|hsla?|oklch)\s*\([^)]+\)"
 )

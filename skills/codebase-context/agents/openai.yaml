@@ -1,3 +1,0 @@
-interface:
-  display_name: "Codebase Context"
-  short_description: "Generate AST symbol maps, directory trees, file slices, context bundles, and..."

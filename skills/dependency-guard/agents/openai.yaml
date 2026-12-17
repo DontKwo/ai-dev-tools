@@ -1,3 +1,0 @@
-interface:
-  display_name: "Dependency Guard"
-  short_description: "Scan Python sources for undeclared third-party imports and AI-hallucinated..."

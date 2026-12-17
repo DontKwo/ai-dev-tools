@@ -1,38 +1,16 @@
 ---
 name: ponytail
-description: Enforce the minimalist senior developer decision ladder to prevent AI code bloat, avoid over-engineering, and prune unnecessary dependencies.
+description: Enforce the minimalist senior developer decision ladder, surgical diffs, non-assumption guardrails, and dependency restraint.
 ---
 
-# Ponytail: Minimalist Senior Developer Decision Ladder
+# Ponytail: Minimalist & Surgical Engineering
 
-Enforce the senior developer hierarchy: "The best code is the code you never wrote."
+Enforce clean engineering judgment: "The best code is the code you never wrote."
 
-## Decision Ladder
+## Decision Ladder & Guardrails
 
-Before writing any new code, stepping through this ladder is mandatory:
-
-1. **YAGNI (You Aren't Gonna Need It)**:
-   - Does this requirement serve an immediate, active need?
-   - Reject speculative abstractions and unused features.
-
-2. **Codebase Reuse**:
-   - Inspect existing helper modules and utility functions.
-   - Do not write a duplicate implementation when the codebase already provides the logic.
-
-3. **Standard Library**:
-   - Can standard library modules solve the problem cleanly?
-   - Avoid pulling in external packages for basic math, string manipulation, or file IO.
-
-4. **Platform Native**:
-   - Favor native HTML/CSS/browser capabilities over heavy JavaScript libraries.
-   - Use native language constructs before creating custom wrapper classes.
-
-5. **Direct & Minimal Implementation**:
-   - Favor straightforward functions over multi-layered class hierarchies.
-   - Write only the code required to satisfy tests and requirements.
-
-## Audit & Review Pillars
-
-- **ponytail-audit**: Audit codebase for unused helper utilities, defensive duplicate checks, and redundant dependencies.
-- **ponytail-debt**: Measure the maintenance cost of introducing a new abstraction before approving it.
-- **ponytail-review**: Reject AI-generated boilerplate, premature generalization, and dead code branches.
+1. Think before coding: Surface ambiguity and non-obvious tradeoffs upfront before writing code. If an irreversible assumption exists, resolve it via `grill-user`.
+2. YAGNI & surgical diffs: Touch only what the task demands; reject speculative abstractions, unrelated cleanups, or unrequested wrappers.
+3. Codebase reuse: Inspect existing helpers with `adt repo-map` / `adt ctx search` before writing new utilities.
+4. Standard library & platform native: Prefer standard library primitives, native CSS/DOM features, and direct functions over heavyweight dependencies or deep OOP hierarchies.
+5. Goal-driven verification: Define measurable success criteria (repro test, `ailint`, runtime evidence) and verify after every change.

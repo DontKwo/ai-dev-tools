@@ -10,7 +10,7 @@ Avoid resetting or compacting mid-phase, because interrupting active reasoning s
 | :--- | :--- | :--- |
 | 1. Continue | Stay in current session | Next phase needs verbatim reasoning and smart-zone headroom remains |
 | 2. `/clear` | Drop context cleanly | Current session exploration and dead ends are irrelevant next |
-| 3. `/handoff` | Write redacted temp file | Moving to another harness, directory, colleague, or side task |
+| 3. `session-wrap-up` | Write redacted handoff file | Moving to another harness, directory, colleague, or side task |
 | 4. Subagent | Delegate isolated work | Task is tightly scoped and needs zero live steering (`code-review`, `research`) |
 | 5. `/compact` | Summarize into fresh session | Context is heavy, staying in same repo/harness, and prior decisions matter |
 

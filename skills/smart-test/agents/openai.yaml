@@ -1,3 +1,0 @@
-interface:
-  display_name: "Smart Test"
-  short_description: "Run only unit test suites impacted by git diffs via AST import graph for..."

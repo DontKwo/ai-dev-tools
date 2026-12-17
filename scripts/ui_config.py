@@ -72,6 +72,19 @@ def load_ui_config(root: Path) -> UiConfig:
     cfg = UiConfig()
 
     if not config_file.is_file():
+        aitools_file = root / ".aitools.toml"
+        if aitools_file.is_file():
+            try:
+                content = aitools_file.read_text(encoding="utf-8")
+                raw_ai = tomllib.loads(content) if tomllib is not None else _parse_toml_simple(content)
+                ui_sec = raw_ai.get("ui", {})
+                if isinstance(ui_sec, dict) and isinstance(ui_sec.get("frameworks"), list):
+                    cfg.frameworks = [str(item) for item in ui_sec["frameworks"]]
+                waivers_sec = raw_ai.get("waivers", {})
+                if isinstance(waivers_sec, dict):
+                    cfg.waivers = {str(k): str(v) for k, v in waivers_sec.items()}
+            except OSError:
+                return cfg
         return cfg
 
     try:

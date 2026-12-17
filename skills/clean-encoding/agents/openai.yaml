@@ -1,3 +1,0 @@
-interface:
-  display_name: "Clean Encoding"
-  short_description: "Repair mojibake, double-encoded UTF-8, Windows-1252 corruption, and stray..."

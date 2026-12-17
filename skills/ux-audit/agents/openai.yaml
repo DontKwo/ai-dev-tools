@@ -1,3 +1,0 @@
-interface:
-  display_name: "UX Audit"
-  short_description: "Proactively audit UIs for responsiveness, WCAG contrast, accessibility..."

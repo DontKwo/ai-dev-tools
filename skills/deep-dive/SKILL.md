@@ -1,21 +1,20 @@
 ---
 name: deep-dive
-description: Survey codebase, spot friction and silent bugs, and write a full design doc before editing on open research or architecture tasks.
+description: Survey codebase, spot friction and unstated requirements, author an actionable spec with vertical tickets, and implement cleanly.
 ---
 
-# Deep dive
+# Deep Dive & Spec Architecture
 
-Execute a complete pre-implementation survey and author a design document whenever a prompt requests investigation, ideation, broad refactoring, or root-cause problem finding without narrow file targets.
+Execute a pre-implementation survey, freeze unambiguous specs and vertical slices, infer implicit quality requirements, and implement end to end.
 
-## Trigger conditions
+## Trigger Conditions
 
-Activate immediately when a task asks to investigate, brainstorm, propose architecture, fix systemic issues across modules, improve user experience proactively, or solve open-ended defects.
-For open-ended audit, improve or "is this done" requests use `repo-triage` first.
+Activate immediately when a prompt asks to investigate, brainstorm, propose architecture, fix systemic issues across modules, improve UX proactively, or tackle an open-ended objective (for open-ended "audit / is this done" requests, run `repo-triage` first).
 
-## Mandatory workflow
+## Mandatory Workflow
 
-1. Survey the entire problem surface first by running `adt deep-dive scaffold . --topic "<objective>"` (or MCP `run_deep_dive_survey`) and mapping symbols via `adt repo-map` / `adt ctx search`.
-2. Inspect targeted slices (`adt slice`) of primary source files, sibling modules, tests, CLI/MCP boundaries, and UI/GUI surfaces before proposing edits; delegate wide multi-file surveys to `research` subagents with compact return contracts (`caveman`).
-3. Proactively identify unrequested shortcomings, silent failure paths, edge cases, contrast/layout/a11y friction, and sibling defects across related files.
-4. Write a concise design document capturing system inventory, verified `file:line` evidence, failure modes, UX fixes, and an execution plan.
-5. Implement every fix cleanly from the design document, write regression tests for each failure mode, and verify with tests and strict linting.
+1. Survey first: Run `adt deep-dive scaffold . --topic "<objective>"` (or MCP `run_deep_dive_survey`) and map entrypoints with `adt repo-map` / `adt ctx search`.
+2. Inspect targeted slices (`adt slice`) across primary modules, sibling callers, tests, and UI surfaces. Resolve architectural unknowns with `grill-user` before coding.
+3. Infer implicit requirements: Surface failure modes, error handling, input bounds, persistence guarantees, `< 400ms` latency, multi-platform delivery, and UI rewrite opportunities upfront.
+4. Freeze spec & vertical tracer-bullet tickets: Record crisp acceptance criteria, public test seams, and ordered slices (in OS temp/scratch storage outside repo roots to keep Rule 101 clean).
+5. Implement & verify: Drive each slice via `implement` + `tdd` + `ui-redesign`, finishing with strict linting (`None. Lint clean.`).

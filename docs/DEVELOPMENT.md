@@ -61,7 +61,7 @@ uv run --no-project python scripts/install_hooks.py . --all-hooks
 
 ## Packaging Standalone Executables
 
-Install PyInstaller in an isolated environment and bundle `scripts/setup_gui.py` together with `templates/`, `configs/`, `skills/`, `assets/`, `scripts/setup_gui_ui.html`, and `scripts/setup_gui_theme.css` (`; ` separator on Windows, `:` on macOS/Linux) using `--icon=assets/icon.ico`.
+Install PyInstaller in an isolated environment and bundle `scripts/setup_gui.py` together with `templates/`, `configs/`, `skills/`, `assets/`, and `scripts/frontend_dist/` (`; ` separator on Windows, `:` on macOS/Linux) using `--icon=assets/icon.ico`.
 
 ---
 
@@ -72,5 +72,5 @@ Install PyInstaller in an isolated environment and bundle `scripts/setup_gui.py`
 - [Desktop Installation Guide](INSTALLATION.md)
 - [System Architecture](ARCHITECTURE.md)
 - [Developer Manual](DEV_MANUAL.md)
-- [115 Linter Rules Reference](LINTER_RULES.md)
+- [145 Linter Rules Reference](LINTER_RULES.md)
 - [Security Policy](../SECURITY.md)

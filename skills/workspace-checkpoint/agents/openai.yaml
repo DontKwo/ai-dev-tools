@@ -1,3 +1,0 @@
-interface:
-  display_name: "Workspace Checkpoint"
-  short_description: "Create workspace snapshot checkpoints and one-step rollbacks before complex..."
