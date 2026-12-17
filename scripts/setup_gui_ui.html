@@ -27,6 +27,7 @@
       <div class="row-flex">
         <label for="workspaceInput"><strong>Target Workspace</strong></label>
         <input data-testid="main.workspace_input" id="workspaceInput" class="grow" type="text" aria-label="Target Workspace Path" />
+        <button type="button" data-testid="main.browse_workspace" id="browseWorkspaceBtn" onclick="browseWorkspace()">Browse</button>
         <button type="button" data-testid="main.auto_detect" onclick="autoDetectTools()">Auto-Detect</button>
       </div>
       <div class="row-flex mt-gap">
@@ -50,6 +51,7 @@
       <div class="grid-2">
         <div>
           <h3>AI Assistants</h3>
+          <p id="noToolsNotice" class="brand-subtitle hidden">Choose at least one assistant</p>
           <div id="toolsList"></div>
         </div>
         <div>
@@ -162,32 +164,59 @@
   <script>
     const TOOL_LABELS = {
       claude: "Claude Code (CLAUDE.md)",
+      gemini: "Gemini CLI (GEMINI.md)",
       cursor: "Cursor IDE (.cursorrules)",
       antigravity: "Google Antigravity (AGENTS.md)",
       cline: "Cline & Roo Code (.clinerules)",
       windsurf: "Windsurf IDE (.windsurfrules)",
       copilot: "GitHub Copilot (.github/copilot-instructions.md)",
       aider: "Aider (.aider.conventions.md)",
-      codex: "OpenAI Codex (.codex/instructions.md)"
+      codex: "OpenAI Codex (.codex/instructions.md)",
+      zed: "Zed (.rules)",
+      kiro: "Kiro (.kiro/steering)"
     };
     const TARGET_LABELS = {
       claude_md: "CLAUDE.md",
+      gemini_md: "GEMINI.md",
       agents_md: "AGENTS.md",
       cursorrules: ".cursorrules",
       clinerules: ".clinerules",
       windsurfrules: ".windsurfrules",
       aider_conventions: ".aider.conventions.md",
-      copilot_instructions: ".github/copilot-instructions.md"
+      copilot_instructions: ".github/copilot-instructions.md",
+      rules: ".rules",
+      kiro_steering: ".kiro/steering/ai-dev-tools.md"
     };
     let appState = null;
     let csrfToken = "";
     let reqSeq = 0;
     let lastPreviewJson = "";
 
+    function applySavedTheme() {
+      let saved = null;
+      try {
+        saved = window.localStorage.getItem("adt-setup-theme");
+      } catch (_storageErr) {
+        saved = null;
+      }
+      if (!saved && window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches) {
+        saved = "light";
+      }
+      document.documentElement.setAttribute("data-theme", saved === "light" ? "light" : "dark");
+    }
+
+    applySavedTheme();
+
     function toggleTheme() {
       const htmlEl = document.documentElement;
       const current = htmlEl.getAttribute("data-theme") || "dark";
-      htmlEl.setAttribute("data-theme", current === "dark" ? "light" : "dark");
+      const nextTheme = current === "dark" ? "light" : "dark";
+      htmlEl.setAttribute("data-theme", nextTheme);
+      try {
+        window.localStorage.setItem("adt-setup-theme", nextTheme);
+      } catch (_storageErr) {
+        void _storageErr;
+      }
     }
 
     function selectTab(tabName, buttonEl) {
@@ -215,6 +244,13 @@
       }
     });
 
+    function updateNoToolsNotice() {
+      const notice = document.getElementById("noToolsNotice");
+      if (!notice) return;
+      const anyChecked = Array.from(document.querySelectorAll("[data-tool]")).some((el) => el.checked);
+      notice.classList.toggle("hidden", anyChecked);
+    }
+
     function buildCheckList(containerId, itemsObj, labelsMap, datasetKey, prefix) {
       const container = document.getElementById(containerId);
       container.replaceChildren();
@@ -226,10 +262,19 @@
         box.checked = Boolean(itemsObj[key]);
         box.dataset[datasetKey] = key;
         box.setAttribute("data-testid", prefix + "." + key);
+        if (datasetKey === "tool") {
+          box.addEventListener("change", updateNoToolsNotice);
+        }
+        const span = document.createElement("span");
+        span.className = "check-label";
+        span.textContent = labelsMap[key] || key;
         label.appendChild(box);
-        label.appendChild(document.createTextNode(" " + (labelsMap[key] || key)));
+        label.appendChild(span);
         container.appendChild(label);
       });
+      if (datasetKey === "tool") {
+        updateNoToolsNotice();
+      }
     }
 
     function renderState(state) {
@@ -308,6 +353,27 @@
         throw new Error(data.error || data.message || `Request failed (${res.status})`);
       }
       return data;
+    }
+
+    async function browseWorkspace() {
+      const mySeq = ++reqSeq;
+      setBusy(true, "Opening folder picker...");
+      try {
+        const res = await apiCall("/api/browse", {});
+        if (mySeq !== reqSeq) return;
+        if (res.state) {
+          renderState(res.state);
+          markPreviewStale();
+          setStatus("Workspace selected", false);
+        } else {
+          setStatus("Folder selection cancelled", false);
+        }
+      } catch (err) {
+        if (mySeq !== reqSeq) return;
+        setStatus(err.message || "Folder picker unavailable", true);
+      } finally {
+        if (mySeq === reqSeq) setBusy(false);
+      }
     }
 
     async function autoDetectTools() {
@@ -445,9 +511,11 @@
 
     async function loadInitialState() {
       const retryBtn = document.getElementById("retryLoadBtn");
+      const browseBtn = document.getElementById("browseWorkspaceBtn");
       try {
         const res = await apiCall("/api/state");
         if (res.token) csrfToken = res.token;
+        if (browseBtn) browseBtn.classList.toggle("hidden", res.browse_available === false);
         if (retryBtn) retryBtn.classList.add("hidden");
         renderState(res.state);
         setStatus("Ready", false);

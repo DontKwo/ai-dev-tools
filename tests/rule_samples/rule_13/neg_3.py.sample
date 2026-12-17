@@ -1,0 +1,4 @@
+import math
+
+def calc_root(num: float) -> float:
+    return math.sqrt(num)

@@ -1,0 +1,2 @@
+# Direct module imports reduce startup overhead.
+count: int = 3

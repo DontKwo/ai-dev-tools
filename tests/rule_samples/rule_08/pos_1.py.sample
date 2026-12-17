@@ -1,0 +1,2 @@
+# Keep legacy shim active for callers.
+count: int = 1

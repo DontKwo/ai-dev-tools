@@ -27,6 +27,7 @@ These files exist in the repository so that fresh clones, external contributors,
 | Assistant | Global Path | Workspace Path | Format Notes |
 |:---|:---|:---|:---|
 | **Claude Code** | `~/.claude/CLAUDE.md` | `CLAUDE.md` | Standard markdown rules |
+| **Gemini CLI** | `~/.gemini/GEMINI.md` | `GEMINI.md` | Standard markdown rules |
 | **Cursor IDE** | `~/.cursorrules` | `.cursorrules` & `.cursor/rules/developer-rules.mdc` | Includes Cursor MDC frontmatter |
 | **Cline & Roo Code** | `~/.clinerules` | `.clinerules` | Standard markdown rules |
 | **Google Antigravity (AGY)** | `~/.gemini/config/AGENTS.md` | `AGENTS.md` & `.agent/rules/user_rules.md` | Native Antigravity rules and skills |
@@ -34,16 +35,24 @@ These files exist in the repository so that fresh clones, external contributors,
 | **Windsurf IDE** | `~/.windsurfrules` | `.windsurfrules` | Codeium / Windsurf configuration |
 | **GitHub Copilot** | N/A | `.github/copilot-instructions.md` | Workspace copilot instructions |
 | **Aider CLI** | `~/.aider.conventions.md` | `.aider.conventions.md` | Aider conventions format |
+| **Zed Editor** | `~/.config/zed/AGENTS.md` | `.rules` | Workspace `.rules` (user config `Zed/AGENTS.md` on Windows) |
+| **Kiro IDE** | `~/.kiro/steering/ai-dev-tools.md` | `.kiro/steering/ai-dev-tools.md` | Steering markdown rules |
 
 ## Synchronizing Rule Files
 
-The repository templates live in `templates/`. To synchronize changes across all root instruction files, run the rule synchronizer:
+The repository templates live in `templates/` (`INSTRUCTIONS_TEMPLATE.md` for the full personal workflow, and `STARTER_TEMPLATE.md` for a minimal neutral base). To apply the starter template:
 
 ```bash
-uv run --no-project python scripts/sync_rules.py
+adt apply --template starter
 ```
 
-Or use the shortcut:
+To synchronize changes from a custom rule source file across all detected targets, pass `--source`:
+
+```bash
+adt sync --source templates/STARTER_TEMPLATE.md
+```
+
+Or synchronize from the default template with:
 
 ```bash
 aisync

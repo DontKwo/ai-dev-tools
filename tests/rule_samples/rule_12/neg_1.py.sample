@@ -1,0 +1,4 @@
+import json
+
+def add_one(num: int) -> int:
+    return num + len(json.dumps(1))

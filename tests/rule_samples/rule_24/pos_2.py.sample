@@ -1,0 +1,2 @@
+# FIXME: handle empty list
+count: int = 2

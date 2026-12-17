@@ -1,0 +1,4 @@
+def track_tag(tag: str, seen: set[str] | None = None) -> set[str]:
+    resolved = set() if seen is None else set(seen)
+    resolved.add(tag)
+    return resolved

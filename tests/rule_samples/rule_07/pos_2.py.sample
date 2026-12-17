@@ -1,0 +1,2 @@
+# Previously, the loader skipped empty rows.
+count: int = 2

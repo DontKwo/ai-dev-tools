@@ -1,0 +1,3 @@
+from pathlib import Path
+def root_name(path: Path) -> str:
+    return path.name

@@ -1,0 +1,3 @@
+def trace_pair(left: int, right: int) -> int:
+    print(f"{left}:{right}")
+    return left + right

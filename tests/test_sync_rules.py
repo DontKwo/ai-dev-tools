@@ -40,10 +40,15 @@ class TestSyncRules(unittest.TestCase):
         self.assertIn("windsurf", targets)
         self.assertIn("copilot", targets)
         self.assertIn("aider", targets)
+        self.assertIn("gemini", targets)
+        self.assertIn("zed", targets)
+        self.assertIn("kiro", targets)
 
-        # Verify global vs workspace split for claude
+        # Verify global vs workspace split for claude and adapter paths
         self.assertEqual(targets["claude"][0], self.home / ".claude" / "CLAUDE.md")
         self.assertEqual(targets["claude"][1], self.ws / "CLAUDE.md")
+        self.assertIn(self.ws / ".rules", targets["zed"])
+        self.assertIn(self.ws / ".kiro" / "steering" / "ai-dev-tools.md", targets["kiro"])
 
     def test_find_most_recent_source(self) -> None:
         file1 = self.ws / "file1.md"

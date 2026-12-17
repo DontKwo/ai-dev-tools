@@ -1,0 +1,5 @@
+from typing import Protocol
+
+class Reporter(Protocol):
+    def build_report(self, name: str) -> None:
+        ...

@@ -1,0 +1,2 @@
+# Some argue this format scales well.
+count: int = 1

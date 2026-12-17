@@ -1,0 +1,3 @@
+def encode_row(row: dict[str, int]) -> str:
+    import json
+    return json.dumps(row)

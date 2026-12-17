@@ -1,0 +1,2 @@
+import { unusedBeta, usedGamma } from "./beta";
+export const out = usedGamma();

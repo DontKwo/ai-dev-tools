@@ -4,6 +4,7 @@ Exposes the 115-rule linter, safe auto-fixer, token reducers, and encoding clean
 directly as native MCP tools to Claude, Cursor, Windsurf, Cline, and Antigravity.
 """
 
+import argparse
 import json
 import platform
 import re
@@ -1513,7 +1514,51 @@ def _read_exact_bytes(stream: object, length: int) -> bytes:
     return b"".join(chunks)
 
 
-def _dispatch_message(msg: object, use_ndjson: bool) -> None:
+MCP_PROFILE_TOOLS: dict[str, frozenset[str]] = {
+    "core": frozenset({
+        "run_linter",
+        "run_safe_fixer",
+        "smart_test_runner",
+        "scan_secrets",
+        "scan_hallucinated_dependencies",
+        "slice_file_lines",
+        "get_symbol_map",
+        "search_codebase",
+        "compress_command_output",
+        "manage_checkpoints",
+        "repo_triage_run_gates",
+        "repo_triage_verdict",
+    }),
+    "context": frozenset({
+        "get_codebase_tree",
+        "get_symbol_map",
+        "search_codebase",
+        "slice_file_lines",
+        "pack_context_bundle",
+        "convert_to_markdown",
+        "extract_web_content",
+        "compress_command_output",
+        "ctx_execute",
+        "ctx_search_index",
+        "ctx_session_summary",
+        "manage_memory",
+    }),
+}
+
+
+def get_tools_for_profile(profile: str = "all") -> list[dict]:
+    """Return the filtered MCP tool definitions for the requested profile."""
+    normalized = (profile or "all").strip().lower()
+    if normalized == "all":
+        return list(TOOLS)
+    if normalized not in MCP_PROFILE_TOOLS:
+        raise ValueError(f"Unknown MCP profile '{profile}'. Expected one of: all, core, context")
+    allowed = MCP_PROFILE_TOOLS[normalized]
+    return [tool for tool in TOOLS if tool["name"] in allowed]
+
+
+def _dispatch_message(msg: object, use_ndjson: bool, tools_list: list[dict] | None = None) -> None:
+    active_tools = TOOLS if tools_list is None else tools_list
     if not isinstance(msg, dict):
         send_response(
             {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Invalid Request: expected JSON object."}},
@@ -1544,7 +1589,7 @@ def _dispatch_message(msg: object, use_ndjson: bool) -> None:
             {
                 "jsonrpc": "2.0",
                 "id": msg_id,
-                "result": {"tools": TOOLS},
+                "result": {"tools": active_tools},
             },
             use_ndjson=use_ndjson,
         )
@@ -1603,7 +1648,17 @@ def _dispatch_message(msg: object, use_ndjson: bool) -> None:
         )
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description="ai-dev-tools MCP Server")
+    parser.add_argument(
+        "--profile",
+        choices=("all", "core", "context"),
+        default="all",
+        help="Tool profile to expose in tools/list (default: all)",
+    )
+    args, _unknown = parser.parse_known_args(sys.argv[1:] if argv is None else argv)
+    active_tools = get_tools_for_profile(args.profile)
+
     if _is_mocked_io():
         while True:
             line = sys.stdin.readline()
@@ -1627,7 +1682,7 @@ def main() -> None:
                 except Exception:
                     continue
                 use_ndjson = True
-            _dispatch_message(msg, use_ndjson=use_ndjson)
+            _dispatch_message(msg, use_ndjson=use_ndjson, tools_list=active_tools)
         return
 
     stdin_buf = sys.stdin.buffer
@@ -1659,7 +1714,7 @@ def main() -> None:
                     use_ndjson=False,
                 )
                 continue
-            _dispatch_message(msg, use_ndjson=False)
+            _dispatch_message(msg, use_ndjson=False, tools_list=active_tools)
         else:
             line_str = raw_line.decode("utf-8", errors="replace").strip()
             if not line_str:
@@ -1672,7 +1727,7 @@ def main() -> None:
                     use_ndjson=True,
                 )
                 continue
-            _dispatch_message(msg, use_ndjson=True)
+            _dispatch_message(msg, use_ndjson=True, tools_list=active_tools)
 
 
 if __name__ == "__main__":

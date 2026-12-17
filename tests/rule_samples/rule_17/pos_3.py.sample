@@ -1,0 +1,5 @@
+def check() -> int:
+    # Step one
+    # Step two
+    # Step three
+    return 1

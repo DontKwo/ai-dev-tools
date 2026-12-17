@@ -1,0 +1,2 @@
+import unusedDefault from "./gamma";
+export const count = 1;

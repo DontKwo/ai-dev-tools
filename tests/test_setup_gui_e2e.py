@@ -12,6 +12,7 @@ import time
 import unittest
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
@@ -265,6 +266,10 @@ def capture_live_ui_evidence(output_path: Path = EVIDENCE_PATH) -> dict[str, Any
         orig_handler.do_POST = wrapped_do_post  # type: ignore[method-assign]
 
         srv.start()
+        p_picker = patch("scripts.setup_gui._is_native_picker_available", return_value=True)
+        p_dialog = patch("scripts.setup_gui._choose_folder_dialog", return_value=str(ws_dir))
+        p_picker.start()
+        p_dialog.start()
         try:
             with CdpBrowser(width=1280, height=800) as browser:
                 browser.dialog_auto_accept = True
@@ -367,7 +372,7 @@ def capture_live_ui_evidence(output_path: Path = EVIDENCE_PATH) -> dict[str, Any
                         else:
                             browser.mouse_click(f'[data-testid="{cid}"]')
                         kind = "mouse"
-                        if cid in ("main.auto_detect", "main.preview_btn", "main.apply_btn", "main.uninstall_btn") or cid.startswith("main.preset_"):
+                        if cid in ("main.auto_detect", "main.browse_workspace", "main.preview_btn", "main.apply_btn", "main.uninstall_btn") or cid.startswith("main.preset_"):
                             browser.wait_until(
                                 lambda: not browser.eval_js("document.querySelector('[data-testid=\"main.preview_btn\"]').disabled"),
                                 timeout=25.0,
@@ -489,6 +494,8 @@ def capture_live_ui_evidence(output_path: Path = EVIDENCE_PATH) -> dict[str, Any
                 output_path.write_text(json.dumps(evidence_data, indent=2) + "\n", encoding="utf-8")
                 return evidence_data
         finally:
+            p_dialog.stop()
+            p_picker.stop()
             srv.stop()
 
 
@@ -657,6 +664,11 @@ class TestSetupGuiE2E(unittest.TestCase):
         with CdpBrowser(width=1280, height=800) as browser:
             self._wait_ready(browser)
 
+            # Ensure at least claude is selected even on runners without global ~/.claude
+            claude_checked = browser.eval_js("document.querySelector('[data-testid=\"tools.claude\"]')?.checked")
+            if not claude_checked:
+                browser.mouse_click('[data-testid="tools.claude"]')
+
             # Preview
             browser.mouse_click('[data-testid="main.preview_btn"]')
             self._wait_idle(browser)
@@ -698,6 +710,43 @@ class TestSetupGuiE2E(unittest.TestCase):
             )
             self.assertEqual(csrf_status, 403)
             self.assertEqual(browser.exceptions, [])
+
+    def test_empty_workspace_shows_empty_notice_and_theme_persists(self) -> None:
+        """Empty workspace hides auto-ticked targets behind notice; toggled theme persists via localStorage."""
+        with tempfile.TemporaryDirectory(prefix="adt-empty-gui-") as empty_tmp:
+            empty_ws = Path(empty_tmp) / "ws"
+            empty_home = Path(empty_tmp) / "home"
+            empty_ws.mkdir()
+            empty_home.mkdir()
+            with (
+                patch("scripts.apply_config.get_user_home", return_value=empty_home),
+                patch("scripts.configure_registry.get_user_home", return_value=empty_home),
+            ):
+                empty_srv = SetupGuiServer(SetupGuiModel(workspace=str(empty_ws)))
+                empty_srv.start()
+                try:
+                    with CdpBrowser(width=1280, height=800) as browser:
+                        browser.navigate(empty_srv.url)
+                        browser.wait_until(
+                            lambda: browser.eval_js("document.getElementById('toolsList')?.children.length > 0"),
+                            timeout=8.0,
+                        )
+                        notice_hidden = browser.eval_js(
+                            "document.querySelector('[data-testid=\"main.no_tools_notice\"]')?.classList.contains('hidden')"
+                        )
+                        self.assertFalse(notice_hidden)
+                        browser.mouse_click('[data-testid="main.toggle_theme"]')
+                        chosen = browser.eval_js("document.documentElement.getAttribute('data-theme')")
+                        browser.navigate(empty_srv.url)
+                        browser.wait_until(
+                            lambda: browser.eval_js("document.getElementById('toolsList')?.children.length > 0"),
+                            timeout=8.0,
+                        )
+                        restored = browser.eval_js("document.documentElement.getAttribute('data-theme')")
+                        self.assertEqual(restored, chosen)
+                        self.assertEqual(browser.exceptions, [])
+                finally:
+                    empty_srv.stop()
 
     def test_live_evidence_capture_zero_violations(self) -> None:
         """tests/ui_evidence.json must validate cleanly against live manifest with 0 violations."""

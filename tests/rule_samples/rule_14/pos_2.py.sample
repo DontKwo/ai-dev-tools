@@ -1,0 +1,3 @@
+def register_key(key: str, table: dict[str, int] = {}) -> dict[str, int]:
+    table[key] = 1
+    return table

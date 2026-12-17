@@ -1,0 +1,3 @@
+def trace_pair(left: int, right: int) -> int:
+    summary: str = f"{left}:{right}"
+    return left + right if summary else 0

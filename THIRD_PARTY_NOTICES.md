@@ -14,16 +14,16 @@
 | Humanizer | Blader (`blader/humanizer`) | MIT License | Anti-AI writing purification and structural tell removal |
 | Scrapling | D4Vinci (`D4Vinci/Scrapling`) | BSD-3-Clause | Adaptive DOM parsing and structured extraction patterns |
 | Diagram Design | Cathryn Lavery (`cathrynlavery/diagram-design`) | MIT License | 52 branded self-contained HTML and SVG diagram structures |
-| Caveman | Julius Brussee (`JuliusBrussee/caveman`) | Apache-2.0 | Token reduction directives and compact return contracts |
-| Superpowers | Jesse Vincent (`obra/superpowers`) | MIT License | Agentic software development, TDD, and verification gates |
-| Claude-Mem | Alex Newman (`thedotmack/claude-mem`) | Apache-2.0 | Two-tier memory indexing and observation capture models |
+| Caveman | Julius Brussee (`JuliusBrussee/caveman`) | Apache-2.0 ([NOTICE](skills/caveman/NOTICE)) | Token reduction directives (`skills/caveman/`, `scripts/token_compressor.py`) |
+| Superpowers | Jesse Vincent (`obra/superpowers`) | MIT License | Agentic workflow skills (`diagnosing-bugs`, `executing-plans`, `implement`, `writing-for-agents`) |
+| Claude-Mem | Alex Newman (`thedotmack/claude-mem`) | Apache-2.0 ([NOTICE](scripts/CLAUDE_MEM_NOTICE)) | Two-tier memory and session observation (`scripts/memory_tool.py`, `scripts/context_mode.py`, `skills/session-wrap-up/`, `skills/continue/`) |
 | Astryx | Meta Astryx Project | MIT License | React 19 UI component templates and design tokens |
 | RTK | RTK Project (`rtk`) | MIT License | Terminal output token compression and log filtering |
 | Code Review Graph | Tirth Patel (`code-review-graph`) | MIT License | AST code graph schemas and risk scoring algorithms |
 | Context Mode | Mert Koseoglu (`context-mode`) | MIT License | Bounded subprocess output control and SQLite FTS5 search patterns |
 | Rust Anything | Erkam Yaman (`rust-anything`) | MIT License | Incremental migration harness and replay gate patterns |
 | Three.js Skills | CloudAI-X (`CloudAI-X/threejs-skills`) | MIT License | Three.js r186, WebGPU/TSL, glTF asset pipeline, and React Three Fiber reference skills |
-| Planning & Architecture Skills | Matt Pocock (`mattpocock/skills`) | MIT License | Frontier grilling, architecture deepening, TDD, triage, and ticket-slicing skill patterns |
+| Planning & Architecture Skills | Matt Pocock (`mattpocock/skills`) | MIT License | Workflow and planning skills (`ask-aitools`, `deep-dive`, `grill-user`, `improve-codebase-architecture`, `tdd`, `to-spec`, `to-tickets`, `triage`, `repo-triage`) |
 
 ## Optional External Tools (Not Bundled)
 

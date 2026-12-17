@@ -33,17 +33,26 @@ run_py() {
 
 install_shortcuts() {
     mkdir -p "$HOME/.local/bin"
+    # Batch chmod and ln calls to minimize subshell/fork overhead on Windows Git Bash.
+    set --
+    chmod_targets=""
     for cmd_file in "$SCRIPT_DIR/bin/"*; do
         [ -f "$cmd_file" ] || continue
-        cmd_name="$(basename -- "$cmd_file")"
+        cmd_name="${cmd_file##*/}"
         case "$cmd_name" in
             *.cmd) continue ;;
         esac
         if [ ! -x "$cmd_file" ]; then
-            chmod +x "$cmd_file" || echo "[!] Warning: could not mark $cmd_file executable" >&2
+            chmod +x "$cmd_file" 2>/dev/null || chmod_targets="warn"
         fi
-        ln -sf "$cmd_file" "$HOME/.local/bin/$cmd_name"
+        set -- "$@" "$cmd_file"
     done
+    if [ "$chmod_targets" = "warn" ]; then
+        echo "[!] Warning: could not mark one or more bin launchers executable" >&2
+    fi
+    if [ "$#" -gt 0 ]; then
+        ln -sf "$@" "$HOME/.local/bin/"
+    fi
     echo "[OK] Symlinks created in $HOME/.local/bin/ (ensure ~/.local/bin is in your PATH)."
 }
 

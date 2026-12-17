@@ -1,0 +1,2 @@
+def close_stream(handle: int) -> None:
+    raise NotImplementedError

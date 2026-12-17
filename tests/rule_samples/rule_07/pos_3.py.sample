@@ -1,0 +1,2 @@
+# Old behavior returned zero on missing key.
+count: int = 3

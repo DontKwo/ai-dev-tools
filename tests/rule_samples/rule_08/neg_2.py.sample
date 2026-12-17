@@ -1,0 +1,2 @@
+# Normalize parsed CLI arguments into config.
+count: int = 2

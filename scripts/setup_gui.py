@@ -6,7 +6,9 @@ import argparse
 import dataclasses
 import hmac
 import json
+import os
 import secrets
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -43,10 +45,68 @@ VALID_PRESETS = frozenset({"full", "strict", "standard", "safe", "minimal"})
 VALID_SCOPES = frozenset({"workspace", "global", "both"})
 VALID_WRITE_MODES = frozenset({"append", "overwrite", "skip"})
 VALID_PROFILES = frozenset({"full", "strict", "standard", "safe", "minimal"})
-ALLOWED_TOOL_KEYS = frozenset({"claude", "cursor", "cline", "antigravity", "codex", "windsurf", "copilot", "aider"})
+ALLOWED_TOOL_KEYS = frozenset({"claude", "gemini", "cursor", "cline", "antigravity", "codex", "windsurf", "copilot", "aider", "zed", "kiro"})
 ALLOWED_TARGET_KEYS = frozenset(
-    {"claude_md", "agents_md", "cursorrules", "clinerules", "windsurfrules", "aider_conventions", "copilot_instructions"}
+    {
+        "claude_md", "gemini_md", "agents_md", "cursorrules", "clinerules",
+        "windsurfrules", "aider_conventions", "copilot_instructions", "rules", "kiro_steering",
+    }
 )
+
+
+def _is_native_picker_available() -> bool:
+    if sys.platform == "win32":
+        return shutil.which("powershell") is not None
+    if sys.platform == "darwin":
+        return shutil.which("osascript") is not None
+    if os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"):
+        return bool(shutil.which("zenity") or shutil.which("kdialog"))
+    return False
+
+
+def _choose_folder_dialog(initial_dir: str) -> str | None:
+    if sys.platform == "win32":
+        ps_cmd = (
+            "Add-Type -AssemblyName System.Windows.Forms; "
+            "$dlg = New-Object System.Windows.Forms.FolderBrowserDialog; "
+            "$dlg.Description = 'Select Target Workspace'; "
+            "$dlg.SelectedPath = $env:ADT_BROWSE_INITIAL; "
+            "if ($dlg.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { [Console]::Out.Write($dlg.SelectedPath) }"
+        )
+        env = dict(os.environ)
+        env["ADT_BROWSE_INITIAL"] = initial_dir
+        res = subprocess.run(["powershell", "-NoProfile", "-STA", "-Command", ps_cmd], capture_output=True, text=True, timeout=120, env=env)
+        picked = res.stdout.strip()
+        return picked or None
+    if sys.platform == "darwin":
+        res = subprocess.run(
+            ["osascript", "-e", 'POSIX path of (choose folder with prompt "Select Target Workspace")'],
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+        return res.stdout.strip() or None
+    if shutil.which("zenity"):
+        res = subprocess.run(["zenity", "--file-selection", "--directory", f"--filename={initial_dir}/"], capture_output=True, text=True, timeout=120)
+        return res.stdout.strip() or None
+    if shutil.which("kdialog"):
+        res = subprocess.run(["kdialog", "--getexistingdirectory", initial_dir], capture_output=True, text=True, timeout=120)
+        return res.stdout.strip() or None
+    return None
+
+
+def _validate_workspace_path(ws_raw: str, allowed_roots: set[Path]) -> Path | None:
+    if not ws_raw or any(ord(ch) < 32 for ch in ws_raw):
+        return None
+    normalized = os.path.normpath(os.path.realpath(os.path.expanduser(ws_raw)))
+    for root in allowed_roots:
+        root_norm = os.path.normpath(os.path.realpath(str(root)))
+        if normalized == root_norm:
+            return root if root.is_dir() else None
+        prefix = root_norm if root_norm.endswith(os.sep) else root_norm + os.sep
+        if normalized.startswith(prefix):
+            return Path(normalized) if os.path.isdir(normalized) else None
+    return None
 
 
 @dataclasses.dataclass
@@ -59,6 +119,7 @@ class SetupGuiModel:
     tools: dict[str, bool] = dataclasses.field(
         default_factory=lambda: {
             "claude": True,
+            "gemini": True,
             "cursor": True,
             "cline": True,
             "antigravity": True,
@@ -66,17 +127,22 @@ class SetupGuiModel:
             "windsurf": True,
             "copilot": True,
             "aider": True,
+            "zed": True,
+            "kiro": True,
         }
     )
     targets: dict[str, bool] = dataclasses.field(
         default_factory=lambda: {
             "claude_md": True,
+            "gemini_md": True,
             "agents_md": True,
             "cursorrules": True,
             "clinerules": True,
             "windsurfrules": True,
             "aider_conventions": True,
             "copilot_instructions": True,
+            "rules": True,
+            "kiro_steering": True,
         }
     )
     mcp_enabled: bool = True
@@ -224,6 +290,13 @@ class SetupGuiServer:
     def __init__(self, model: SetupGuiModel | None = None) -> None:
         self.model = model or SetupGuiModel()
         self._lock = threading.Lock()
+        self._initial_detected = False
+        self.allowed_workspaces: set[Path] = {
+            Path(os.path.realpath(os.path.expanduser(self.model.workspace))),
+            Path(os.path.realpath(os.path.expanduser(str(Path.home())))),
+            Path(os.path.realpath(tempfile.gettempdir())),
+            Path(os.path.realpath(str(REPO_ROOT))),
+        }
         self.csrf_token = secrets.token_urlsafe(24)
         self.shutdown_event = threading.Event()
         self.last_heartbeat = time.monotonic()
@@ -333,8 +406,19 @@ class SetupGuiServer:
                         return
                     if route == "/api/state":
                         with parent._lock:
+                            if not parent._initial_detected:
+                                parent.model.auto_detect()
+                                parent._initial_detected = True
                             state_dict = parent.model.to_state_dict()
-                        self._send_json(200, {"ok": True, "state": state_dict, "token": parent.csrf_token})
+                        self._send_json(
+                            200,
+                            {
+                                "ok": True,
+                                "state": state_dict,
+                                "token": parent.csrf_token,
+                                "browse_available": _is_native_picker_available(),
+                            },
+                        )
                         return
                     self._send_json(404, {"ok": False, "error": "Not found"})
                 except Exception as err:
@@ -371,16 +455,39 @@ class SetupGuiServer:
                         self._send_json(200, {"ok": True, "state": state_dict})
                         return
 
+                    if route == "/api/browse":
+                        if not _is_native_picker_available():
+                            self._send_json(200, {"ok": False, "available": False, "error": "Folder picker unavailable"})
+                            return
+                        try:
+                            picked = _choose_folder_dialog(parent.model.workspace)
+                        except Exception as browse_err:
+                            self._send_json(200, {"ok": False, "available": False, "error": str(browse_err)})
+                            return
+                        if picked:
+                            resolved_pick = Path(os.path.realpath(picked))
+                            with parent._lock:
+                                parent.allowed_workspaces.add(resolved_pick)
+                                parent.model.workspace = str(resolved_pick)
+                                parent.model.auto_detect()
+                                state_dict = parent.model.to_state_dict()
+                            self._send_json(200, {"ok": True, "state": state_dict, "cancelled": False})
+                        else:
+                            self._send_json(200, {"ok": True, "cancelled": True})
+                        return
+
                     with parent._lock:
                         ws_raw = str(data.get("workspace", parent.model.workspace)).strip()
-                        ws_path = Path(ws_raw).expanduser().resolve() if ws_raw else None
-                        if ws_path is None or not ws_path.is_dir():
+                        ws_path = _validate_workspace_path(ws_raw, parent.allowed_workspaces)
+                        if ws_path is None:
                             self._send_json(
                                 400,
                                 {"ok": False, "error": f"Target workspace folder does not exist: {ws_raw or '(empty)'}"},
                             )
                             return
-                        parent.model.update_from_state_dict(data)
+                        normalized_data = dict(data)
+                        normalized_data["workspace"] = str(ws_path)
+                        parent.model.update_from_state_dict(normalized_data)
                         try:
                             if route == "/api/detect":
                                 reasons = parent.model.auto_detect()

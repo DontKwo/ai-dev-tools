@@ -1,0 +1,3 @@
+def trace_msg(label: str) -> str:
+    print("debug:", label)
+    return label

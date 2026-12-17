@@ -1,0 +1,2 @@
+# Deprecated fallback helper for API v1.
+count: int = 3

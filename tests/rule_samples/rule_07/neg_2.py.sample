@@ -1,0 +1,2 @@
+# Skip empty CSV rows before validation.
+count: int = 2

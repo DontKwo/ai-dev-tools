@@ -1,0 +1,2 @@
+# It is not just fast, it is predictable.
+count: int = 1

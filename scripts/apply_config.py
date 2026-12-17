@@ -127,12 +127,15 @@ def detect_workspace_integrations(workspace_dir: Path) -> dict[str, Any]:
 
     indicators: list[tuple[str, str, list[str]]] = [
         ("claude", "Found Claude configuration", ["CLAUDE.md", ".claude"]),
+        ("gemini", "Found Gemini CLI instructions", ["GEMINI.md"]),
         ("cursor", "Found Cursor rules directory", [".cursorrules", ".cursor"]),
         ("antigravity", "Found Antigravity or Agent workspace", ["AGENTS.md", ".agent", ".agents", ".gemini"]),
         ("windsurf", "Found Windsurf configuration", [".windsurfrules", ".windsurf"]),
         ("cline", "Found Cline configuration", [".clinerules", ".cline"]),
         ("codex", "Found Codex configuration", [".codex"]),
         ("copilot", "Found GitHub workflows or Copilot folder", [".github"]),
+        ("zed", "Found Zed rules", [".rules"]),
+        ("kiro", "Found Kiro steering folder", [".kiro"]),
     ]
 
     for tool_name, reason_label, marker_names in indicators:
@@ -211,6 +214,7 @@ def build_plan_from_config(
     disable_mcp: bool = False,
     disable_skills: bool = False,
     detect_tools: bool = False,
+    template_name: str = "full",
 ) -> ConfigExecutionPlan:
     user_home = home_dir or get_user_home()
     scope_val = str(config_dict.get("scope", "workspace")).lower()
@@ -282,9 +286,15 @@ def build_plan_from_config(
 
             exists_flag = target_dest.exists()
             size_val = target_dest.stat().st_size if exists_flag else 0
+            tpl_override = (
+                get_resource_path("templates", "STARTER_TEMPLATE.md")
+                if template_name == "starter"
+                else None
+            )
             instructions_body = build_instructions(
                 frontmatter=definition.get("frontmatter", "") if target_dest.suffix == ".mdc" else "",
                 workspace=workspace_dir,
+                template_path=tpl_override,
             )
 
             _, planned_text, diff_text = calculate_planned_content(target_dest, instructions_body, active_mode)
@@ -795,6 +805,12 @@ def parse_cli_args() -> argparse.Namespace:
         action="store_true",
         help="Automatically approve and execute changes without interactive confirmation",
     )
+    parser.add_argument(
+        "--template",
+        choices=["starter", "full"],
+        default="full",
+        help="Instruction template variant to apply ('starter' or 'full', default: 'full')",
+    )
     return parser.parse_args()
 
 
@@ -836,6 +852,7 @@ def main() -> int:
         disable_mcp=args.no_mcp,
         disable_skills=args.no_skills,
         detect_tools=args.detect,
+        template_name=args.template,
     )
 
     if args.json:

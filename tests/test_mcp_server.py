@@ -9,8 +9,10 @@ from unittest.mock import MagicMock, patch
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from mcp.server import (
+    MCP_PROFILE_TOOLS,
     TOOL_HANDLERS,
     TOOLS,
+    get_tools_for_profile,
     handle_tool_call,
     main,
     resolve_cwd,
@@ -279,6 +281,27 @@ class TestMCPServer(unittest.TestCase):
         self.assertIn("Error:", bad_cwd[0]["text"])
         bad_arg = handle_tool_call("search_codebase", {"query": 123})
         self.assertIn("Error:", bad_arg[0]["text"])
+
+    def test_profile_tool_subsets_and_cli_flag(self) -> None:
+        core_tools = get_tools_for_profile("core")
+        context_tools = get_tools_for_profile("context")
+        all_tools = get_tools_for_profile("all")
+        self.assertEqual({t["name"] for t in core_tools}, MCP_PROFILE_TOOLS["core"])
+        self.assertEqual({t["name"] for t in context_tools}, MCP_PROFILE_TOOLS["context"])
+        self.assertEqual(len(all_tools), len(TOOLS))
+
+        req_line = json.dumps({"jsonrpc": "2.0", "id": 99, "method": "tools/list"}) + "\n"
+        inputs = [req_line, ""]
+        outputs: list[str] = []
+        with (
+            patch("sys.stdin.readline", side_effect=lambda: inputs.pop(0) if inputs else ""),
+            patch("sys.stdout.write", side_effect=lambda txt: outputs.append(txt)),
+            patch("sys.stdout.flush"),
+        ):
+            main(["--profile", "core"])
+        resp = json.loads("".join(outputs).strip())
+        listed_names = {t["name"] for t in resp["result"]["tools"]}
+        self.assertEqual(listed_names, MCP_PROFILE_TOOLS["core"])
 
 
 if __name__ == "__main__":

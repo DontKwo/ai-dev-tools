@@ -19,6 +19,7 @@ if __package__ in (None, ""):
     if _pkg_parent not in sys.path:
         sys.path.insert(0, _pkg_parent)
 
+from scripts.linter_catalog import LEGEND  # noqa: 12
 from scripts.paths import get_scripts_dir  # noqa: 12
 
 FINDING_LINE_RE = re.compile(
@@ -119,6 +120,95 @@ def format_github_annotations(parsed: dict[str, Any], *, limit: int = 20) -> lis
     return annotations
 
 
+def _to_relative_uri(file_path: str, base_dir: Path) -> str:
+    raw = str(file_path).strip()
+    try:
+        resolved = Path(raw).resolve()
+        return resolved.relative_to(base_dir.resolve()).as_posix()
+    except (OSError, ValueError):
+        return raw.replace("\\", "/").lstrip("./")
+
+
+def format_sarif(parsed: dict[str, Any], *, base_dir: Path | None = None) -> dict[str, Any]:
+    """Render parsed lint violations as SARIF 2.1.0 for GitHub Code Scanning."""
+    root = (base_dir or Path.cwd()).resolve()
+    rules = [
+        {
+            "id": f"ADT{int(code):03d}",
+            "name": f"Rule{int(code)}",
+            "shortDescription": {"text": desc},
+        }
+        for code, desc in sorted(LEGEND.items())
+    ]
+    results = []
+    for item in parsed.get("findings", []):
+        rule_code = int(item.get("rule", 0))
+        rule_id = f"ADT{rule_code:03d}"
+        msg = str(item.get("message") or LEGEND.get(rule_code, f"Linter Rule {rule_code}"))
+        results.append(
+            {
+                "ruleId": rule_id,
+                "level": "warning",
+                "message": {"text": msg},
+                "locations": [
+                    {
+                        "physicalLocation": {
+                            "artifactLocation": {
+                                "uri": _to_relative_uri(str(item.get("file", "")), root),
+                                "uriBaseId": "%SRCROOT%",
+                            },
+                            "region": {"startLine": max(1, int(item.get("line", 1)))},
+                        }
+                    }
+                ],
+            }
+        )
+    return {
+        "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+        "version": "2.1.0",
+        "runs": [
+            {
+                "tool": {
+                    "driver": {
+                        "name": "ai-dev-tools",
+                        "informationUri": "https://github.com/DontKwo/ai-dev-tools",
+                        "rules": rules,
+                    }
+                },
+                "results": results,
+            }
+        ],
+    }
+
+
+def _extract_view_format(lint_args: list[str]) -> tuple[str, str | None, list[str]]:
+    fmt = "text"
+    sarif_out: str | None = None
+    cleaned: list[str] = []
+    idx = 0
+    while idx < len(lint_args):
+        arg = lint_args[idx]
+        if arg == "--format" and idx + 1 < len(lint_args):
+            fmt = lint_args[idx + 1].strip().lower()
+            idx += 2
+            continue
+        if arg.startswith("--format="):
+            fmt = arg.split("=", 1)[1].strip().lower()
+            idx += 1
+            continue
+        if arg == "--sarif-out" and idx + 1 < len(lint_args):
+            sarif_out = lint_args[idx + 1]
+            idx += 2
+            continue
+        if arg.startswith("--sarif-out="):
+            sarif_out = arg.split("=", 1)[1]
+            idx += 1
+            continue
+        cleaned.append(arg)
+        idx += 1
+    return fmt, sarif_out, cleaned
+
+
 def run_lint_with_view(lint_args: list[str], *, linter_script: Path | None = None) -> int:
     """Execute ai_linter.py and surface violations cleanly without leaving stray report files."""
     script_path = linter_script or (get_scripts_dir() / "ai_linter.py")
@@ -126,17 +216,37 @@ def run_lint_with_view(lint_args: list[str], *, linter_script: Path | None = Non
         print(f"Error: Linter script not found: {script_path}", file=sys.stderr)
         return 1
 
+    output_format, sarif_out, forwarded_args = _extract_view_format(lint_args)
     passthrough_flags = {"-h", "--help", "--noqa", "--report"}
     has_passthrough = any(
-        arg in passthrough_flags or arg.startswith("--report=") for arg in lint_args
+        arg in passthrough_flags or arg.startswith("--report=") for arg in forwarded_args
     )
-    if has_passthrough:
-        return subprocess.run([sys.executable, str(script_path)] + lint_args, check=False).returncode
+    if has_passthrough and output_format == "text" and sarif_out is None:
+        return subprocess.run([sys.executable, str(script_path)] + forwarded_args, check=False).returncode
 
     with tempfile.TemporaryDirectory(prefix="adt-lint-view-") as tmp_dir:
         tmp_report = Path(tmp_dir) / "report.txt"
-        cmd = [sys.executable, str(script_path)] + lint_args + ["--report", str(tmp_report)]
+        cmd = [sys.executable, str(script_path)] + forwarded_args + ["--report", str(tmp_report)]
         proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
+
+        raw = tmp_report.read_text(encoding="utf-8", errors="replace") if tmp_report.is_file() else ""
+        parsed = parse_report_text(raw) if raw else {"total": 0, "findings": [], "rule_counts": {}, "files": []}
+        base_dir = Path(forwarded_args[0]).resolve() if forwarded_args and not forwarded_args[0].startswith("-") and Path(forwarded_args[0]).is_dir() else Path.cwd()
+
+        if sarif_out:
+            sarif_payload = json.dumps(format_sarif(parsed, base_dir=base_dir), indent=2)
+            Path(sarif_out).parent.mkdir(parents=True, exist_ok=True)
+            Path(sarif_out).write_text(sarif_payload + "\n", encoding="utf-8")
+
+        if output_format == "sarif":
+            print(json.dumps(format_sarif(parsed, base_dir=base_dir), indent=2))
+            return proc.returncode
+        if output_format == "json":
+            print(json.dumps(parsed, indent=2))
+            return proc.returncode
+        if output_format == "markdown":
+            print(format_markdown_summary(parsed))
+            return proc.returncode
 
         for stream_text in (proc.stdout, proc.stderr):
             if not stream_text:
@@ -147,18 +257,15 @@ def run_lint_with_view(lint_args: list[str], *, linter_script: Path | None = Non
             if filtered:
                 print("\n".join(filtered))
 
-        if tmp_report.is_file():
-            raw = tmp_report.read_text(encoding="utf-8", errors="replace")
-            parsed = parse_report_text(raw)
-            if parsed["findings"] or parsed["total"] > 0:
-                print(format_text_summary(parsed))
-                if os.environ.get("GITHUB_ACTIONS", "").lower() == "true":
-                    for ann in format_github_annotations(parsed):
-                        print(ann)
-                summary_file = os.environ.get("GITHUB_STEP_SUMMARY", "").strip()
-                if summary_file:
-                    with open(summary_file, "a", encoding="utf-8") as fh:
-                        fh.write(format_markdown_summary(parsed))
+        if parsed["findings"] or parsed["total"] > 0:
+            print(format_text_summary(parsed))
+            if os.environ.get("GITHUB_ACTIONS", "").lower() == "true":
+                for ann in format_github_annotations(parsed):
+                    print(ann)
+            summary_file = os.environ.get("GITHUB_STEP_SUMMARY", "").strip()
+            if summary_file:
+                with open(summary_file, "a", encoding="utf-8") as fh:
+                    fh.write(format_markdown_summary(parsed))
 
         return proc.returncode
 
@@ -169,20 +276,44 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("target", nargs="?", default=".", help="Report file or directory to inspect/lint")
     parser.add_argument("--markdown", action="store_true", help="Output Markdown table summary")
     parser.add_argument("--json", action="store_true", help="Output parsed findings as JSON")
+    parser.add_argument(
+        "--format",
+        choices=("text", "json", "markdown", "sarif"),
+        default=None,
+        help="Output format (text, json, markdown, or sarif)",
+    )
+    parser.add_argument("--sarif-out", default=None, help="Optional file path to write SARIF 2.1.0 output")
     args, extra = parser.parse_known_args(argv)
+
+    fmt = args.format
+    if fmt is None:
+        if args.json:
+            fmt = "json"
+        elif args.markdown:
+            fmt = "markdown"
+        else:
+            fmt = "text"
 
     target_path = Path(args.target)
     if target_path.is_file() and target_path.suffix in (".txt", ".log"):
         parsed = parse_report_text(target_path.read_text(encoding="utf-8", errors="replace"))
-        if args.json:
+        if fmt == "sarif":
+            sarif_str = json.dumps(format_sarif(parsed), indent=2)
+            if args.sarif_out:
+                Path(args.sarif_out).write_text(sarif_str + "\n", encoding="utf-8")
+            print(sarif_str)
+        elif fmt == "json":
             print(json.dumps(parsed, indent=2))
-        elif args.markdown:
+        elif fmt == "markdown":
             print(format_markdown_summary(parsed))
         else:
             print(format_text_summary(parsed))
         return 1 if parsed["total"] > 0 else 0
 
-    return run_lint_with_view([args.target] + extra)
+    pass_args = [args.target] + extra + ["--format", fmt]
+    if args.sarif_out:
+        pass_args.extend(["--sarif-out", args.sarif_out])
+    return run_lint_with_view(pass_args)
 
 
 if __name__ == "__main__":

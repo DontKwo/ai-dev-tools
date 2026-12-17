@@ -1,0 +1,5 @@
+def read_port(raw: str) -> int:
+    try:
+        return int(raw)
+    except ValueError:
+        return 0

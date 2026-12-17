@@ -289,6 +289,35 @@ uv run --no-project python scripts/grep_keywords.py "noqa" . --ext py
 
 ---
 
+## Per-Rule Accuracy Benchmark
+
+Measured against the labeled corpus in `tests/rule_samples/` (3 positive triggers and 3 look-alike clean samples per rule via [test_rule_accuracy.py](../tests/test_rule_accuracy.py)):
+
+| Rule | Description | TP | FN | FP | TN | Precision | Recall |
+|:---:|:---|---:|---:|---:|---:|---:|---:|
+| **1** | Em dash present | 3 | 0 | 0 | 3 | 100% | 100% |
+| **2** | Non-standard unicode character (curly quote, ellipsis, en dash, nbsp, etc) | 3 | 0 | 0 | 3 | 100% | 100% |
+| **3** | Emoji present | 3 | 0 | 0 | 3 | 100% | 100% |
+| **4** | AI-style filler/transition/hype phrase | 3 | 0 | 0 | 3 | 100% | 100% |
+| **5** | Negative-parallelism phrasing (contrast templates) | 3 | 0 | 0 | 3 | 100% | 100% |
+| **6** | Vague or unsupported attribution phrases | 3 | 0 | 0 | 3 | 100% | 100% |
+| **7** | History or rationale comment referencing prior state | 3 | 0 | 0 | 3 | 100% | 100% |
+| **8** | Compatibility wrapper or deprecated helper construct | 3 | 0 | 0 | 3 | 100% | 100% | <!-- noqa: 8 -->
+| **9** | Bare except or empty catch-all clause (except:, catch {}, Err(_) => {}) | 3 | 0 | 0 | 3 | 100% | 100% |
+| **10** | Empty stub function or except/catch block (pass or {}) | 3 | 0 | 0 | 3 | 100% | 100% |
+| **11** | Missing type annotation or explicit 'any' on function signature | 3 | 0 | 0 | 3 | 100% | 100% |
+| **12** | Import or include not at top of file | 3 | 0 | 0 | 3 | 100% | 100% |
+| **13** | Import or include performed inside a function body | 3 | 0 | 0 | 3 | 100% | 100% |
+| **14** | Mutable default argument | 3 | 0 | 0 | 3 | 100% | 100% |
+| **15** | Loose null equality comparison (`== None`, `== null`, `== NULL`) | 3 | 0 | 0 | 3 | 100% | 100% |
+| **16** | Old string formatting (`.format()`, `%`, `sprintf`, `util.format`) | 3 | 0 | 0 | 3 | 100% | 100% |
+| **17** | Comment block longer than 2 lines without a long-comment-ok marker | 3 | 0 | 0 | 3 | 100% | 100% |
+| **21** | Unused function, method, or import | 3 | 0 | 0 | 3 | 100% | 100% |
+| **24** | `TODO`/`FIXME`/`HACK`/`XXX` comment left in code | 3 | 0 | 0 | 3 | 100% | 100% | <!-- noqa: 91 -->
+| **25** | Leftover debug print/console call (print, console.log, fmt.Println, println!, std::cout, Debug.WriteLine) | 3 | 0 | 0 | 3 | 100% | 100% |
+
+---
+
 ## Related Documentation
 
 - [Project Overview](../README.md)

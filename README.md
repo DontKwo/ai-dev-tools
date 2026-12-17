@@ -30,10 +30,10 @@ AI coding agents read different instruction files, drift from rules mid-task, an
 
 | Area | What `adt` ships |
 | :--- | :--- |
-| Multi-agent sync | Syncs one rule source and 51 agent skills to 8 tools (Claude Code, Cursor, Codex, Copilot, Cline, Windsurf, Aider, Antigravity) |
-| Deterministic lint | 115-rule AST, UI, secret, and prose linter runnable from the CLI or pre-commit hooks |
+| Multi-agent sync | Syncs one rule source and 51 agent skills to 11 tools (Claude Code, Cursor, Codex, Copilot, Gemini CLI, Cline, Windsurf, Aider, Zed, Kiro, Antigravity) |
+| Deterministic lint | 115-rule AST, UI, secret, and prose linter runnable from the CLI, pre-commit hooks, or `--format sarif` |
 | Repo Triage | Tracks findings ledger and stopping estimate to return one verdict (`CONTINUE`, `TARGETED`, `DIMINISHING`, `DONE`) |
-| Context tools | 44 MCP tools for AST symbol maps, line slicing, diff/test compression, and dependency checks |
+| Context tools | 44 MCP tools (`--profile core` 12 tools / ~1,305 tokens, `--profile context` 12 tools / ~1,450 tokens, `--profile all` ~4,977 tokens) |
 | Windows parity | `.cmd` twins for all 42 launchers and cross-platform scripts verified across Windows, macOS, and Linux |
 
 ## Download
@@ -66,11 +66,11 @@ Existing rule files keep `.bak` backups on overwrite and restore cleanly via `ad
 
 | Tool | Multi-agent sync | Deterministic lint + AI-slop rules | Context MCP tools | Audit convergence (`Repo Triage`) |
 | :--- | :--- | :--- | :--- | :--- |
-| **`ai-dev-tools` (`adt`)** | 8 agents from 1 template | 115 rules across code, UI, prose | 44 tools built in | Ledger + stopping heuristic |
+| **`ai-dev-tools` (`adt`)** | 11 agents from 1 template | 115 rules across code, UI, prose | 44 tools (`core`/`context` profiles) | Ledger + stopping heuristic |
 | Raw `ruff` / `eslint` | None | Code syntax/style only | None | None |
 | Hand-maintained `.cursorrules` | Manual copy per tool | None | None | None |
 
-Planned next: [Gemini CLI native sync (#5)](https://github.com/DontKwo/ai-dev-tools/issues/5), [Zed and Kiro adapters (#6)](https://github.com/DontKwo/ai-dev-tools/issues/6), [SARIF 2.1.0 lint output (#7)](https://github.com/DontKwo/ai-dev-tools/issues/7), and [PyPI `adt-cli` namespace migration (#14)](https://github.com/DontKwo/ai-dev-tools/issues/14).
+Planned next: [PyPI `adt-cli` namespace migration (#14)](https://github.com/DontKwo/ai-dev-tools/issues/14) and [canonical `adt` package layout (#15)](https://github.com/DontKwo/ai-dev-tools/issues/15).
 
 Everything I build here is vibe-coded with AI coding agents, and I test that it all works.
 

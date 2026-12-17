@@ -1,0 +1,2 @@
+def make_badge(label: str) -> str:
+    return "Badge: {}".format(label)

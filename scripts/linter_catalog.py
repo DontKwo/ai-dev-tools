@@ -179,15 +179,35 @@ UNICODE_BAD = {
     "\u00ad": 2,
 }
 
-EMOJI_RE = re.compile(
-    "["
-    "\U0001F300-\U0001FAFF"
-    "\U00002600-\U000027BF"
-    "\U0001F1E6-\U0001F1FF"
-    "\U00002190-\U000021FF"
-    "\U00002B00-\U00002BFF"
-    "]"
-)
+class _EmojiMatcher:
+    """Linear-time emoji and symbol range matcher."""
+
+    _RANGES: tuple[tuple[int, int], ...] = (
+        (0x1F300, 0x1FAFF),
+        (0x2600, 0x27BF),
+        (0x1F1E6, 0x1F1FF),
+        (0x2190, 0x21FF),
+        (0x2B00, 0x2BFF),
+    )
+
+    @classmethod
+    def _is_flagged(cls, ch: str) -> bool:
+        cp = ord(ch)
+        return any(lo <= cp <= hi for lo, hi in cls._RANGES)
+
+    @classmethod
+    def search(cls, text: str) -> re.Match[str] | None:
+        for ch in text:
+            if cls._is_flagged(ch):
+                return re.search(re.escape(ch), text)
+        return None
+
+    @classmethod
+    def sub(cls, replacement: str, text: str) -> str:
+        return "".join(replacement if cls._is_flagged(ch) else ch for ch in text)
+
+
+EMOJI_RE = _EmojiMatcher()
 
 AI_PHRASES = [
     "serves as a", "serves as an", "serves as the", "stands as a", "stands as an",

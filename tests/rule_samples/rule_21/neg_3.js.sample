@@ -1,0 +1,2 @@
+import helper from "./gamma";
+export const out = helper();
