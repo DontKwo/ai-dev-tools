@@ -1,0 +1,2 @@
+# Inspect the parser token stream directly.
+count: int = 1

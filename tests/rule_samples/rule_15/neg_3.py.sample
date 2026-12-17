@@ -1,0 +1,2 @@
+def check_eq_zero(value: int) -> bool:
+    return value == 0

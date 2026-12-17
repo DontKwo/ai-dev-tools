@@ -1,0 +1,2 @@
+# This framework converts JSON into CSV rows.
+count: int = 2

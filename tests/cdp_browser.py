@@ -180,9 +180,9 @@ class CdpBrowser:
         self._proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
         port_file = self._profile_dir / "DevToolsActivePort"
-        deadline = time.monotonic() + 15.0
+        port_deadline = time.monotonic() + 35.0
         port = 0
-        while time.monotonic() < deadline:
+        while time.monotonic() < port_deadline:
             if port_file.is_file():
                 try:
                     raw_port = port_file.read_text(encoding="utf-8", errors="ignore")
@@ -197,7 +197,8 @@ class CdpBrowser:
             raise RuntimeError("Timed out waiting for DevToolsActivePort")
 
         ws_url = ""
-        while time.monotonic() < deadline:
+        ws_deadline = time.monotonic() + 15.0
+        while time.monotonic() < ws_deadline:
             try:
                 with urllib.request.urlopen(f"http://127.0.0.1:{port}/json/list", timeout=2.0) as resp:
                     targets = json.loads(resp.read().decode("utf-8"))
@@ -206,7 +207,8 @@ class CdpBrowser:
                     ws_url = str(page_targets[0]["webSocketDebuggerUrl"])
                     break
             except (urllib.error.URLError, OSError, json.JSONDecodeError):
-                time.sleep(0.05)
+                ws_url = ""
+            time.sleep(0.05)
         if not ws_url:
             raise RuntimeError("Could not obtain CDP page WebSocket URL")
 

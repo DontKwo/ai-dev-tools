@@ -1,0 +1,2 @@
+# Backwards compatibility wrapper for older flags.
+count: int = 2

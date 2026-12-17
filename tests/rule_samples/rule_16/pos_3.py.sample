@@ -1,0 +1,2 @@
+def format_pair(name: str, count: int) -> str:
+    return "%s=%d" % (name, count)

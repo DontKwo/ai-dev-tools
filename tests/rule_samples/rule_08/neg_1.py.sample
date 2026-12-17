@@ -1,0 +1,2 @@
+# Dispatch parsed flags to the active handler.
+count: int = 1

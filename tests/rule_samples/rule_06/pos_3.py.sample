@@ -1,0 +1,2 @@
+# Critics say polling wastes CPU cycles.
+count: int = 3

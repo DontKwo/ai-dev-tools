@@ -1,0 +1,2 @@
+# Benchmark runs showed 12ms median latency.
+count: int = 2

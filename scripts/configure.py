@@ -65,12 +65,12 @@ def calc_linter_command(workspace: Path | None = None) -> str:
     )
 
 
-def build_instructions(frontmatter: str = "", workspace: Path | None = None) -> str:
+def build_instructions(frontmatter: str = "", workspace: Path | None = None, template_path: Path | None = None) -> str:
     return _build_instructions_impl(
         frontmatter,
         workspace=workspace,
         repo_root=REPO_ROOT,
-        template_path=TEMPLATE_PATH,
+        template_path=template_path or TEMPLATE_PATH,
         engineering_path=ENGINEERING_PATH,
         python_rules_path=PYTHON_RULES_PATH,
         calc_cmd_fn=calc_linter_command,

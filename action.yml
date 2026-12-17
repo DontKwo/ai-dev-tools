@@ -19,6 +19,10 @@ inputs:
     description: 'Python version to use'
     required: false
     default: '3.12'
+  sarif-file:
+    description: 'Optional output file path to write SARIF 2.1.0 results for GitHub code scanning'
+    required: false
+    default: ''
 
 runs:
   using: 'composite'
@@ -37,5 +41,8 @@ runs:
         ARGS="--profile ${{ inputs.profile }}"
         if [ "${{ inputs.full }}" = "true" ]; then
           ARGS="$ARGS --full"
+        fi
+        if [ -n "${{ inputs.sarif-file }}" ]; then
+          ARGS="$ARGS --sarif-out ${{ inputs.sarif-file }}"
         fi
         uv run --no-project python "${{ github.action_path }}/scripts/cli.py" lint "${{ inputs.path }}" $ARGS

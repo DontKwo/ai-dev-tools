@@ -1,0 +1,2 @@
+# RFC 9110 defines HTTP caching semantics.
+count: int = 1

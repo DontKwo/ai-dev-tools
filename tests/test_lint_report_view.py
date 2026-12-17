@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import sys
 import tempfile
@@ -17,6 +18,7 @@ if str(REPO_ROOT) not in sys.path:
 from scripts.lint_report_view import (
     format_github_annotations,
     format_markdown_summary,
+    format_sarif,
     format_text_summary,
     parse_report_text,
     run_lint_with_view,
@@ -80,6 +82,36 @@ class TestLintReportView(unittest.TestCase):
                 clean_rc = run_lint_with_view([str(good), "--level", "strict", "--no-ruff", "--no-cache"])
             self.assertEqual(clean_rc, 0)
             self.assertIn("None. Lint clean.", clean_buf.getvalue())
+
+    def test_format_sarif_and_cli_sarif_output(self) -> None:
+        sample = (
+            "Total violations: 1\n"
+            "app/main.py:12 -> code=15 Use 'is None'\n"
+        )
+        items = parse_report_text(sample)
+        sarif_doc = format_sarif(items)
+        self.assertEqual(sarif_doc["version"], "2.1.0")
+        self.assertEqual(len(sarif_doc["runs"]), 1)
+        rules = sarif_doc["runs"][0]["tool"]["driver"]["rules"]
+        results = sarif_doc["runs"][0]["results"]
+        self.assertIn("ADT015", {rule["id"] for rule in rules})
+        self.assertEqual(results[0]["ruleId"], "ADT015")
+        self.assertEqual(results[0]["locations"][0]["physicalLocation"]["artifactLocation"]["uri"], "app/main.py")
+        self.assertEqual(results[0]["locations"][0]["physicalLocation"]["region"]["startLine"], 12)
+
+        with tempfile.TemporaryDirectory(prefix="adt-lint-sarif-") as temp_dir:
+            ws = Path(temp_dir)
+            bad = ws / "bad.py"
+            bad.write_text('"""Doc."""\n\ndef f(x: object) -> bool:\n    return x == None\n', encoding="utf-8")
+            sarif_out = ws / "out.sarif"
+            buf = StringIO()
+            with patch("sys.stdout", buf):
+                rc = run_lint_with_view([str(bad), "--level", "strict", "--no-ruff", "--no-cache", "--format", "sarif", "--sarif-out", str(sarif_out)])
+            self.assertEqual(rc, 1)
+            parsed = json.loads(buf.getvalue())
+            self.assertEqual(parsed["version"], "2.1.0")
+            self.assertTrue(sarif_out.is_file())
+            self.assertEqual(json.loads(sarif_out.read_text(encoding="utf-8"))["version"], "2.1.0")
 
 
 if __name__ == "__main__":

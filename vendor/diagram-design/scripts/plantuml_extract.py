@@ -86,7 +86,7 @@ CLASS_DECL_RE = re.compile(
     re.I,
 )
 CLASS_REL_RE = re.compile(r"<\|--|-\|>|\*--|o--|<\|\.\.|\.\.\|>")
-SEQ_ARROW_RE = re.compile(r"(->>|<<-|<->|-->|<--|<-|->)")
+SEQ_ARROW_TOKENS = ("->>", "<<-", "<->", "-->", "<--", "<-", "->")
 # One whole arrow, matched at a candidate position. Sequence arrows are a
 # dash run with an optional `[#color]` style and `<`/`<<` or `>`/`>>` heads,
 # plus a leading `o` or a trailing `x`/`o` (lost or circle) decoration.
@@ -1478,7 +1478,7 @@ def _parse_sequence(diagram: Diagram, lines: list[tuple[int, str]]) -> None:
             continue
         if lowered.startswith("note "):
             _fail(f"malformed statement at line {line_number}")
-        if SEQ_ARROW_RE.search(text):
+        if any(tok in text for tok in SEQ_ARROW_TOKENS):
             _fail(f"malformed edge at line {line_number}")
         _fail(f"malformed statement at line {line_number}")
     if open_note is not None:

@@ -1,0 +1,5 @@
+def load_count(items: list[int]) -> int:
+    try:
+        return items[0]
+    except IndexError:
+        return -1

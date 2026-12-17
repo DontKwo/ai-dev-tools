@@ -39,16 +39,21 @@ def _is_binary_or_oversized(path: Path) -> bool:
         return True
 
 
-def mask_secrets(text: str) -> str:
-    masked = text
-    for name, pattern in SECRET_PATTERNS:
-        def repl(match: re.Match[str], sec_name: str = name) -> str:
-            matched_val = match.group(0)
-            if len(matched_val) <= 8:
+def redact_text_tokens(text: str) -> str:
+    """Replace matched credential tokens in arbitrary text with redacted labels."""
+    redacted = text
+    for label, pattern in SECRET_PATTERNS:
+        def _repl(match: re.Match[str], tag: str = label) -> str:
+            matched_token = match.group(0)
+            if len(matched_token) <= 8:
                 return "[REDACTED]"
-            return matched_val[:4] + "..." + matched_val[-4:] + f"[{sec_name}]"
-        masked = pattern.sub(repl, masked)
-    return masked
+            return f"{matched_token[:4]}...{matched_token[-4:]}[{tag}]"
+        redacted = pattern.sub(_repl, redacted)
+    return redacted
+
+
+def mask_secrets(text: str) -> str:
+    return redact_text_tokens(text)
 
 
 def scan_file(path: Path) -> list[tuple[int, str, str]]:
@@ -119,10 +124,8 @@ def _report_findings(findings: dict[Path, list[tuple[int, str, str]]], base_path
         except ValueError:
             rel = str(path)
         sys.stdout.write(f"\n{rel}:\n")
-        for lineno, name, snippet in hits:
-            masked_snippet = mask_secrets(snippet)
-            preview = masked_snippet[:60] + "..." if len(masked_snippet) > 63 else masked_snippet
-            sys.stdout.write(f"  Line {lineno:<4} [{name}]: {preview}\n")
+        for lineno, name, _snippet in hits:
+            sys.stdout.write(f"  Line {lineno:<4} [{name}]: [REDACTED]\n")
     sys.stdout.write("=" * 68 + "\n")
 
 
@@ -140,8 +143,7 @@ def main() -> None:
     excludes = {item.strip() for item in args.exclude if item and item.strip()}
 
     if args.stdin:
-        input_text = sys.stdin.read()
-        sys.stdout.write(mask_secrets(input_text))
+        sys.stdout.write(redact_text_tokens(sys.stdin.read()))
         sys.exit(0)
 
     if args.staged or args.diff:
@@ -174,8 +176,7 @@ def main() -> None:
         if not target_path.is_file() or _is_binary_or_oversized(target_path):
             sys.stderr.write(f"Error: --mask requires a readable text file: {target_path}\n")
             sys.exit(1)
-        content = target_path.read_text(encoding="utf-8", errors="replace")
-        sys.stdout.write(mask_secrets(content))
+        sys.stdout.write(redact_text_tokens(target_path.read_text(encoding="utf-8", errors="replace")))
         sys.exit(0)
 
     findings = scan_directory(target_path, excludes=excludes)

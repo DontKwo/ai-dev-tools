@@ -62,7 +62,7 @@ def _unquote_git_path(raw: str) -> str:
 def _parse_diff_git_path(line: str) -> str:
     rest = line[len("diff --git "):].strip()
     if '"' in rest:
-        quoted = re.findall(r'"(?:\\.|[^"])*"|\S+', rest)
+        quoted = re.findall(r'"(?:[^"\\]|\\.)*"|\S+', rest)
         if len(quoted) >= 2:
             b_part = _unquote_git_path(quoted[-1])
             return b_part[2:] if b_part.startswith("b/") else b_part

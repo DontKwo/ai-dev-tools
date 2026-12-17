@@ -1,0 +1,2 @@
+def make_greeting(user: str) -> str:
+    return "Hello %s" % user

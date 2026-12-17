@@ -7,6 +7,7 @@ import hashlib
 import re
 from pathlib import Path
 from typing import Callable
+from urllib.parse import urlsplit
 
 from scripts.tools_config import load_tools_config
 
@@ -59,6 +60,14 @@ def _line_of_offset(text: str, offset: int) -> int:
     return text[:offset].count("\n") + 1
 
 
+def _find_placeholder_url(content: str) -> int | None:
+    for match in re.finditer(r"https?://[^\s)>\"']+", content, re.IGNORECASE):
+        host = (urlsplit(match.group(0)).hostname or "").lower()
+        if host in {"via.placeholder.com", "www.via.placeholder.com"}:
+            return match.start()
+    return None
+
+
 def _check_rule_101_hygiene(root: Path, no_qa: Callable[[Path, int, int], bool], violations: list[tuple[Path, int, int]]) -> None:
     anchor = root / "README.md" if (root / "README.md").is_file() else root
     for rel in REQUIRED_ROOT_FILES:
@@ -88,8 +97,9 @@ def _check_rule_102_readme(
         violations.append((readme_path, len(lines), 102))
     if "assets/logo.png" not in content:
         violations.append((readme_path, 1, 102))
-    if "via.placeholder.com" in content:
-        violations.append((readme_path, _line_of_offset(content, content.index("via.placeholder.com")), 102))
+    placeholder_hit = _find_placeholder_url(content)
+    if placeholder_hit is not None:
+        violations.append((readme_path, _line_of_offset(content, placeholder_hit), 102))
 
     dl_idx = content.find("## Download")
     shot_idx = content.find("## Screenshots")

@@ -1,0 +1,5 @@
+def parse_flag(text: str) -> bool:
+    try:
+        return bool(int(text))
+    except:
+        return False

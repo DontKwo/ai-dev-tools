@@ -1,0 +1,3 @@
+"""Summary -- concise note."""
+
+count: int = 2

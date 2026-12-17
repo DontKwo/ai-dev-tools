@@ -1,0 +1,2 @@
+def label_text() -> str:
+    return "Status - active"

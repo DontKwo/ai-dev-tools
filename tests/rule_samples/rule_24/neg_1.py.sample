@@ -1,0 +1,2 @@
+# Validate non-empty inputs before save.
+count: int = 1

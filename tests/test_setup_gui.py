@@ -12,6 +12,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
 from setup_gui import SetupGuiModel, SetupGuiServer, run_self_test
+from scripts.apply_config import build_plan_from_config
+from scripts.token_budget import estimate_tokens
 
 
 class TestSetupGui(unittest.TestCase):
@@ -182,8 +184,24 @@ class TestSetupGui(unittest.TestCase):
             with self.assertRaises(urllib.error.HTTPError) as csrf_ctx:
                 urllib.request.urlopen(csrf_req, timeout=5.0)
             self.assertEqual(csrf_ctx.exception.code, 403)
+
+            with urllib.request.urlopen(f"{srv.url}api/state", timeout=5.0) as state_resp:
+                state_payload = json.loads(state_resp.read().decode("utf-8"))
+                self.assertIn("browse_available", state_payload)
+                self.assertIn("gemini", state_payload["state"]["tools"])
+                self.assertIn("zed", state_payload["state"]["tools"])
+                self.assertIn("kiro", state_payload["state"]["tools"])
         finally:
             srv.stop()
+
+    def test_starter_template_mode_is_compact(self) -> None:
+        model = SetupGuiModel(workspace=str(self.ws_dir))
+        model.tools = {"claude": True}
+        plan = build_plan_from_config(model.to_config_dict(), self.ws_dir, template_name="starter")
+        claude_actions = [a for a in plan.rule_actions if a.tool_key == "claude" and a.target_path.endswith("CLAUDE.md")]
+        self.assertTrue(claude_actions)
+        tokens = estimate_tokens(claude_actions[0].content)["tokens"]
+        self.assertLessEqual(tokens, 300)
 
 
 if __name__ == "__main__":

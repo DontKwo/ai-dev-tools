@@ -1,0 +1,2 @@
+# Studies show shorter timeouts reduce retries.
+count: int = 2

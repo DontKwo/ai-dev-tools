@@ -1,0 +1,2 @@
+# Keep memory bounded during streaming reads.
+count: int = 1

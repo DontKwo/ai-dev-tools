@@ -1,0 +1,2 @@
+# Stream chunks rather than full buffers.
+count: int = 3

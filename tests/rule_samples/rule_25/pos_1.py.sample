@@ -1,0 +1,3 @@
+def trace_val(count: int) -> int:
+    print(count)
+    return count

@@ -1,0 +1,2 @@
+# HACK: workaround for flag
+count: int = 3

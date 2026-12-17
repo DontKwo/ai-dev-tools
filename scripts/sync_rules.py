@@ -26,8 +26,14 @@ LINTER_SCRIPT = get_scripts_dir() / "ai_linter.py"
 
 def get_rule_targets(ws: Path) -> dict[str, list[Path]]:
     home = get_user_home()
+    zed_global = (
+        home / "AppData" / "Roaming" / "Zed" / "AGENTS.md"  # noqa: 91
+        if IS_WINDOWS
+        else home / ".config" / "zed" / "AGENTS.md"
+    )
     return {
         "claude": [home / ".claude" / "CLAUDE.md", ws / "CLAUDE.md"],
+        "gemini": [home / ".gemini" / "GEMINI.md", ws / "GEMINI.md"],
         "antigravity": [
             home / ".gemini" / "config" / "AGENTS.md",
             home / ".gemini" / "antigravity" / "rules" / "user_rules.md",
@@ -46,6 +52,8 @@ def get_rule_targets(ws: Path) -> dict[str, list[Path]]:
         "windsurf": [home / ".windsurfrules", ws / ".windsurfrules"],
         "copilot": [ws / ".github" / "copilot-instructions.md"],
         "aider": [home / ".aider.conventions.md", ws / ".aider.conventions.md"],
+        "zed": [zed_global, ws / ".rules"],
+        "kiro": [home / ".kiro" / "steering" / "ai-dev-tools.md", ws / ".kiro" / "steering" / "ai-dev-tools.md"],
     }
 
 
@@ -100,6 +108,7 @@ def _should_sync_target(tool_name: str, dest: Path, ws: Path, home: Path) -> boo
         return True
     known_indicators: dict[str, tuple[Path, ...]] = {
         "claude": (home / ".claude", ws / ".claude"),
+        "gemini": (home / ".gemini", ws / "GEMINI.md"),
         "antigravity": (home / ".gemini", ws / ".agent", ws / ".agents"),
         "cursor": (home / ".cursor", ws / ".cursor"),
         "cline": (ws / ".clinerules", home / ".clinerules"),
@@ -107,6 +116,8 @@ def _should_sync_target(tool_name: str, dest: Path, ws: Path, home: Path) -> boo
         "windsurf": (ws / ".windsurfrules", home / ".windsurfrules", home / ".codeium" / "windsurf"),
         "copilot": (ws / ".github",),
         "aider": (ws / ".aider.conventions.md", home / ".aider.conventions.md"),
+        "zed": (ws / ".rules", home / ".config" / "zed", home / "AppData" / "Roaming" / "Zed"),  # noqa: 91
+        "kiro": (ws / ".kiro", home / ".kiro"),
     }
     if tool_name in known_indicators:
         return any(ind.exists() for ind in known_indicators[tool_name])

@@ -1,0 +1,4 @@
+def register_key(key: str, table: dict[str, int] | None = None) -> dict[str, int]:
+    resolved = {} if table is None else dict(table)
+    resolved[key] = 1
+    return resolved

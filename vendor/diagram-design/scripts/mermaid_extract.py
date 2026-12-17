@@ -884,10 +884,18 @@ def _edge_operators(text: str) -> list[_Operator]:
 
     # A dotted link grows by dots: `-.->`, `-..->`, `-...->` and `-.-`, `-..-`.
     # A single dash before x/o belongs to a node id such as `node-x`.
-    pattern = re.compile(
-        r"[xo][-=.]{2,}[xo]|<[-=.]+>|-+\.+-+>|=+>|-+>|-{2,}[xo]|={2,}[xo]|-+\.+-+|={3,}|-{3,}|~{3,}"
+    # Match bidirectional `<...>` arrows separately from dash/equals arrows so lexer patterns stay simple.
+    edge_patterns = (
+        re.compile(r"<[-=.]+>"),
+        re.compile(
+            r"[xo][-=.]{2,}[xo]|-+\.+-+>|=+>|-+>|-{2,}[xo]|={2,}[xo]|-+\.+-+|={3,}|-{3,}|~{3,}"
+        ),
     )
-    for match in pattern.finditer(mask):
+    matches = sorted(
+        (m for pat in edge_patterns for m in pat.finditer(mask)),
+        key=lambda m: (m.start(), -(m.end() - m.start())),
+    )
+    for match in matches:
         # Overlap, not just a contained start. An unlabeled token can begin
         # before a labeled operator and end inside it — `Ao-.x y.->B` offers
         # `o-.x` to `[xo][-=.]{2,}[xo]`, one character ahead of the `-.x y.->`
@@ -1193,7 +1201,8 @@ def _parse_sequence(
                 undirected=arrowhead == "none",
             )
             continue
-        if re.search(r"<<--?>>|--?>>|--?>|--?\)|--?x", text):
+        malformed_tokens = ("<<-->>", "<<->>", "-->>", "->>", "-->", "->", "--)", "-)", "--x", "-x")
+        if any(tok in text for tok in malformed_tokens):
             _fail(f"malformed edge at line {line_number}")
 
 

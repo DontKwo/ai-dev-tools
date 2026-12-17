@@ -1,0 +1,5 @@
+# long-comment-ok
+# Header note
+# Middle note
+# Footer note
+count: int = 2

@@ -1,0 +1,3 @@
+def add_one(num: int) -> int:
+    return num + 1
+import json

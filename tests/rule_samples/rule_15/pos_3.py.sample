@@ -1,0 +1,2 @@
+def check_yoda(value: int | None) -> bool:
+    return None == value

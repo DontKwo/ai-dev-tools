@@ -1,0 +1,5 @@
+import sys
+
+def trace_msg(label: str) -> str:
+    sys.stdout.write(label)
+    return label

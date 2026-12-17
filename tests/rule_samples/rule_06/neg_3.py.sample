@@ -1,0 +1,2 @@
+# Polling every 50ms increases idle wakeups.
+count: int = 3

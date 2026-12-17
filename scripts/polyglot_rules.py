@@ -158,7 +158,7 @@ _CHILD_PROC_DESTRUCT_RE = re.compile(
     r"""import\s*\{([^}]*)\}\s*from\s*["']child_process["']"""
 )
 _SQL_VAR_ASSIGN_RE = re.compile(r"""^\s*(?:const|let|var)\s+([A-Za-z_]\w*)\s*=\s*(.+)""")
-_BRACE_DELTA_STR_RE = re.compile(r"""(["'])(?:\\.|(?!\1).)*\1|`(?:\\.|[^`])*`""")
+_BRACE_DELTA_STR_RE = re.compile(r"""'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`""")
 _CSS_PROP_RE = re.compile(r"^([a-z-]+)\s*:\s*[^;{]+;(?:\s*$|/\*)")
 _CSS_PSEUDO_LINE_RE = re.compile(r",\s*$")
 _JS_OBJ_KEY_RE = re.compile(r"""^(?:["']([A-Za-z0-9_-]+)["']|([A-Za-z_]\w*))\s*:""")

@@ -1,0 +1,3 @@
+def track_tag(tag: str, seen: set[str] = set()) -> set[str]:
+    seen.add(tag)
+    return seen

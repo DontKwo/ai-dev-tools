@@ -156,6 +156,28 @@ def get_tool_definitions(
             "workspace_paths": [ws / ".aider.conventions.md"],
             "frontmatter": "",
         },
+        "gemini": {
+            "name": "Gemini CLI",
+            "global_paths": [home / ".gemini" / "GEMINI.md"],
+            "workspace_paths": [ws / "GEMINI.md"],
+            "frontmatter": "",
+        },
+        "zed": {
+            "name": "Zed Editor",
+            "global_paths": [
+                home / "AppData" / "Roaming" / "Zed" / "AGENTS.md"  # noqa: 91
+                if IS_WINDOWS
+                else home / ".config" / "zed" / "AGENTS.md"
+            ],
+            "workspace_paths": [ws / ".rules"],
+            "frontmatter": "",
+        },
+        "kiro": {
+            "name": "Kiro IDE",
+            "global_paths": [home / ".kiro" / "steering" / "ai-dev-tools.md"],
+            "workspace_paths": [ws / ".kiro" / "steering" / "ai-dev-tools.md"],
+            "frontmatter": "",
+        },
     }
 
 
@@ -219,6 +241,20 @@ def detect_installed_tools(
         or shutil.which("aider")
     ):
         detected.append("aider")
+
+    if (home / ".gemini" / "GEMINI.md").is_file() or (ws / "GEMINI.md").is_file() or shutil.which("gemini"):
+        detected.append("gemini")
+
+    zed_cfg_dir = (
+        home / "AppData" / "Roaming" / "Zed"  # noqa: 91
+        if IS_WINDOWS
+        else home / ".config" / "zed"
+    )
+    if zed_cfg_dir.is_dir() or (ws / ".rules").is_file() or shutil.which("zed"):
+        detected.append("zed")
+
+    if (home / ".kiro").is_dir() or (ws / ".kiro").is_dir() or shutil.which("kiro"):
+        detected.append("kiro")
 
     return detected
 

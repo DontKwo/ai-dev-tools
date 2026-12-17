@@ -1,0 +1,2 @@
+# Return zero when optional key is absent.
+count: int = 3
