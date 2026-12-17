@@ -14,6 +14,7 @@ from scripts.ui_models import (
 from scripts.ui_adapters.base import compute_source_hash, iter_project_files
 
 TEST_ID_RE = re.compile(r"(?:data-testid|testID|id)=[\"']([^\"']+)[\"']")
+DYNAMIC_TEST_ID_RE = re.compile(r"""(?:data-testid|testID|id)=\{`([a-z0-9_]+)\.\$\{[^}]+\}`\}""")
 TOOLTIP_LITERAL_RE = re.compile(
     r"(?:<[a-z][a-z0-9-]*\b[^>]*\btitle=|<Tooltip\b[^>]*\btitle=|\bdata-tooltip=)[\"']([^\"']+)[\"']"
 )
@@ -73,7 +74,12 @@ class WebAdapter:
                 continue
 
             id_match = TEST_ID_RE.search(tag.attrs)
-            ctrl_id = id_match.group(1) if id_match else f"{path.stem}.elem_{tag.line}"
+            dyn_match = None if id_match else DYNAMIC_TEST_ID_RE.search(tag.attrs)
+            ctrl_id = (
+                id_match.group(1)
+                if id_match
+                else (f"{dyn_match.group(1)}.dyn_{tag.line}" if dyn_match else f"{path.stem}.elem_{tag.line}")
+            )
             c_hash = compute_source_hash(tag.raw)
 
             kind = "button" if tag_low in ("button", "div") else ("link" if tag_low == "a" else "other_interactive")

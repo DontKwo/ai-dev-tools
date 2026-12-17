@@ -7,6 +7,7 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 import ctypes
+import json
 import os
 from pathlib import Path
 import re
@@ -266,6 +267,35 @@ def compress_caveman(raw: str) -> str:
     return "\n".join(lines)
 
 
+def compress_json_output(raw: str, preview_rows: int = 4) -> str | None:
+    """Fold large uniform JSON arrays into a compact schema header and head/tail rows."""
+    stripped = raw.strip()
+    if not stripped or stripped[0] not in "[{":
+        return None
+    try:
+        parsed = json.loads(stripped)
+    except (json.JSONDecodeError, ValueError):
+        return None
+
+    def _fold_value(value: object) -> object:
+        if isinstance(value, list) and len(value) > preview_rows * 2 + 2 and all(isinstance(item, dict) for item in value):
+            keys: list[str] = list(dict.fromkeys(field_name for item in value[:10] for field_name in item.keys()))
+            return {
+                "_folded_array_len": len(value),
+                "_schema_keys": keys,
+                "_head": value[:preview_rows],
+                "_tail": value[-2:],
+            }
+        if isinstance(value, dict):
+            return {entry_key: _fold_value(entry_val) for entry_key, entry_val in value.items()}
+        return value
+
+    folded = _fold_value(parsed)
+    if folded == parsed:
+        return None
+    return json.dumps(folded, indent=2, ensure_ascii=False)
+
+
 def compress_command_output(command: str, raw_output: str, caveman: bool = False) -> tuple[str, float]:
     """Compress terminal output based on command type and return savings ratio."""
     cmd_lower = command.lower()
@@ -296,20 +326,24 @@ def compress_command_output(command: str, raw_output: str, caveman: bool = False
     elif any(builder in cmd_lower for builder in ("cargo build", "cargo check", "tsc", "mypy", "ruff", "gcc", "clang")):
         compressed = compress_compiler_warnings(cleaned)
     else:
-        seen_lines: set[str] = set()
-        deduped: list[str] = []
-        prev_stripped = None
-        for line in cleaned.splitlines():
-            stripped = line.strip()
-            if not stripped or stripped == prev_stripped:
-                continue
-            prev_stripped = stripped
-            if len(stripped) >= 24 and stripped in seen_lines:
-                continue
-            deduped.append(line)
-            if len(stripped) >= 24:
-                seen_lines.add(stripped)
-        compressed = "\n".join(deduped)
+        folded_json = compress_json_output(cleaned)
+        if folded_json is not None:
+            compressed = folded_json
+        else:
+            seen_lines: set[str] = set()
+            deduped: list[str] = []
+            prev_stripped = None
+            for line in cleaned.splitlines():
+                stripped = line.strip()
+                if not stripped or stripped == prev_stripped:
+                    continue
+                prev_stripped = stripped
+                if len(stripped) >= 24 and stripped in seen_lines:
+                    continue
+                deduped.append(line)
+                if len(stripped) >= 24:
+                    seen_lines.add(stripped)
+            compressed = "\n".join(deduped)
 
     final_lines = compressed.splitlines()
     if len(final_lines) > 300:

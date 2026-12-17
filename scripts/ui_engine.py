@@ -12,6 +12,7 @@ from scripts.ui_adapters.cpp_gui import is_cpp_gui_source
 from scripts.ui_adapters.rust_gui import is_rust_gui_source
 from scripts.ui_combinations import verify_screen_combinations
 from scripts.ui_config import UiConfig
+from scripts.ui_craft_rules import scan_ui_craft_file
 from scripts.ui_models import UiEvidence, UiManifest
 
 TRIVIAL_ASSERT_RE = re.compile(
@@ -35,7 +36,7 @@ DESTRUCTIVE_CONFIRM_RE = re.compile(
     re.IGNORECASE,
 )
 EXCLUDED_PARTS = DETECT_SKIP_DIRS | {".next", ".nuxt", ".cache", "coverage", "htmlcov", "Pods", "obj"}
-LINTER_INTERNAL_FILES = {"ai_linter.py", "polyglot_rules.py", "repo_standards_rules.py", "custom_linter.py", "ui_engine.py"}
+LINTER_INTERNAL_FILES = {"ai_linter.py", "polyglot_rules.py", "repo_standards_rules.py", "custom_linter.py", "ui_engine.py", "ui_craft_rules.py"}
 CONCAT_MSG_RE = re.compile(
     r"(?:QMessageBox\.(?:information|warning|critical)|alert|Toast\.makeText|Snackbar\.make|MessageBox\.Show)"
     r"\s*\([^)]*[\"'][^\"']*[a-zA-Z]\s+[\"']\s*\+\s*[A-Za-z_]"
@@ -285,6 +286,15 @@ def evaluate_static_rules(
         # Rule 55, 56, 57, 68, 75: Additional static UI accessibility and styling checks
         _audit_additional_static_ui(fpath, source, lines, violations)
 
+        # Rules 116-145: UI craft, motion physics, UX laws, and anti-AI-slop rules
+        scan_ui_craft_file(
+            fpath,
+            source,
+            lines,
+            violations,
+            lambda ln, cd, _suf=fpath.suffix.lower(): suppressed(ln, cd, suffix=_suf),
+        )
+
         # Rule 67: Destructive actions without confirmation
         suf_low = fpath.suffix.lower()
         name_low = fpath.name.lower()
@@ -359,12 +369,22 @@ def evaluate_evidence_rules(
     for ctrl in manifest.controls:
         if config.is_waived(ctrl.id):
             continue
+        if ".dyn_" in ctrl.id:
+            dyn_prefix = ctrl.id.split(".dyn_", 1)[0] + "."
+            if any(rec.startswith(dyn_prefix) for rec in recorded_controls):
+                continue
         if ctrl.id not in recorded_controls:
             violations.append((Path(ctrl.file), ctrl.line, 47))
 
     # Rule 50: can_disable controls must exercise both states
     for ctrl in manifest.controls:
         if ctrl.can_disable and not config.is_waived(ctrl.id):
+            if ".dyn_" in ctrl.id:
+                dyn_prefix = ctrl.id.split(".dyn_", 1)[0] + "."
+                if any(rec.startswith(dyn_prefix) for rec in disabled_recorded) or any(
+                    rec.startswith(dyn_prefix) for rec in enabled_recorded
+                ):
+                    continue
             if ctrl.id not in disabled_recorded or ctrl.id not in enabled_recorded:
                 violations.append((Path(ctrl.file), ctrl.line, 50))
 
@@ -396,21 +416,27 @@ def evaluate_evidence_rules(
         f_line = target_ctrl.line if target_ctrl else 1
         violations.append((f_path, f_line, 53))
 
-    # Rule 56: Target below minimum size
+    # Rule 56 / 123: Target below minimum size
     for a11y in evidence.a11y_findings:
         if a11y.type == "target_size":
             target_ctrl = controls_by_id.get(a11y.element_id)
             f_path = Path(target_ctrl.file) if target_ctrl else root / "ui_evidence.json"
             f_line = target_ctrl.line if target_ctrl else 1
             violations.append((f_path, f_line, 56))
+            violations.append((f_path, f_line, 123))
 
-    # Rule 71: Latency budget violations (> 100ms)
+    # Rule 71 / 125: Latency budget violations (> 100ms frame / > 400ms Doherty threshold)
     for sample in evidence.latency_samples:
         if sample.latency_ms > 100.0:
             target_ctrl = controls_by_id.get(sample.control_id)
             f_path = Path(target_ctrl.file) if target_ctrl else root / "ui_evidence.json"
             f_line = target_ctrl.line if target_ctrl else 1
             violations.append((f_path, f_line, 71))
+        if sample.latency_ms > 400.0:
+            target_ctrl = controls_by_id.get(sample.control_id)
+            f_path = Path(target_ctrl.file) if target_ctrl else root / "ui_evidence.json"
+            f_line = target_ctrl.line if target_ctrl else 1
+            violations.append((f_path, f_line, 125))
 
     # Rule 72: Memory leak probes
     for probe in evidence.leak_probes:

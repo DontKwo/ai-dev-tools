@@ -1,3 +1,0 @@
-interface:
-  display_name: "Codebase Health"
-  short_description: "Prune unused imports and dead code, infer type annotations, audit variable..."

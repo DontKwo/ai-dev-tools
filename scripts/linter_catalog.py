@@ -124,6 +124,36 @@ LEGEND = {
     113: "AI structural telling (4+ consecutive bold-lead bullets, staged opener, or forced triad). Rewrite plainly.",
     114: "Empty or assertionless test function. Add genuine assertions verifying observable behavior.",
     115: "Unhandled frontend fetch() error path or missing response.ok check. Handle errors in UI.",
+    116: "Action or submit control missing success confirmation pulse feedback (ui-pulse-confirm).",
+    117: "UI state swapped abruptly in place without layout/expand morphing transition.",
+    118: "Icon state toggled without blurred crossfade morph transition.",
+    119: "Scroll container missing rubber-band overscroll physics (overscroll-behavior or bounce helper).",
+    120: "Fade-only reveal animation lacking clip-path or mask-image entrance.",
+    121: "Overlay, modal, or drawer missing focus staging and dimmed backdrop scrim.",
+    122: "Repetitive control animation ignores frequency-of-use scaling or motion tiers.",
+    123: "Fitts's Law violation: primary or interactive button target below 44px minimum.",
+    124: "Hick's Law choice overload: >6 flat menu/toolbar buttons without 'More options' disclosure.",
+    125: "Doherty Threshold violation: async UI call lacks pending feedback or response exceeds 400ms.",
+    126: "AI slop: arrows inside generic buttons (->, right arrow, ArrowRight).",
+    127: "AI slop: little dots separating words in UI copy or chips.",
+    128: "AI slop: stacked uppercase tracked eyebrow labels above headings.",
+    129: "AI slop: cream or beige default background (#f5f0e8, #fdfbf7, #faf7f2, bg-amber-50).",
+    130: "AI slop: single italic word styling inside a headline.",
+    131: "AI slop: sparkle icons or sparkle Unicode glyphs.",
+    132: "AI slop: wrapping everything in identical bordered cards (>= 4 per view).",
+    133: "AI slop: hype word 'quiet' or 'quietly' inside visible UI copy.",
+    134: "AI slop: decorative numbered section prefixes (01, 02, 03).",
+    135: "AI slop: pulsing green status dots (animate-pulse / live-dot).",
+    136: "AI slop: blurry glow blobs behind hero containers (blur-3xl glow).",
+    137: "AI slop: Instrument Serif typography in styles or imports.",
+    138: "AI slop: decorative colored left borders (border-l-4, border-left solid).",
+    139: "AI slop: three icon cards arranged in a boilerplate 3-column grid row.",
+    140: "AI slop: pill badge floating directly above an h1 headline.",
+    141: "AI slop: hype word 'real' inside visible UI copy.",
+    142: "AI slop: made-up static hero vanity statistics (99.9%, 10x faster, 10,000+).",
+    143: "AI slop: choppy consecutive two-word tagline sentences.",
+    144: "AI slop: sections fading in on scroll via IntersectionObserver/whileInView.",
+    145: "AI slop: decorative dithering or feTurbulence noise overlays.",
 }
 
 TOOLTIP_TARGET_CLASSES = {
@@ -162,7 +192,7 @@ EXCLUDED_DIRS = {
     ".pytest_cache", ".mypy_cache", ".ruff_cache", ".tox", ".nox", ".eggs",
     "dist", "build", ".next", ".nuxt", ".cache", ".turbo", "out",
     "target", "vendor", "Pods", "obj", "coverage", "htmlcov",
-    ".ai_checkpoints", "references", "reference",
+    ".ai_checkpoints", "references", "reference", "frontend_dist",
 }
 
 UNICODE_BAD = {
@@ -415,8 +445,9 @@ LEVEL_RULES: dict[str, set[int]] = {
         92, 93, 94, 95, 96, 97, 98, 99, 100,
         101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112,
         113, 114, 115,
+        *range(116, 146),
     },
-    "full": set(range(1, 116)),
+    "full": set(range(1, 146)),
 }
 
 HEADING_RE = re.compile(r"^#{1,6}\s+(.+)$")

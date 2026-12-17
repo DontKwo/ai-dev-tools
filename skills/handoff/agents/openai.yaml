@@ -1,3 +1,0 @@
-interface:
-  display_name: "Handoff"
-  short_description: "Package current goal, locked decisions, open questions, and clean file..."

@@ -1,3 +1,0 @@
-interface:
-  display_name: "Exhaustive Testing"
-  short_description: "Discover interactive handlers, seed hostile inputs, run stateful model..."

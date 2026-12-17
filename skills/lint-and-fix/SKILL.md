@@ -1,78 +1,46 @@
 ---
 name: lint-and-fix
-description: Run 115-rule polyglot AST, UI, custom config, and style linter or deterministic auto-fixers across Python/JS/TS/web/native codebases.
+description: Run the 145-rule polyglot AST, UI motion/anti-slop, custom config, encoding, and style linter plus auto-fixers.
 ---
 
-# Lint and auto-fix
+# Lint and Auto-Fix
 
-Execute universal static analysis, multi-framework UI quality verification, custom rule scanning, and mechanical repairs on code, stylesheets, UI markup, and documentation.
+Run deterministic static analysis, UI craft verification, dead-code/type hygiene, encoding repair, and text purification across code, stylesheets, UI markup, and docs.
 
 ## Commands
 
-### 1. Run the linter
-
-Run the 115-rule universal AST, multi-framework UI, custom config (Rule 91), and writing style auditor (`ai-linter` / `ai_linter.py`):
+### 1. Run the 145-rule linter
 
 ```bash
 aitools lint [target] --level strict
 ```
 
 Options:
+- `--level safe`: Core runtime crashes, syntax, security (Rules 92-95), and hallucinated imports only.
+- `--level standard`: Adds anti-AI writing guards, math formatting, and `linter_custom.yaml` checks (Rule 91).
+- `--level strict`: Adds typing, dead code, naming, UI motion/UX laws (Rules 116-125), anti-AI-slop UI checks (Rules 126-145), and repo standards.
+- `--level full`: Enforces all 145 rules including module graphs and runtime `ui_evidence.json` audits.
+- `--diff` / `--full` / `--skip <codes>` / `--only <codes>` / `--no-cache`.
 
-- `--level safe`: Core runtime crashes, syntax, security (Rules 92-95), and hallucinated-package checks only.
-- `--profile safe` / `--profile standard` / `--profile strict`: Preset `.aitools.toml` rule profiles via `adt lint --profile <name>` (`--profile safe` runs `--level standard` with styling skips).
-- `--level standard`: Adds anti-AI writing guards, math formatting, and custom `linter_custom.yaml` rules (Rule 91).
-- `--level strict`: Adds typing, dead imports/duplication, descriptive naming, stable UI IDs, and cross-framework UI static rules.
-- `--level full`: Enforces all 115 rules including module-graph checks and runtime `ui_evidence.json` audits.
-- `--diff`: Lints only files with git modifications (default in git repositories).
-- `--full`: Forces a whole-repository audit.
-- `--ui-evidence <path>`: Specifies path to custom `ui_evidence.json` trace.
-- `--skip <codes>`: Comma-separated list of rule numbers to skip.
-- `--only <codes>`: Run specific rule numbers only.
-- `--no-cache`: Re-scan without reusing cached file results.
+### 2. Multi-framework UI audit (`aiui`)
 
-### 2. Custom repository and personal rules
-
-Initialize or validate `linter_custom.yaml` (gitignored personal or repo-specific `remove`, `replace`, `allowed_vars`, `banned_vars`, `banned_imports` across all languages, and `file_guards` enforced under Rule 91):
+Inspect manifests, interactive coverage, target sizing, `< 400ms` Doherty timing, and anti-slop rules across web, desktop, and Android:
 
 ```bash
-aitools config --init-config
-aitools doctor
-```
-
-### 3. Multi-framework UI audit (aiui)
-
-Inspect, generate manifests, and audit UI evidence across desktop, mobile, and web frameworks (`web`, `electron`, `tauri`, `pywebview`, `pyqt`, `cpp_gui`, `rust_gui`, `android`, `flutter`, `ios`, `tkinter`, `wxpython`, `kivy`, `textual`, `dotnet`):
-
-```bash
-# Initialize test driver template for a framework
-aitools ui init --framework web [target]
-
-# Generate static ui_manifest.json
 aitools ui manifest [target]
-
-# Summarize runtime ui_evidence.json
 aitools ui evidence [target]
-
-# Run combined UI audit
 aitools ui audit [target]
 ```
 
-### 4. Run the auto-fixer
+### 3. Auto-fix, hygiene, encoding, and writing cleanup
 
-Apply deterministic fixes for safe syntax violations and `linter_custom.yaml` `replace` entries (UI rules require manual fixes):
-
-```bash
-aitools fix [target]
-```
-
-Options:
-
-- `--dry-run`: Preview suggested replacements without modifying files.
-- `--fix-emojis`: Strip emoji characters from code and docstrings.
+- Run deterministic fixes: `aitools fix [target]` (`--dry-run`, `--fix-emojis`).
+- Repair mojibake / UTF-8 corruption: `aiclean <target>` (MCP: `clean_mojibake`).
+- Prune dead code, boost types, audit variable names, check spelling: `aiprune`, `aiboost`, `aivars`, `aispell`.
+- Strip prose AI tells cleanly: `aihumanize <target>` (MCP: `humanize_text`).
 
 ## Verification
 
-1. Check terminal output for report file paths (`lint_report_<target>.txt`).
-2. Fix every reported violation until the terminal outputs `None. Lint clean.`
-3. Ensure all unit tests pass after applying auto-fixes.
+1. Inspect the generated `lint_report_<target>.txt` path when errors are reported.
+2. Fix every reported violation until the output states `None. Lint clean.`.
+3. Re-run automated unit and UI tests after fixes.

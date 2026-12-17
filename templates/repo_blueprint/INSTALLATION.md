@@ -34,6 +34,21 @@ Install and launch `<AppName>` on your computer without Python, Node.js, or deve
 
 ---
 
+## Verifying a Download
+
+Builds are independently distributed without commercial signing certificates. Each release includes a `SHA256SUMS.txt` manifest.
+
+### Windows
+Run `Get-FileHash .\<AppName>-Windows.exe -Algorithm SHA256` in PowerShell and compare with `SHA256SUMS.txt`.
+
+### macOS
+Run `shasum -a 256 <AppName>-macOS.zip` in Terminal and compare with `SHA256SUMS.txt`.
+
+### Linux
+Run `sha256sum -c SHA256SUMS.txt --ignore-missing` in the download directory.
+
+---
+
 ## Safety & Authenticity Warning
 
 - **Official `main` Releases Only**: Download `<AppName>` exclusively from [DontKwo/<Repo> Releases](https://github.com/DontKwo/<Repo>/releases/latest).

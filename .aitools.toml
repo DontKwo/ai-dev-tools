@@ -6,3 +6,9 @@ ui_evidence = "tests/ui_evidence.json"
 
 [ui]
 frameworks = ["web"]
+
+[waivers]
+"main.exit_app" = "Exit button stays enabled while requests run"
+"main.retry_load" = "Retry button only activates on startup outage"
+"catalog.filter_input" = "Modal input lives inside transient catalog overlay"
+"dialog.close" = "Modal close button stays enabled inside overlay"

@@ -391,8 +391,8 @@ class TestConfigure(unittest.TestCase):
         self.assertIn("core", SKILL_BUNDLES)
         self.assertIn("architecture", SKILL_BUNDLES)
         self.assertIn("context", SKILL_BUNDLES)
-        self.assertIn("smart-test", SKILL_BUNDLES["core"])
-        self.assertIn("codebase-design", SKILL_BUNDLES["architecture"])
+        self.assertIn("tdd", SKILL_BUNDLES["core"])
+        self.assertIn("architecture", SKILL_BUNDLES["architecture"])
 
     def test_create_setup_plan_with_git_hook(self) -> None:
         (self.mock_ws / ".git").mkdir()

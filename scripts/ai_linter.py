@@ -153,6 +153,7 @@ from scripts.repo_standards_rules import detect_repo_standard_issues  # noqa: 12
 from scripts.tools_config import load_tools_config  # noqa: 12
 from scripts.ui_adapters import get_all_adapters  # noqa: 12
 from scripts.ui_config import load_ui_config  # noqa: 12
+from scripts.ui_craft_rules import scan_ui_craft_file  # noqa: 12
 from scripts.ui_engine import _adapters_for_file, _resolve_adapters, build_manifest, evaluate_evidence_rules, evaluate_static_rules  # noqa: 12
 from scripts.ui_evidence import load_ui_evidence  # noqa: 12
 
@@ -163,6 +164,7 @@ _SELF_HOST_PATTERN_FILES = {
     "linter_catalog.py",
     "polyglot_rules.py",
     "linter_rules_core.py",
+    "ui_craft_rules.py",
 }
 _ADAPTER_SKIP_FILES = {
     "ai_linter.py",
@@ -171,6 +173,7 @@ _ADAPTER_SKIP_FILES = {
     "linter_cache.py",
     "polyglot_rules.py",
     "repo_standards_rules.py",
+    "ui_craft_rules.py",
 }
 _SITE_METHODS = (
     "tooltip_literal_sites",
@@ -428,6 +431,7 @@ def scan_single_file(path_str: str) -> tuple[str, list[tuple[str, int, int]], di
             ALLOWED_SHORT_VARS,
             custom_cfg=custom_cfg,
         )
+        scan_ui_craft_file(path, source, lines, violations, lambda ln, cd: suppressed(ln, cd, suffix=path.suffix.lower()))
         funcs = extract_brace_function_bodies(path, source)
 
     seen_sites: set[tuple[str, int, int]] = set()
@@ -474,7 +478,7 @@ def save_cache(cache: dict, cache_path: Path | None = None, linter_hash: str | N
 
 def print_linter_usage() -> None:
     print("Usage: ailint / ai-linter [target] [options...]\n")
-    print("115-rule universal multi-language and multi-framework AI linter.\n")
+    print("145-rule universal multi-language and multi-framework AI linter.\n")
     print("Options:")
     print("  --level LEVEL        Verification level: standard, strict (default), full")
     print("  --diff               Lint only modified and untracked git files (default in git repos)")
@@ -727,7 +731,7 @@ def main() -> int:
             ruff_violations = run_standard_linter(root, py_files=ruff_targets)
             violations.extend(ruff_violations)
 
-        ui_active_codes = {c for c in active_codes if c in range(46, 91)}
+        ui_active_codes = {c for c in active_codes if c in range(46, 91) or c in range(116, 146)}
         if ui_active_codes:
             ui_cfg = load_ui_config(root)
             if not ui_cfg.frameworks:

@@ -16,8 +16,8 @@ if __package__ in (None, ""):
 from scripts.paths import get_package_root, get_resource_path
 
 REPO_ROOT = get_package_root()
-DATA_DIR = get_resource_path("skills", "ui-ux-pro-max", "data")
-IMPECCABLE_DIR = get_resource_path("skills", "impeccable", "reference")
+DATA_DIR = get_resource_path("skills", "ui-redesign", "data")
+IMPECCABLE_DIR = get_resource_path("skills", "ui-redesign", "reference")
 
 
 def search_csv_data(query: str, filename: str) -> list[dict[str, str]]:

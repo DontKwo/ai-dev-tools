@@ -7,7 +7,7 @@ from pathlib import Path
 from setuptools import setup
 
 ROOT = Path(__file__).resolve().parent
-RESOURCE_DIRS = ("templates", "configs", "assets", "skills")
+RESOURCE_DIRS = ("templates", "configs", "assets", "skills", "scripts/frontend_dist")
 ROOT_DATA_FILES = ("config.yaml", "linter_custom.example.yaml")
 
 

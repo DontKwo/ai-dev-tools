@@ -8,13 +8,16 @@
 | PyInstaller | PyInstaller Development Team | GPL-2.0-or-later with Bootloader Exception | Standalone desktop executable packaging |
 | Microsoft Edge / Chromium WebView | Microsoft Corporation | Respective Vendor Terms | Desktop GUI window presentation |
 | `ruff` (optional developer CLI) | Astral Software Inc. | MIT License | Supplemental static syntax checks |
-| Impeccable | Paul Bakaus (`pbakaus/impeccable`) | MIT License | Design steering vocabulary and anti-slop rubric |
-| UI UX Pro Max | NextLevelBuilder (`nextlevelbuilder/ui-ux-pro-max-skill`) | MIT License | 194 UI/UX reasoning rules and 80 design styles |
+| Impeccable | Paul Bakaus (`pbakaus/impeccable`) | Apache-2.0 | Design steering vocabulary and anti-slop rubric (`skills/ui-redesign/`) |
+| Taste Skill | Leonxlnx (`Leonxlnx/taste-skill`) | MIT License | Art direction, plain UI copy, and responsive taste critique (`skills/ui-redesign/`) |
+| Unslop | Damir Sokolovsky / [@heydamir](https://x.com/heydamir) (`heydamir/unslop`) | CC-BY-4.0 | Redline UI anti-slop rubric and multi-pass surface audit (`skills/ui-redesign/`) |
+| Prompt Master | `nidhinjs/prompt-master` | MIT License | Start/target-state framing and Memory Block patterns (`skills/prompt/`) |
+| UI UX Pro Max | NextLevelBuilder (`nextlevelbuilder/ui-ux-pro-max-skill`) | MIT License | 194 UI/UX reasoning rules and 80 design styles (`skills/ui-redesign/`) |
 | Ponytail | Dietrich Gebert (`DietrichGebert/ponytail`) | MIT License | Minimalist developer decision ladder and YAGNI review |
 | Humanizer | Blader (`blader/humanizer`) | MIT License | Anti-AI writing purification and structural tell removal |
 | Scrapling | D4Vinci (`D4Vinci/Scrapling`) | BSD-3-Clause | Adaptive DOM parsing and structured extraction patterns |
 | Diagram Design | Cathryn Lavery (`cathrynlavery/diagram-design`) | MIT License | 52 branded self-contained HTML and SVG diagram structures |
-| Caveman | Julius Brussee (`JuliusBrussee/caveman`) | Apache-2.0 ([NOTICE](skills/caveman/NOTICE)) | Token reduction directives (`skills/caveman/`, `scripts/token_compressor.py`) |
+| Caveman | Julius Brussee (`JuliusBrussee/caveman`) | Apache-2.0 ([NOTICE](scripts/CAVEMAN_NOTICE)) | Token reduction directives (`scripts/token_compressor.py`) |
 | Superpowers | Jesse Vincent (`obra/superpowers`) | MIT License | Agentic workflow skills (`diagnosing-bugs`, `executing-plans`, `implement`, `writing-for-agents`) |
 | Claude-Mem | Alex Newman (`thedotmack/claude-mem`) | Apache-2.0 ([NOTICE](scripts/CLAUDE_MEM_NOTICE)) | Two-tier memory and session observation (`scripts/memory_tool.py`, `scripts/context_mode.py`, `skills/session-wrap-up/`, `skills/continue/`) |
 | Astryx | Meta Astryx Project | MIT License | React 19 UI component templates and design tokens |

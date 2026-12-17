@@ -57,6 +57,8 @@ def extract_function_bodies(source: str, tree: ast.AST | None = None) -> dict:
 def detect_duplicate_code(all_files_funcs: dict[Path, dict], violations: list[tuple[Path, int, int]]) -> None:
     hash_to_occurrences = defaultdict(list)
     for fpath, funcs in all_files_funcs.items():
+        if "templates" in fpath.parts:
+            continue
         suf = fpath.suffix.lower()
         for func_hash, cached_items in funcs.items():
             items_list = cached_items if isinstance(cached_items, list) else [cached_items]

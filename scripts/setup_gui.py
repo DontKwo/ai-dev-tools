@@ -394,12 +394,10 @@ class SetupGuiServer:
                     scripts_dir = get_scripts_dir()
                     assets_dir = get_resource_path("assets")
                     if route in ("/", "/index.html"):
-                        html_file = scripts_dir / "setup_gui_ui.html"
+                        html_file = scripts_dir / "frontend_dist" / "index.html"
+                        if not html_file.is_file():
+                            html_file = get_resource_path("scripts", "frontend_dist", "index.html")
                         self._send(200, html_file.read_bytes(), "text/html; charset=utf-8")
-                        return
-                    if route == "/setup_gui_theme.css":
-                        css_file = scripts_dir / "setup_gui_theme.css"
-                        self._send(200, css_file.read_bytes(), "text/css; charset=utf-8")
                         return
                     if route == "/assets/icon.png" and (assets_dir / "icon.png").is_file():
                         self._send(200, (assets_dir / "icon.png").read_bytes(), "image/png")

@@ -29,7 +29,7 @@ tools:
 
 # Rule Profile: Controls linter strictness and instruction depth
 # Built-in profile levels:
-# - 'strict': Default verification (115 rules: AST safety, typing, anti-slop, repo standards, clean structure)
+# - 'strict': Default verification (145 rules: AST safety, typing, anti-slop, UI craft, repo standards, clean structure)
 # - 'standard': Core safety, relaxes comment length and math variables
 # - 'safe': Essential runtime safety (crashes, bad syntax, hallucinated imports, secrets)
 # - 'minimal': Critical runtime guards only
@@ -56,8 +56,8 @@ mcp:
   server_name: ai-dev-tools
 
 # AI agent skills configuration
-# Installs specialized agent skills (debugging, review, testing, encoding) into target assistant folders.
-# Available bundles: 'all' (all 51 skills), 'core', 'architecture', 'context', 'workflow', 'none'
+# Installs specialized agent skills (debugging, review, testing, UI craft) into target assistant folders.
+# Available bundles: 'all' (all 29 skills), 'core', 'architecture', 'context', 'workflow', 'none'
 skills:
   enabled: true
   bundle: all

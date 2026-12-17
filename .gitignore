@@ -67,3 +67,7 @@ Thumbs.db
 
 # User-specific linter customizations (copy from linter_custom.example.yaml)
 linter_custom.yaml
+frontend/node_modules/
+frontend/dist/
+android/app/build/
+android/.gradle/

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import json
 import subprocess
 import sys
 import unittest
@@ -15,6 +16,7 @@ from scripts.token_compressor import (
     compress_compiler_warnings,
     compress_git_log,
     compress_git_status,
+    compress_json_output,
     compress_test_output,
     main as compressor_main,
     run_and_compress,
@@ -76,6 +78,18 @@ class TestTokenCompressor(unittest.TestCase):
         )
         res = compress_compiler_warnings(raw_warnings)
         self.assertIn("(x3)", res)
+
+    def test_compress_json_output_folds_large_arrays(self) -> None:
+        rows = [{"id": idx, "name": f"item-{idx}", "status": "ok"} for idx in range(30)]
+        raw_json = json.dumps(rows)
+        folded = compress_json_output(raw_json)
+        self.assertIsNotNone(folded)
+        assert folded is not None
+        self.assertIn("_folded_array_len", folded)
+        self.assertIn("_schema_keys", folded)
+        compressed, ratio = compress_command_output("curl api", raw_json)
+        self.assertGreater(ratio, 0.3)
+        self.assertIn("30", compressed)
 
     def test_compress_command_output_savings_and_run_cli(self) -> None:
         long_pass = ".\n" * 200 + "Ran 200 tests in 2.0s\nOK\n"

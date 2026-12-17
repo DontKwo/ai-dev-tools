@@ -1,3 +1,0 @@
-interface:
-  display_name: "Codebase Design"
-  short_description: "Audit module depth, interface simplicity, coupling seams, and change..."

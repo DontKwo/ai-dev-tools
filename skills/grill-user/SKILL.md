@@ -34,7 +34,7 @@ Walk dependencies in breadth-first frontier rounds instead of guessing ahead or 
 
 ## Synchronize domain docs
 
-When working inside a codebase, keep project domain documentation current as decisions lock in (see [domain-modeling](../domain-modeling/SKILL.md)):
+When working inside a codebase, keep project domain documentation current as decisions lock in (see [architecture](../architecture/SKILL.md)):
 
 - Record settled canonical domain terms and `_Avoid:_` synonyms in `GLOSSARY.md` when the project maintains one.
 - Propose an Architecture Decision Record in `docs/adr/NNNN-<slug>.md` when a decision is hard to reverse, surprising without context, or settled among real tradeoffs.

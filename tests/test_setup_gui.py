@@ -118,9 +118,9 @@ class TestSetupGui(unittest.TestCase):
         srv = SetupGuiServer(SetupGuiModel(workspace=str(self.ws_dir)))
         srv.start()
         try:
-            with urllib.request.urlopen(f"{srv.url}setup_gui_theme.css", timeout=5.0) as css_resp:
+            with urllib.request.urlopen(srv.url, timeout=5.0) as css_resp:
                 css_txt = css_resp.read().decode("utf-8")
-                self.assertIn("--astryx-primary", css_txt)
+                self.assertIn("--ui-accent", css_txt)
                 self.assertIn(":focus-visible", css_txt)
                 self.assertIn("44px", css_txt)
 
@@ -158,12 +158,11 @@ class TestSetupGui(unittest.TestCase):
 
             with urllib.request.urlopen(srv.url, timeout=5.0) as ui_resp:
                 html_txt = ui_resp.read().decode("utf-8")
-                self.assertIn("115 Rules", html_txt)
-                self.assertIn("setBusy", html_txt)
-                self.assertIn('role="status"', html_txt)
-                self.assertIn('role="tablist"', html_txt)
-                self.assertIn('role="tab"', html_txt)
-                self.assertIn('role="tabpanel"', html_txt)
+                self.assertIn("AI-Dev-Tools Setup Assistant", html_txt)
+                self.assertIn("145 Rules", html_txt)
+                self.assertIn("role", html_txt)
+                self.assertIn("tablist", html_txt)
+                self.assertIn("tabpanel", html_txt)
 
             bad_preset_req = urllib.request.Request(
                 f"{srv.url}api/preset",

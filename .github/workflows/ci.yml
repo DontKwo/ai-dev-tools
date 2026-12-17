@@ -44,6 +44,37 @@ jobs:
           profile: strict
           full: "true"
 
+  frontend-build:
+    name: Build React 19 Studio Web & Desktop Bundle
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build and verify synced frontend bundle
+        run: |
+          cd frontend
+          npm ci
+          npm run build:sync
+          cd ..
+          git diff --exit-code scripts/frontend_dist/index.html
+
+      - name: Upload Web bundle artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: web-dist
+          path: frontend/dist
+          if-no-files-found: error
+          retention-days: 7
+
   test:
     name: Unit Test Suite (${{ matrix.os }} / Python ${{ matrix.python-version }})
     needs: lint
@@ -174,9 +205,140 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  build-desktop:
+    name: Build Standalone Desktop (${{ matrix.os }})
+    needs: [lint, frontend-build]
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Build Windows Standalone Executable
+        if: runner.os == 'Windows'
+        run: |
+          uv run --no-project --with pyinstaller --with pillow pyinstaller --noconfirm --onefile --noconsole --name ai-dev-tools-Windows --paths . --icon=assets/icon.ico --add-data "scripts/frontend_dist;scripts/frontend_dist" --add-data "templates;templates" --add-data "configs;configs" --add-data "skills;skills" --add-data "assets;assets" scripts/setup_gui.py
+          .\dist\ai-dev-tools-Windows.exe --self-test
+
+      - name: Build Linux Standalone Binary
+        if: runner.os == 'Linux'
+        run: |
+          uv run --no-project --with pyinstaller --with pillow pyinstaller --noconfirm --onefile --noconsole --name ai-dev-tools --paths . --icon=assets/icon.png --add-data "scripts/frontend_dist:scripts/frontend_dist" --add-data "templates:templates" --add-data "configs:configs" --add-data "skills:skills" --add-data "assets:assets" scripts/setup_gui.py
+          ./dist/ai-dev-tools --self-test
+          tar -czf dist/ai-dev-tools-Linux.tar.gz -C dist ai-dev-tools
+
+      - name: Upload Windows Desktop artifact
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v7
+        with:
+          name: desktop-windows
+          path: dist/ai-dev-tools-Windows.exe
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload Linux Desktop artifact
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v7
+        with:
+          name: desktop-linux
+          path: dist/ai-dev-tools-Linux.tar.gz
+          if-no-files-found: error
+          retention-days: 30
+
+  build-android:
+    name: Build Android APK
+    needs: frontend-build
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download Web bundle artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: web-dist
+          path: android/app/src/main/assets
+
+      - name: Setup Java JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.9.4"
+
+      - name: Build Android Release APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ "$HAS_KEYSTORE" = "true" ] && [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/release-keystore.jks
+            export ANDROID_KEYSTORE_PATH="release-keystore.jks"
+          fi
+          cd android
+          gradle assembleRelease
+          rm -f app/release-keystore.jks
+          mkdir -p ../build-apk
+          APK_SRC=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          cp "$APK_SRC" ../build-apk/ai-dev-tools-Android.apk
+
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-apk
+          path: build-apk/ai-dev-tools-Android.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  deploy-pages:
+    name: Deploy Live Web Studio to GitHub Pages
+    needs: [test, frontend-build]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Web bundle artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: web-dist
+          path: _site
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
   release:
     name: Publish Tagged Release
-    needs: [test, package]
+    needs: [test, package, build-desktop, build-android]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     permissions:
       contents: write
@@ -192,6 +354,24 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: dist-packages
+          path: release-dist
+
+      - name: Download Windows desktop artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: desktop-windows
+          path: release-dist
+
+      - name: Download Linux desktop artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: desktop-linux
+          path: release-dist
+
+      - name: Download Android APK artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: android-apk
           path: release-dist
 
       - name: Extract changelog notes for tag
@@ -223,6 +403,8 @@ jobs:
           files: |
             release-dist/*.whl
             release-dist/*.tar.gz
+            release-dist/*.exe
+            release-dist/*.apk
             release-dist/SHA256SUMS.txt
             release-dist/ai-dev-tools-sbom.spdx.json
 
