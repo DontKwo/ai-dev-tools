@@ -265,3 +265,32 @@ export function WheelSafeNumberInput({
     />
   );
 }
+
+export function StyledFilePicker({
+  label,
+  accept,
+  onSelectFile,
+  fileName,
+}: {
+  label: string;
+  accept?: string;
+  onSelectFile: (file: File) => void;
+  fileName?: string;
+}): React.ReactElement {
+  return (
+    <label className="ui-file-dropzone ui-pulse-confirm">
+      <input
+        type="file"
+        className="ui-file-input"
+        accept={accept}
+        onChange={(ev: React.ChangeEvent<HTMLInputElement>): void => {
+          const picked = ev.target.files?.[0];
+          if (picked) {
+            onSelectFile(picked);
+          }
+        }}
+      />
+      <span>{fileName || label}</span>
+    </label>
+  );
+}

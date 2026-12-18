@@ -26,12 +26,12 @@
 
 ## Why
 
-AI coding agents read different instruction files, drift from rules mid-task, and leave behind untyped functions, swallowed exceptions, dead code, shims, and filler prose. `adt` writes one rule set to every agent you use, enforces it with a deterministic 145-rule linter, exposes 44 MCP tools plus 29 agent skills across 42 launchers, and ends open-ended audits through Repo Triage.
+AI coding agents read different instruction files, drift from rules mid-task, and leave behind untyped functions, swallowed exceptions, dead code, shims, and filler prose. `adt` writes one rule set to every agent you use, enforces it with a deterministic 155-rule linter, exposes 44 MCP tools plus 29 agent skills across 42 launchers, and ends open-ended audits through Repo Triage.
 
 | Area | What `adt` ships |
 | :--- | :--- |
 | Multi-agent sync | Syncs one rule source and 29 agent skills to 11 tools (Claude Code, Cursor, Codex, Copilot, Gemini CLI, Cline, Windsurf, Aider, Zed, Kiro, Antigravity) |
-| Deterministic lint | 145-rule AST, UI motion/anti-slop, secret, and prose linter runnable from the CLI, pre-commit hooks, or `--format sarif` |
+| Deterministic lint | 155-rule AST, UI craft/visual, startup perf, secret, and prose linter runnable from CLI, hooks, or `--format sarif` |
 | Repo Triage | Tracks findings ledger and stopping estimate to return one verdict (`CONTINUE`, `TARGETED`, `DIMINISHING`, `DONE`) |
 | Context tools | 44 MCP tools (`--profile core` 12 tools / ~1,305 tokens, `--profile context` 12 tools / ~1,450 tokens, `--profile all` ~4,977 tokens) |
 | Windows parity | `.cmd` twins for all 42 launchers and cross-platform scripts verified across Windows, macOS, and Linux |
@@ -71,7 +71,7 @@ Existing rule files keep `.bak` backups on overwrite and restore cleanly via `ad
 
 | Tool | Multi-agent sync | Deterministic lint + AI-slop rules | Context MCP tools | Audit convergence (`Repo Triage`) |
 | :--- | :--- | :--- | :--- | :--- |
-| **`ai-dev-tools` (`adt`)** | 11 agents from 1 template | 145 rules across code, UI craft, prose | 44 tools (`core`/`context` profiles) | Ledger + stopping heuristic |
+| **`ai-dev-tools` (`adt`)** | 11 agents from 1 template | 155 rules across code, UI craft, prose | 44 tools (`core`/`context` profiles) | Ledger + stopping heuristic |
 | Raw `ruff` / `eslint` | None | Code syntax/style only | None | None |
 | Hand-maintained `.cursorrules` | Manual copy per tool | None | None | None |
 

@@ -26,6 +26,7 @@ Read [PHASE-BOUNDARIES.md](PHASE-BOUNDARIES.md) when deciding between continuing
 | Bug reproduction or unexpected failure | `diagnosing-bugs` | `aitest` / `smart_test_runner` |
 | Feature implementation or cutoff resume | `implement`, `continue`, `tdd` | `adt checkpoint`, `adt continue` / `continue_work` |
 | Linting, dead code, encoding, or prose cleanup | `lint-and-fix` | `ailint` / `run_linter`, `aifix`, `aiprune`, `aihumanize`, `aiclean` |
+| Performance, startup latency, bundle size, CI | `lint-and-fix`, `rust-anything`, `definition-of-done` | `ailint`, `adt screenshots`, `aibench` |
 | Secrets, unsafe code, or dependencies | `security-audit` | `aisec` / `scan_secrets`, `aideps` / `scan_hallucinated_dependencies` |
 | Module seams, coupling, glossary, or ADRs | `architecture`, `ponytail` | `aigraph` / `analyze_blast_radius` |
 | Diagrams, 3D CAD, Three.js, scraping, docs | `diagram-design`, `sculta-3d`, `cad-as-code`, `threejs-3d`, `scrapling`, `doc-to-markdown` | `aidiagram`, `ai3d`, `aiscrape`, `aimd` |

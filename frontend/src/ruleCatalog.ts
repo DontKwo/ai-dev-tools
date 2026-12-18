@@ -57,16 +57,22 @@ export const RULE_HIGHLIGHTS: RuleEntry[] = [
   { code: 129, category: "Anti-Slop", summary: "Disallow cream default backgrounds; use calibrated neutral tokens." },
   { code: 132, category: "Anti-Slop", summary: "Disallow wrapping every panel inside identical boxes." },
   { code: 135, category: "Anti-Slop", summary: "Disallow pulsing green live dots and blurred hero glows." },
-  { code: 145, category: "Anti-Slop", summary: "Disallow decorative noise filter or dithering overlays." }
+  { code: 145, category: "Anti-Slop", summary: "Disallow decorative noise filter or dithering overlays." },
+  { code: 146, category: "Startup", summary: "Defer heavy ML, CAD, and plotting imports off entrypoint startup paths." },
+  { code: 147, category: "Performance", summary: "Cache static JSON parses, reuse SQLite handles, and bound SQL prefix queries." },
+  { code: 149, category: "UI Layout", summary: "Style custom file pickers and run CI screenshot layout verification." },
+  { code: 150, category: "UI Layout", summary: "Prevent dark-mode light leaks and fixed-bar scroll content clipping." },
+  { code: 152, category: "Desktop", summary: "Suppress Windows console flashes and bind native EXE/window icons." },
+  { code: 153, category: "CI Parity", summary: "Enable Pages deployment, release on main, match single_os targets, and align README links." }
 ];
 
 export const ACTIVE_SKILLS: SkillEntry[] = [
-  { name: "ui-redesign", purpose: "Choose optimal GUI stack, propose full rewrites, enforce Rules 116-145 across Web, Android, and Desktop." },
+  { name: "ui-redesign", purpose: "Choose optimal GUI stack, propose full rewrites, enforce Rules 116-154 across Web, Android, and Desktop." },
   { name: "ask-aitools", purpose: "Select matching skills, CLI tools, and MCP tools automatically on every task." },
   { name: "deep-dive", purpose: "Survey codebase, infer unstated requirements, freeze specs, and implement vertically." },
   { name: "repo-triage", purpose: "Run gates, maintain .triage ledger, and return one evidence-backed verdict." },
   { name: "implement", purpose: "Execute specs and plans with checkpoints, TDD cycles, and code review." },
-  { name: "lint-and-fix", purpose: "Run 145-rule AST/UI linter, encoding repair, dead-code cleanup, and prose purification." },
+  { name: "lint-and-fix", purpose: "Run 155-rule AST/UI linter, encoding repair, dead-code cleanup, and prose purification." },
   { name: "tdd", purpose: "Red-green-refactor slices, hostile-input UI tests, and diff-scoped suites." },
   { name: "security-audit", purpose: "Audit injection hazards, credential leaks, and undeclared dependencies." },
   { name: "architecture", purpose: "Design deep cohesive modules, glossary vocabulary, and ADRs." },

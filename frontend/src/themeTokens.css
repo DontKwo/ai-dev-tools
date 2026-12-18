@@ -1,4 +1,4 @@
-/* Canonical UI Craft tokens and motion primitives (Rules 116-145). */
+/* Canonical UI Craft tokens and motion primitives (Rules 116-155). */
 :root {
   color-scheme: light;
   --ui-bg: #f4f6f9;
@@ -17,7 +17,7 @@
   --motion-standard: 180ms;
   --motion-rare: 260ms;
   --motion-spring: cubic-bezier(0.22, 1, 0.36, 1);
-  --ctl-min: 44px;
+  --ctl-min: 46px;
   --ctl-icon: 20px;
   --sp-1: 4px;
   --sp-2: 8px;
@@ -72,8 +72,8 @@ button,
 .ui-btn,
 input:not([type="checkbox"]):not([type="radio"]),
 select {
-  min-height: 44px;
-  min-width: 44px;
+  min-height: 46px;
+  min-width: 46px;
   font-size: 14px;
   border-radius: var(--ui-radius);
   transition:

@@ -118,7 +118,7 @@ def print_usage() -> None:
     print("Usage: adt <command> [options...]\n")
     print("Core & Verification:")
     print("  doctor        Run diagnostics on environment, tool configs, and skills")
-    print("  lint          Run 115-rule AST, UI, repo standards, and writing style linter (--profile safe|standard|strict)")
+    print("  lint          Run 155-rule AST, UI, repo standards, and writing style linter (--profile safe|standard|strict)")
     print("  fix           Run deterministic mechanical auto-fixers")
     print("  ui            Multi-framework UI manifest, evidence, and audit manager")
     print("  test          Run smart AST-driven test runner")

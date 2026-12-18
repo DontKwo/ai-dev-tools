@@ -7,7 +7,7 @@
     {
       "name": "ai-dev-tools",
       "source": "./",
-      "description": "Deterministic developer tools, 145-rule code and style linter, MCP server, and 29 engineering skills for AI coding agents."
+      "description": "Deterministic developer tools, 155-rule code and style linter, MCP server, and 29 engineering skills for AI coding agents."
     }
   ]
 }

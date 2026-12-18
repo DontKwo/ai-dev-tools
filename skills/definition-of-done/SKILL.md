@@ -13,9 +13,10 @@ Finalize changes, verify quality gates, and prepare a clear pull request package
 2. Linter and style: Run `aitools lint . --level strict` (`ailint . --level strict --full`) and confirm `None. Lint clean.`.
 3. Security and dependencies: Confirm zero secret leaks (`aisec --diff`), clean dependencies (`aideps`), and strict Host/Origin guards on local APIs.
 4. Documentation links: Run `ailinks .` to verify zero broken local links or heading anchors.
-5. User interface (when UI exists): Run `ui-redesign` (`aitools ui audit`), checking `360px` to `1920px` viewports, light/dark themes, all 10 UX/motion laws (Rules 116-125), 0 of 20 AI-slop tells (Rules 126-145), `< 400ms` Doherty timing, and multi-platform Web + Android + Windows/Linux Desktop delivery.
-6. Clean diff: Confirm no temporary debug logs or unexpected root artifacts remain.
-7. CI/CD polling: Poll remote GitHub Actions checks after push until every required job passes.
+5. User interface (when UI exists): Run `ui-redesign` (`aitools ui audit`), inspect headless screenshots across `360px` and `1280px` viewports in light and dark themes, and verify Rules 116-154 (`>= 46px` touch targets, styled file inputs, `< 400ms` latency, no console flash on Windows).
+6. Startup, assets, and platform sanity: Confirm lazy loading on heavy imports (Rule 146), cached lookups (Rule 147), clean release builds (`lto`/`strip`, Rule 148), compatible OS CI targets, and HTTP 200 on live Pages and release URLs (Rule 153).
+7. Clean diff: Confirm no temporary debug logs or unexpected root artifacts remain.
+8. CI/CD polling: Poll remote GitHub Actions and CodeQL checks after push until every required job passes.
 
 ## PR Summary Structure
 

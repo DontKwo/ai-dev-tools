@@ -75,7 +75,14 @@ def _choose_folder_dialog(initial_dir: str) -> str | None:
         )
         env = dict(os.environ)
         env["ADT_BROWSE_INITIAL"] = initial_dir
-        res = subprocess.run(["powershell", "-NoProfile", "-STA", "-Command", ps_cmd], capture_output=True, text=True, timeout=120, env=env)
+        res = subprocess.run(
+            ["powershell", "-NoProfile", "-STA", "-Command", ps_cmd],
+            capture_output=True,
+            text=True,
+            timeout=120,
+            env=env,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
         picked = res.stdout.strip()
         return picked or None
     if sys.platform == "darwin":

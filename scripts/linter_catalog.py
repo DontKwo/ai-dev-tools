@@ -154,6 +154,16 @@ LEGEND = {
     143: "AI slop: choppy consecutive two-word tagline sentences.",
     144: "AI slop: sections fading in on scroll via IntersectionObserver/whileInView.",
     145: "AI slop: decorative dithering or feTurbulence noise overlays.",
+    146: "Startup bloat: eager heavy library import at Python GUI/CLI entrypoint top level.",
+    147: "Hot-path penalty: uncached static catalog parse, loop subprocess/SQL connect, or unbounded SQL LIKE.",
+    148: "Bundle bloat: embedded base64 raster inside SVG, unstripped Cargo GUI release, or untrimmed PyInstaller.",
+    149: "UI visual check gap: unstyled raw native file input or missing screenshot/layout verification in CI.",
+    150: "UI layout regression: dark-mode light surface leak or fixed bottom bar clipping scrollable content.",
+    151: "Fake or lazy UI: hardcoded 'Connected'/toast stub, generic 'converted' export name, or inline setup wall.",
+    152: "Windows console flash: GUI binary or subprocess launcher missing windows_subsystem, --windowed, or CREATE_NO_WINDOW.",
+    153: "CI and release drift: configure-pages without enablement, tag-only release skipping main, curl without -f, incompatible OS job, or README asset mismatch.",
+    154: "Unrendered LaTeX: raw TeX backslash commands inside plain UI labels/cards without KaTeX/MathJax.",
+    155: "Test weakening or run-on prose: commented-out/unjustified test skips or multi-semicolon AI run-on sentences.",
 }
 
 TOOLTIP_TARGET_CLASSES = {
@@ -445,9 +455,9 @@ LEVEL_RULES: dict[str, set[int]] = {
         92, 93, 94, 95, 96, 97, 98, 99, 100,
         101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112,
         113, 114, 115,
-        *range(116, 146),
+        *range(116, 156),
     },
-    "full": set(range(1, 146)),
+    "full": set(range(1, 156)),
 }
 
 HEADING_RE = re.compile(r"^#{1,6}\s+(.+)$")

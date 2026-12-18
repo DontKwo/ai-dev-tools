@@ -22,6 +22,7 @@ from scripts.linter_catalog import (
     TOOLTIP_TARGET_CLASSES,
     VAGUE_VAR_NAMES,
 )
+from scripts.linter_prompt_patterns import HEAVY_STARTUP_MODULES, LAZY_LOADER_PREFIXES
 from scripts.linter_rules_core import check_noqa_in_file, suppressed
 
 
@@ -401,6 +402,14 @@ def _check_ast_function_def(
 
     for sub in _walk_without_nested_defs(node):
         if isinstance(sub, (ast.Import, ast.ImportFrom)):
+            is_lazy_loader = node.name.startswith(LAZY_LOADER_PREFIXES)
+            imported_roots = (
+                {al.name.split(".", 1)[0] for al in sub.names}
+                if isinstance(sub, ast.Import)
+                else ({sub.module.split(".", 1)[0]} if sub.module else set())
+            )
+            if is_lazy_loader and (imported_roots & HEAVY_STARTUP_MODULES):
+                continue
             subline = lines[sub.lineno - 1] if sub.lineno - 1 < len(lines) else ""
             if not suppressed(subline, 13):
                 violations.append((path, sub.lineno, 13))

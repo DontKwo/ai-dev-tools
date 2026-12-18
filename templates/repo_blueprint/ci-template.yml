@@ -56,8 +56,15 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Run project tests
+      - name: Run unit tests
         run: echo "Replace with stack test runner (pytest / unittest / npm test / cargo test / gradlew test / Invoke-Pester)"
+
+      - name: Visual UI & screenshot layout verification (when UI exists)
+        run: |
+          echo "Run Playwright viewport layout audit (1280x800 desktop + 360x780 mobile, light + dark) and verify zero clipped/overlapping targets"
+          # Ensure any curl download checks use curl -fsSL --retry 3
+          # For GitHub Pages workflows, set configure-pages with enablement: true
+          # For Windows PyInstaller GUIs, pass --windowed --icon assets/icon.ico --exclude-module pytest --exclude-module IPython
 
   build:
     name: Build & Self-Test Artifacts

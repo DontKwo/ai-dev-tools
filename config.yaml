@@ -29,7 +29,7 @@ tools:
 
 # Rule Profile: Controls linter strictness and instruction depth
 # Built-in profile levels:
-# - 'strict': Default verification (145 rules: AST safety, typing, anti-slop, UI craft, repo standards, clean structure)
+# - 'strict': Default verification (155 rules: AST safety, typing, anti-slop, UI craft, startup perf, repo standards)
 # - 'standard': Core safety, relaxes comment length and math variables
 # - 'safe': Essential runtime safety (crashes, bad syntax, hallucinated imports, secrets)
 # - 'minimal': Critical runtime guards only
