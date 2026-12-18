@@ -24,7 +24,7 @@ Future agents automatically evaluate the active skill catalog, CLI launchers, an
 | `doc-to-markdown` | None | Convert PDF, DOCX, XLSX, PPTX, CSV, HTML, and IPYNB to Markdown |
 | `grill-user` | None | Walk decision trees in frontier rounds with repository fact-checks |
 | `implement` | None | Execute specs or tickets with checkpoints (`adt checkpoint`), TDD, and lint |
-| `lint-and-fix` | None | Run 145-rule AST/UI/anti-slop linter, encoding repair, and auto-fixers |
+| `lint-and-fix` | None | Run 155-rule AST/UI/anti-slop/perf linter, encoding repair, and auto-fixers |
 | `ponytail` | None | Minimalist senior engineering ladder, surgical diffs, and dependency restraint |
 | `prompt` | None | Draft copy-paste prompts with start/target state and Memory Block |
 | `prototype` | None | Build standalone throwaway HTML simulators and UI spikes before coding |
@@ -59,5 +59,5 @@ uv run --no-project python -m unittest tests/test_behavior_layer.py
 - [Project Overview](../README.md)
 - [Rule Files Reference](RULE_FILES.md)
 - [Developer Guide](DEVELOPMENT.md)
-- [145 Linter Rules Reference](LINTER_RULES.md)
+- [155 Linter Rules Reference](LINTER_RULES.md)
 - [Security Policy](../SECURITY.md)

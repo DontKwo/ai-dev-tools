@@ -1,6 +1,6 @@
 ---
 name: lint-and-fix
-description: Run the 145-rule polyglot AST, UI motion/anti-slop, custom config, encoding, and style linter plus auto-fixers.
+description: Run the 155-rule polyglot AST, UI motion/anti-slop, performance/bloat, custom config, encoding, and style linter plus auto-fixers.
 ---
 
 # Lint and Auto-Fix
@@ -9,7 +9,7 @@ Run deterministic static analysis, UI craft verification, dead-code/type hygiene
 
 ## Commands
 
-### 1. Run the 145-rule linter
+### 1. Run the 155-rule linter
 
 ```bash
 aitools lint [target] --level strict
@@ -18,8 +18,8 @@ aitools lint [target] --level strict
 Options:
 - `--level safe`: Core runtime crashes, syntax, security (Rules 92-95), and hallucinated imports only.
 - `--level standard`: Adds anti-AI writing guards, math formatting, and `linter_custom.yaml` checks (Rule 91).
-- `--level strict`: Adds typing, dead code, naming, UI motion/UX laws (Rules 116-125), anti-AI-slop UI checks (Rules 126-145), and repo standards.
-- `--level full`: Enforces all 145 rules including module graphs and runtime `ui_evidence.json` audits.
+- `--level strict`: Adds typing, dead code, naming, UI motion/UX laws (Rules 116-125), anti-AI-slop UI checks (Rules 126-145), prompt-pattern guards (Rules 146-155), and repo standards.
+- `--level full`: Enforces all 155 rules including module graphs and runtime `ui_evidence.json` audits.
 - `--diff` / `--full` / `--skip <codes>` / `--only <codes>` / `--no-cache`.
 
 ### 2. Multi-framework UI audit (`aiui`)

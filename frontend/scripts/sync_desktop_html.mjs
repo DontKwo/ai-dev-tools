@@ -14,4 +14,5 @@ if (!fs.existsSync(builtHtmlPath)) {
 }
 
 fs.mkdirSync(targetDir, { recursive: true });
-fs.copyFileSync(builtHtmlPath, targetHtmlPath);
+const rawHtml = fs.readFileSync(builtHtmlPath, "utf-8").replace(/\r\n/g, "\n");
+fs.writeFileSync(targetHtmlPath, rawHtml, "utf-8");

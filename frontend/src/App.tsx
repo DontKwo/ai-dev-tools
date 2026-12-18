@@ -492,7 +492,7 @@ export function App(): React.ReactElement {
             <div>
               <h1 className="brand-title">AI-Dev-Tools Setup Assistant</h1>
               <p className="brand-subtitle ui-selectable-text">
-                Configure 145 linter rules, 29 skills, MCP server settings, and git hooks locally.
+                Configure 155 linter rules, 29 skills, MCP server settings, and git hooks locally.
               </p>
             </div>
           </div>
@@ -754,7 +754,7 @@ export function App(): React.ReactElement {
                     updateField((prev) => ({ ...prev, profile_level: nextLevel }));
                   }}
                 >
-                  <option value="strict">Strict (All 145 Rules)</option>
+                  <option value="strict">Strict (All 155 Rules)</option>
                   <option value="standard">Standard (Core AST &amp; Hygiene)</option>
                   <option value="safe">Safe (Safety &amp; Secrets Only)</option>
                   <option value="minimal">Minimal (Core Hygiene)</option>
@@ -958,7 +958,7 @@ export function App(): React.ReactElement {
 
         <MaskRevealDialog
           open={catalogOpen}
-          title="145-Rule Linter & 29-Skill Reference"
+          title="155-Rule Linter & 29-Skill Reference"
           onClose={(): void => setCatalogOpen(false)}
         >
           <div className="field-stack">

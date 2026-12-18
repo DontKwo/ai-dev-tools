@@ -93,4 +93,43 @@ export class WebAuditDriver {
     };
     fs.writeFileSync(path, JSON.stringify(payload, null, 2), "utf-8");
   }
+
+  async auditViewportLayout(viewportWidth: number, viewportHeight: number, screenshotPath?: string): Promise<string[]> {
+    await this.page.setViewportSize({ width: viewportWidth, height: viewportHeight });
+    if (screenshotPath) {
+      await this.page.screenshot({ path: screenshotPath, fullPage: false });
+    }
+    return await this.page.evaluate(() => {
+      const issues: string[] = [];
+      if (document.documentElement.scrollWidth > window.innerWidth + 1) {
+        issues.push(`horizontal_overflow:${document.documentElement.scrollWidth}>${window.innerWidth}`);
+      }
+      const boxes: Array<{ label: string; rect: DOMRect }> = [];
+      document.querySelectorAll("button, a, input:not(.ui-file-input), select").forEach((el) => {
+        const style = window.getComputedStyle(el);
+        if (style.display === "none" || style.visibility === "hidden") return;
+        const rect = el.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) return;
+        const id = el.getAttribute("data-testid") || el.textContent?.trim().slice(0, 24) || el.tagName;
+        if (rect.width < 44 || rect.height < 44) {
+          issues.push(`small_target:${id}:${Math.round(rect.width)}x${Math.round(rect.height)}`);
+        }
+        if (rect.right > window.innerWidth + 1 || rect.left < -1) {
+          issues.push(`clipped_horiz:${id}`);
+        }
+        boxes.push({ label: id, rect });
+      });
+      for (let first = 0; first < boxes.length; first += 1) {
+        for (let second = first + 1; second < boxes.length; second += 1) {
+          const boxA = boxes[first].rect;
+          const boxB = boxes[second].rect;
+          const overlap = !(boxA.right <= boxB.left + 1 || boxB.right <= boxA.left + 1 || boxA.bottom <= boxB.top + 1 || boxB.bottom <= boxA.top + 1);
+          if (overlap) {
+            issues.push(`overlap:${boxes[first].label}<>${boxes[second].label}`);
+          }
+        }
+      }
+      return issues;
+    });
+  }
 }

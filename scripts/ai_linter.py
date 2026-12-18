@@ -149,6 +149,7 @@ from scripts.polyglot_rules import (  # noqa: 12
     extract_brace_function_bodies,
     scan_polyglot_file,
 )
+from scripts.linter_prompt_patterns import detect_ci_and_platform_drift, scan_prompt_pattern_file  # noqa: 12
 from scripts.repo_standards_rules import detect_repo_standard_issues  # noqa: 12
 from scripts.tools_config import load_tools_config  # noqa: 12
 from scripts.ui_adapters import get_all_adapters  # noqa: 12
@@ -165,6 +166,7 @@ _SELF_HOST_PATTERN_FILES = {
     "polyglot_rules.py",
     "linter_rules_core.py",
     "ui_craft_rules.py",
+    "linter_prompt_patterns.py",
 }
 _ADAPTER_SKIP_FILES = {
     "ai_linter.py",
@@ -174,6 +176,7 @@ _ADAPTER_SKIP_FILES = {
     "polyglot_rules.py",
     "repo_standards_rules.py",
     "ui_craft_rules.py",
+    "linter_prompt_patterns.py",
 }
 _SITE_METHODS = (
     "tooltip_literal_sites",
@@ -418,6 +421,7 @@ def scan_single_file(path_str: str) -> tuple[str, list[tuple[str, int, int]], di
         funcs = extract_function_bodies(source, tree=parsed_tree)
     elif path.suffix in DOC_EXTENSIONS:
         scan_markdown_headings(path, lines, violations)
+        scan_prompt_pattern_file(path, source, lines, lambda ln, cd: suppressed(ln, cd, suffix=path.suffix.lower()), violations)
     else:
         scan_comment_blocks(path, lines, violations)
         scan_web_a11y_multiline(path, source, lines, violations)
@@ -433,6 +437,9 @@ def scan_single_file(path_str: str) -> tuple[str, list[tuple[str, int, int]], di
         )
         scan_ui_craft_file(path, source, lines, violations, lambda ln, cd: suppressed(ln, cd, suffix=path.suffix.lower()))
         funcs = extract_brace_function_bodies(path, source)
+
+    if path.suffix not in DOC_EXTENSIONS:
+        scan_prompt_pattern_file(path, source, lines, lambda ln, cd: suppressed(ln, cd, suffix=path.suffix.lower()), violations)
 
     seen_sites: set[tuple[str, int, int]] = set()
     matching_adapters = (
@@ -478,7 +485,7 @@ def save_cache(cache: dict, cache_path: Path | None = None, linter_hash: str | N
 
 def print_linter_usage() -> None:
     print("Usage: ailint / ai-linter [target] [options...]\n")
-    print("145-rule universal multi-language and multi-framework AI linter.\n")
+    print("155-rule universal multi-language and multi-framework AI linter.\n")
     print("Options:")
     print("  --level LEVEL        Verification level: standard, strict (default), full")
     print("  --diff               Lint only modified and untracked git files (default in git repos)")
@@ -777,6 +784,15 @@ def main() -> int:
         )
         if std_codes and should_check_standards:
             detect_repo_standard_issues(root, files, std_codes, _check_noqa_in_file, violations)
+
+        ci_drift_codes = active_codes & {148, 149, 152, 153}
+        if ci_drift_codes and p.is_dir() and (
+            flags["full"]
+            or any(f.name in {"ci.yml", "README.md", "Cargo.toml", "package.json"} for f in files)
+            or bool(only_codes & ci_drift_codes)
+        ):
+            repo_cfg = load_tools_config(root)
+            detect_ci_and_platform_drift(root, getattr(repo_cfg, "single_os", ""), _check_noqa_in_file, violations)
 
         violations = filter_overridden_violations(violations, custom_cfg, root=root)
         violations = [v for v in violations if v[2] in active_codes]

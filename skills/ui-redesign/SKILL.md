@@ -63,4 +63,4 @@ Before coding a screen, write 4 brief lines derived from the app's own domain (`
 
 ## 5. Multi-Viewport Verification Gate
 
-Run `adt ui audit` and inspect light/dark renders at `360x640`, `390x844`, `768x1024`, `1280x800`, and `1920x1080`, verifying zero clipping, `>= 44px` hit targets, `< 400ms` Doherty latency in `ui_evidence.json`, and `None. Lint clean.` on `ailint . --level strict --full`.
+Run `adt ui audit`, capture headless screenshots at `360x780`, `768x1024`, `1280x800`, and `1920x1080` across light and dark themes (`--ctl-min: 46px` CSS / `48dp` Compose), inspect renders for clipped controls, overlaps, dark-mode white leaks, raw `<input type="file">`, fixed-bar scroll clipping, stub `'Connected'` / generic `'output'` names, raw TeX tokens (`\lambda`), or Windows console flashes (Rules 149-152, 154), verify `< 400ms` Doherty latency in `ui_evidence.json`, and achieve `None. Lint clean.` on `ailint . --level strict --full`.

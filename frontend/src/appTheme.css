@@ -2,11 +2,13 @@
 
 .app-shell {
   max-width: 1120px;
+  width: 100%;
   margin: 0 auto;
   padding: 20px 16px 40px;
   display: flex;
   flex-direction: column;
   gap: 16px;
+  overflow-x: hidden;
 }
 
 .topbar {
@@ -23,6 +25,12 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.brand-row > div {
+  min-width: 0;
 }
 
 .brand-mark {
@@ -56,6 +64,7 @@
   border: 1px solid var(--ui-border);
   border-radius: 10px;
   padding: 16px;
+  min-width: 0;
 }
 
 .row-flex {
@@ -63,10 +72,13 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 
 .grow {
-  flex: 1 1 240px;
+  flex: 1 1 180px;
+  min-width: 0;
+  max-width: 100%;
   padding: 0 12px;
   background-color: var(--ui-bg);
   color: var(--ui-text);
@@ -94,13 +106,13 @@
 
 .split-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
   gap: 20px;
 }
 
 .check-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr));
   gap: 8px;
 }
 
@@ -108,7 +120,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 44px;
+  min-height: 46px;
+  min-width: 0;
   padding: 4px 8px;
   border-radius: 8px;
   border: 1px solid var(--ui-border);
@@ -206,5 +219,15 @@
   .action-bar {
     flex-direction: column;
     align-items: stretch;
+  }
+  .check-list {
+    grid-template-columns: 1fr;
+  }
+  .grow,
+  .row-flex input[type="url"],
+  .row-flex input[type="text"] {
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
   }
 }

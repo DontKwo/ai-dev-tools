@@ -122,7 +122,7 @@ class TestSetupGui(unittest.TestCase):
                 css_txt = css_resp.read().decode("utf-8")
                 self.assertIn("--ui-accent", css_txt)
                 self.assertIn(":focus-visible", css_txt)
-                self.assertIn("44px", css_txt)
+                self.assertIn("46px", css_txt)
 
             bad_json_req = urllib.request.Request(
                 f"{srv.url}api/preset",
@@ -159,7 +159,7 @@ class TestSetupGui(unittest.TestCase):
             with urllib.request.urlopen(srv.url, timeout=5.0) as ui_resp:
                 html_txt = ui_resp.read().decode("utf-8")
                 self.assertIn("AI-Dev-Tools Setup Assistant", html_txt)
-                self.assertIn("145 Rules", html_txt)
+                self.assertIn("155 Rules", html_txt)
                 self.assertIn("role", html_txt)
                 self.assertIn("tablist", html_txt)
                 self.assertIn("tabpanel", html_txt)

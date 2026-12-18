@@ -60,7 +60,7 @@ The linter provides tiered verification profiles. Strict evaluation remains the 
 
 | Profile | Level | Default Skips | Description |
 |:---|:---|:---|:---|
-| **`full`** | `full` | None | All 145 rules active including runtime evidence, module graph, and full UI craft matrices. |
+| **`full`** | `full` | None | All 155 rules active including runtime evidence, module graph, and full UI craft matrices. |
 | **`strict` (Default)** | `strict` | None | Core AST safety, type hints, anti-slop, UI craft static rules, repo standards, and cleanliness. |
 | **`standard`** | `standard` | 1, 5, 17, 38 | Core AST safety, hallucination guards, dependencies, and secrets; relaxes prose style, comment limits, and single-letter variable checks. |
 | **`safe`** | `standard` | 1, 2, 3, 4, 5, 6, 7, 8, 11, 17, 18, 19, 23, 24, 25, 28, 31, 33, 34, 38, 41, 44, 113 | Essential runtime safety: catches crashes, bad syntax, hallucinated imports, and secrets without enforcing style opinions. |
@@ -266,6 +266,16 @@ only = []
 | **143** | UI Slop | Choppy consecutive two-word tagline sentences (`Zero bloat. Pure speed.`) | Write plain complete sentences explaining functionality. |
 | **144** | UI Slop | Sections fading in on scroll (`IntersectionObserver` / `whileInView`) | Render structural content stably or use crisp directional masks where purposeful. |
 | **145** | UI Slop | Decorative dithering or `feTurbulence` noise texture overlays | Remove synthetic noise filters and keep UI surfaces crisp. |
+| **146** | Startup | Eager heavy library import in Python GUI/CLI entrypoint (`pandas`, `matplotlib`, `cv2`, `OCP`, `rembg`, `whisper`) | Move heavy imports into deferred `_load_*` helpers invoked on demand. |
+| **147** | Perf | Uncached static catalog `json.loads`/`serde_json::from_str`, loop `subprocess`/`sqlite3.connect`, or unbounded SQL `LIKE` | Cache static parses (`OnceLock`/`@lru_cache`), reuse DB handles, and bound prefix queries. |
+| **148** | Bloat | Base64 raster image inside `.svg`, unstripped Cargo GUI binary, or untrimmed PyInstaller command | Use vector SVG artwork, add `lto`/`strip` in `[profile.release]`, and pass `--exclude-module`. |
+| **149** | UI Audit | Raw unstyled native `<input type="file">` or Playwright/UI suite missing screenshot layout checks in CI | Use a custom styled dropzone with hidden file input and run viewport screenshot checks in CI. |
+| **150** | UI Layout | Dark-mode light background leak (`bg-white`/`#fff` inside dark/preview pane) or fixed bar clipping scroll list | Use theme tokens on preview panes and add bottom scroll padding equal to fixed bar height. |
+| **151** | UI Truth | Hardcoded `"Connected"` auth/sync stub, `"API method not available"`, generic `"converted"` export name, or inline setup wall | Wire real backend/API calls, preserve input basenames on export, and move long guides into modals. |
+| **152** | Win GUI | Rust/PyInstaller Windows GUI flashing a black console window or missing `--windowed`/`CREATE_NO_WINDOW` | Add `windows_subsystem = "windows"`, PyInstaller `--windowed --icon`, and `CREATE_NO_WINDOW`. |
+| **153** | CI Parity | `configure-pages` without `enablement: true`, tag-only release skipping `main`, `curl` without `-f`, wrong-OS build, or README asset drift | Enable Pages automatically, release from `main`, keep OS targets matching `single_os` and README links. |
+| **154** | Math UI | Raw LaTeX commands (`\lambda`, `\frac{`, `tau_0`) in plain UI copy outside KaTeX/MathJax renderers | Render TeX formulas via KaTeX/MathJax or proper Unicode mathematical symbols. |
+| **155** | Test/Prose | Commented-out assertions, unjustified test skips, or multi-semicolon AI run-on sentences in docs | Keep assertions active with concrete expectations and split compound sentences cleanly. |
 
 ---
 

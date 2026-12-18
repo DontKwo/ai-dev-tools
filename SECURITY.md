@@ -26,7 +26,7 @@ If you discover a security issue in `DontKwo/ai-dev-tools`:
 
 ## Scope
 
-ai-dev-tools writes agent instruction files, skill folders, MCP server entries and git hooks in folders you choose, including your home directory when you pick the global scope. Its MCP server can run commands (`ctx_execute`, `smart_test_runner`) with your permissions and has no sandbox. In scope: a rule, skill, template or tool in this repo that makes an agent run or write something the user did not ask for; path traversal or overwrite outside the chosen workspace; secrets written to logs or reports. Out of scope: behavior of third-party agents themselves.
+ai-dev-tools writes agent instruction files, skill folders, MCP server entries and git hooks in folders you choose, including your home directory when you pick the global scope. Its MCP server can run commands (`ctx_execute`, `smart_test_runner`) with your permissions and has no sandbox. In scope: a rule, skill, template or tool in this repo that makes an agent run or write something the user did not ask for, path traversal or overwrite outside the chosen workspace, and secrets written to logs or reports. Out of scope: behavior of third-party agents themselves.
 
 ## Related Documentation
 
