@@ -82,8 +82,21 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-        python-version: ["3.11", "3.12", "3.13"]
+        include:
+          - os: ubuntu-latest
+            python-version: "3.11"
+          - os: ubuntu-latest
+            python-version: "3.12"
+          - os: ubuntu-latest
+            python-version: "3.13"
+          - os: windows-latest
+            python-version: "3.11"
+          - os: windows-latest
+            python-version: "3.12"
+          - os: windows-latest
+            python-version: "3.13"
+          - os: macos-latest
+            python-version: "3.12"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -228,13 +241,13 @@ jobs:
       - name: Build Windows Standalone Executable
         if: runner.os == 'Windows'
         run: |
-          uv run --no-project --with pyinstaller --with pillow pyinstaller --noconfirm --onefile --noconsole --name ai-dev-tools-Windows --paths . --icon=assets/icon.ico --add-data "scripts/frontend_dist;scripts/frontend_dist" --add-data "templates;templates" --add-data "configs;configs" --add-data "skills;skills" --add-data "assets;assets" scripts/setup_gui.py
+          uv run --no-project --with pyinstaller --with pillow pyinstaller --noconfirm --onefile --noconsole --name ai-dev-tools-Windows --paths . --icon=assets/icon.ico --exclude-module tkinter --exclude-module _tkinter --exclude-module unittest --exclude-module pydoc --exclude-module test --exclude-module xmlrpc --exclude-module sqlite3 --add-data "scripts/frontend_dist;scripts/frontend_dist" --add-data "templates;templates" --add-data "configs;configs" --add-data "skills;skills" --add-data "assets;assets" scripts/setup_gui.py
           .\dist\ai-dev-tools-Windows.exe --self-test
 
       - name: Build Linux Standalone Binary
         if: runner.os == 'Linux'
         run: |
-          uv run --no-project --with pyinstaller --with pillow pyinstaller --noconfirm --onefile --noconsole --name ai-dev-tools --paths . --icon=assets/icon.png --add-data "scripts/frontend_dist:scripts/frontend_dist" --add-data "templates:templates" --add-data "configs:configs" --add-data "skills:skills" --add-data "assets:assets" scripts/setup_gui.py
+          uv run --no-project --with pyinstaller --with pillow pyinstaller --noconfirm --onefile --noconsole --strip --name ai-dev-tools --paths . --icon=assets/icon.png --exclude-module tkinter --exclude-module _tkinter --exclude-module unittest --exclude-module pydoc --exclude-module test --exclude-module xmlrpc --exclude-module sqlite3 --add-data "scripts/frontend_dist:scripts/frontend_dist" --add-data "templates:templates" --add-data "configs:configs" --add-data "skills:skills" --add-data "assets:assets" scripts/setup_gui.py
           ./dist/ai-dev-tools --self-test
           tar -czf dist/ai-dev-tools-Linux.tar.gz -C dist ai-dev-tools
 
@@ -321,6 +334,11 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v6
+        with:
+          enablement: true
+
       - name: Download Web bundle artifact
         uses: actions/download-artifact@v8
         with:
@@ -339,7 +357,7 @@ jobs:
   release:
     name: Publish Tagged Release
     needs: [test, package, build-desktop, build-android]
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -349,6 +367,25 @@ jobs:
         with:
           fetch-depth: 0
           fetch-tags: true
+
+      - name: Compute release SemVer tag
+        id: ver
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          else
+            LATEST_TAG=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 1)
+            BASE=$(python3 -c '
+          import re
+          t = """'"$LATEST_TAG"'""".strip().lstrip("v")
+          m = re.match(r"(\d+)\.(\d+)\.(\d+)", t)
+          if m:
+              print(f"v{m.group(1)}.{m.group(2)}.{int(m.group(3))+1}")
+          else:
+              print("v0.4.1")
+          ')
+            echo "tag=$BASE" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Download package artifacts
         uses: actions/download-artifact@v8
@@ -380,7 +417,7 @@ jobs:
           python3 -c '
           import os, re
           from pathlib import Path
-          tag = os.environ.get("GITHUB_REF_NAME", "").lstrip("v")
+          tag = os.environ.get("RELEASE_TAG", "").lstrip("v")
           changelog = Path("CHANGELOG.md")
           notes_path = Path("release-notes.md")
           if changelog.is_file() and tag:
@@ -390,12 +427,14 @@ jobs:
               if m:
                   notes_path.write_text(m.group(0).strip() + "\n", encoding="utf-8")
           '
+        env:
+          RELEASE_TAG: ${{ steps.ver.outputs.tag }}
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_name }}
-          name: "ai-dev-tools ${{ github.ref_name }}"
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: "ai-dev-tools ${{ steps.ver.outputs.tag }}"
           body_path: release-notes.md
           prerelease: false
           make_latest: true

@@ -43,9 +43,10 @@ Open the browser studio directly or install the native CLI/desktop app locally:
 | Target | Download or Command |
 | :--- | :--- |
 | Live Web App | [dontkwo.github.io/ai-dev-tools](https://dontkwo.github.io/ai-dev-tools/) (offline client UI) |
-| Windows Desktop | [`ai-dev-tools-Windows.exe`](https://github.com/DontKwo/ai-dev-tools/releases/latest) |
-| Linux Desktop | [`ai-dev-tools-Linux.tar.gz`](https://github.com/DontKwo/ai-dev-tools/releases/latest) |
-| Android APK | [`ai-dev-tools-Android.apk`](https://github.com/DontKwo/ai-dev-tools/releases/latest) ([Install Guide](docs/APK_INSTALLATION.md)) |
+| Windows Desktop | [`ai-dev-tools-Windows.exe`](https://github.com/DontKwo/ai-dev-tools/releases/latest/download/ai-dev-tools-Windows.exe) |
+| Linux Desktop | [`ai-dev-tools-Linux.tar.gz`](https://github.com/DontKwo/ai-dev-tools/releases/latest/download/ai-dev-tools-Linux.tar.gz) |
+| Android APK | [`ai-dev-tools-Android.apk`](https://github.com/DontKwo/ai-dev-tools/releases/latest/download/ai-dev-tools-Android.apk) ([Install Guide](docs/APK_INSTALLATION.md)) |
+| Release Archive | [All Releases](https://github.com/DontKwo/ai-dev-tools/releases/latest) |
 | uv CLI (Python 3.11+) | `uv tool install git+https://github.com/DontKwo/ai-dev-tools` |
 | pipx CLI | `pipx install git+https://github.com/DontKwo/ai-dev-tools` |
 

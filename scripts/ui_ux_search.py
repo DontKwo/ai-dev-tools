@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import argparse
 import csv
+import gzip
 import json
 from pathlib import Path
 import sys
+from typing import TextIO
 
 if __package__ in (None, ""):
     _pkg_parent = str(Path(__file__).resolve().parent.parent)
@@ -18,55 +20,80 @@ from scripts.paths import get_package_root, get_resource_path
 REPO_ROOT = get_package_root()
 DATA_DIR = get_resource_path("skills", "ui-redesign", "data")
 IMPECCABLE_DIR = get_resource_path("skills", "ui-redesign", "reference")
+_CSV_CACHE: dict[Path, list[tuple[str, dict[str, str]]]] = {}
+_VERB_CACHE: dict[Path, list[tuple[str, str, str, str]]] = {}
+
+
+def _open_csv_stream(path: Path) -> TextIO:
+    if path.suffix == ".gz":
+        return gzip.open(path, "rt", encoding="utf-8", errors="replace")
+    return path.open("r", encoding="utf-8", errors="replace")
+
+
+def _load_csv_rows(filename: str) -> list[tuple[str, dict[str, str]]]:
+    path = DATA_DIR / filename
+    if not path.is_file() and not filename.endswith(".gz"):
+        gz_path = DATA_DIR / f"{filename}.gz"
+        if gz_path.is_file():
+            path = gz_path
+    if not path.is_file():
+        return []
+    cached = _CSV_CACHE.get(path)
+    if cached is not None:
+        return cached
+    rows: list[tuple[str, dict[str, str]]] = []
+    try:
+        with _open_csv_stream(path) as fh:
+            reader = csv.DictReader(fh)
+            for raw_row in reader:
+                cleaned = {k: str(v) for k, v in raw_row.items() if v}
+                searchable = " ".join(v.lower() for v in cleaned.values())
+                rows.append((searchable, cleaned))
+    except Exception:
+        return []
+    _CSV_CACHE[path] = rows
+    return rows
 
 
 def search_csv_data(query: str, filename: str) -> list[dict[str, str]]:
     """Searches a specific CSV dataset for matching rows."""
-    path = DATA_DIR / filename
-    if not path.is_file():
+    rows = _load_csv_rows(filename)
+    if not rows:
         return []
-
-    results: list[dict[str, str]] = []
     keywords = [kw.lower() for kw in query.split() if kw]
+    return [row for searchable, row in rows if all(kw in searchable for kw in keywords)]
 
-    try:
-        with path.open("r", encoding="utf-8", errors="replace") as f:
-            reader = csv.DictReader(f)
-            for row in reader:
-                combined_text = " ".join(str(v).lower() for v in row.values())
-                if all(kw in combined_text for kw in keywords):
-                    results.append({k: str(v) for k, v in row.items() if v})
-    except Exception:
+
+def _load_impeccable_verbs() -> list[tuple[str, str, str, str]]:
+    cached = _VERB_CACHE.get(IMPECCABLE_DIR)
+    if cached is not None:
+        return cached
+    if not IMPECCABLE_DIR.is_dir():
         return []
-
-    return results
+    entries: list[tuple[str, str, str, str]] = []
+    for md_file in sorted(IMPECCABLE_DIR.glob("*.md")):
+        try:
+            content = md_file.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        lines = [line.strip() for line in content.splitlines() if line.strip() and not line.startswith("#")]
+        summary = lines[0] if lines else "No summary available."
+        entries.append((md_file.stem, md_file.name, content.lower(), summary))
+    _VERB_CACHE[IMPECCABLE_DIR] = entries
+    return entries
 
 
 def search_impeccable_verbs(query: str) -> list[dict[str, str]]:
     """Searches Impeccable reference markdown files for steering instructions."""
-    if not IMPECCABLE_DIR.is_dir():
+    entries = _load_impeccable_verbs()
+    if not entries:
         return []
-
-    results: list[dict[str, str]] = []
     keywords = [kw.lower() for kw in query.split() if kw]
-
-    for md_file in IMPECCABLE_DIR.glob("*.md"):
-        try:
-            content = md_file.read_text(encoding="utf-8", errors="replace")
-            content_lower = content.lower()
-            if any(kw in md_file.stem.lower() or kw in content_lower for kw in keywords):
-                # Extract first paragraph or summary
-                lines = [line.strip() for line in content.splitlines() if line.strip() and not line.startswith("#")]
-                summary = lines[0] if lines else "No summary available."
-                results.append({
-                    "verb": md_file.stem,
-                    "file": md_file.name,
-                    "summary": summary,
-                })
-        except OSError:
-            continue
-
-    return results
+    return [
+        {"verb": verb, "file": fname, "summary": summary}
+        for verb, fname, content_lower, summary in entries
+        if any(kw in verb.lower() or kw in content_lower for kw in keywords)
+    ]
 
 
 def search_all_design_knowledge(query: str) -> dict[str, list[dict[str, str]]]:

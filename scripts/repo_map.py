@@ -216,13 +216,25 @@ def generate_map(root: Path, max_lines: int = 300) -> str:
             files.append(root)
     else:
         base_root = root
-        for dirpath, dirnames, filenames in os.walk(root):
-            dirnames[:] = sorted(d for d in dirnames if d not in DEFAULT_SKIP_DIRS)
-            cur_dir = Path(dirpath)
-            for fname in filenames:
-                p = cur_dir / fname
-                if p.suffix.lower() in SUPPORTED_EXTENSIONS and _is_text_within_cap(p):
-                    files.append(p)
+        stack = [root]
+        while stack:
+            cur_dir = stack.pop()
+            try:
+                with os.scandir(cur_dir) as entries:
+                    subdirs: list[Path] = []
+                    for entry in entries:
+                        if entry.is_dir(follow_symlinks=False):
+                            if entry.name not in DEFAULT_SKIP_DIRS:
+                                subdirs.append(Path(entry.path))
+                        elif entry.is_file(follow_symlinks=False):
+                            suf = os.path.splitext(entry.name)[1].lower()
+                            if suf in SUPPORTED_EXTENSIONS:
+                                p = Path(entry.path)
+                                if _is_text_within_cap(p):
+                                    files.append(p)
+                    stack.extend(subdirs)
+            except OSError:
+                continue
 
     files.sort(key=lambda f: f.relative_to(base_root).as_posix())
 
