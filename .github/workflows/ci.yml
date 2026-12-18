@@ -95,8 +95,6 @@ jobs:
             python-version: "3.12"
           - os: windows-latest
             python-version: "3.13"
-          - os: macos-latest
-            python-version: "3.12"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
