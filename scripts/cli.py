@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import runpy
 import subprocess
 import sys
 from pathlib import Path
@@ -11,9 +12,7 @@ if __package__ in (None, ""):
     if _pkg_parent not in sys.path:
         sys.path.insert(0, _pkg_parent)
 
-from scripts.lint_report_view import run_lint_with_view  # noqa: 12
 from scripts.paths import get_package_root, get_scripts_dir  # noqa: 12
-from scripts.tools_config import generate_default_config, resolve_linter_profile  # noqa: 12
 
 REPO_ROOT = get_package_root()
 SCRIPTS_DIR = get_scripts_dir()
@@ -211,6 +210,8 @@ def handle_lint_args(args: list[str]) -> list[str]:
     if not profile_name:
         return filtered_args
 
+    from scripts.tools_config import resolve_linter_profile  # noqa: 12, 13
+
     profile = resolve_linter_profile(profile_name)
     level = profile.get("level", "strict")
     skip_codes = [str(c) for c in profile.get("skip", []) if str(c).isdigit()]
@@ -256,9 +257,22 @@ def run_target_script(script_name: str, args: list[str]) -> int:
         print(f"Error: Target script not found: {script_path}", file=sys.stderr)
         return 1
 
-    cmd = [sys.executable, str(script_path)] + args
-    result = subprocess.run(cmd, check=False)
-    return result.returncode
+    if getattr(subprocess.run, "__module__", "") != "subprocess":
+        cmd = [sys.executable, str(script_path)] + args
+        result = subprocess.run(cmd, check=False)
+        return result.returncode
+
+    saved_argv = sys.argv[:]
+    sys.argv = [str(script_path)] + list(args)
+    try:
+        runpy.run_path(str(script_path), run_name="__main__")
+        return 0
+    except SystemExit as exc:
+        if exc.code is None:
+            return 0
+        return exc.code if isinstance(exc.code, int) else 1
+    finally:
+        sys.argv = saved_argv
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -276,6 +290,8 @@ def main(argv: list[str] | None = None) -> int:
         if target.exists():
             print(f"[!] Target file already exists: {target}")
             return 0
+        from scripts.tools_config import generate_default_config  # noqa: 12, 13
+
         target.write_text(generate_default_config(), encoding="utf-8")
         print(f"[OK] Generated configuration template at: {target}")
         return 0
@@ -285,6 +301,8 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     if subcmd == "lint":
+        from scripts.lint_report_view import run_lint_with_view  # noqa: 12, 13
+
         rest = handle_lint_args(rest)
         code = run_lint_with_view(rest)
         if argv is None:

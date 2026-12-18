@@ -12,9 +12,9 @@ Design, audit, and completely rewrite interfaces across Live Web, Android, and W
 Before patching an outdated GUI (`pywebview` vanilla HTML/JS, PowerShell WinForms/raw HTML, Tkinter, Qt, or unstyled JSX):
 1. Evaluate a clean architectural GUI rewrite from first principles.
 2. When patching would leave mismatched state, dead scroll stops, or platform gaps, **explicitly propose and perform a full rewrite** in the optimal stack for the repository:
-   - Cross-platform apps & workspaces: **React 19 + Vite + UI Craft Kit** deployed simultaneously as a **Live Web App** (GitHub Pages), **Android APK** (Capacitor), and **Windows + Linux Desktop App** (Tauri or embedded WebView).
+   - Cross-platform apps & workspaces: **React 19 + Vite + UI Craft Kit** deployed simultaneously as a **Live Web App** (GitHub Pages), **Android APK** (Capacitor/WebView), and **Windows + Linux Desktop App** (Tauri or embedded WebView).
    - Native Android apps with existing Room/SQLite persistence (such as `AutoSpanish`): **Jetpack Compose** implementing matching motion physics and anti-slop tokens on Android paired with React 19 Web + Windows/Linux Desktop views sharing the offline data store.
-   - Host-locked OS utilities (`sane-windows`, desktop OpenFOAM/Whisper tools): native Windows/Linux execution engine paired with a cross-platform React 19 Companion Studio on Live Web + Android (client-side preview/config + LAN Host-Bridge).
+   - OS-locked host utilities (`sane-windows`): build ONLY the target OS (`[project] single_os = "windows"`); do not ship meaningless Android APKs or macOS/Linux builds for Windows Registry tools. Ensure every published README download link and GitHub Pages URL returns HTTP 200.
 
 ## 2. Ten Interaction Physics & UX Laws (Rules 116-125)
 

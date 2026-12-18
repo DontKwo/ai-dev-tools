@@ -21,7 +21,7 @@
 - Maintain automated tests covering failure modes (table-driven, property-based, or model-based via `tdd`); verify every UI action across data types; never weaken or delete existing tests.
 
 # UI/UX Standard
-- Always invoke `ui-redesign`: choose the best UI stack for the project, explicitly propose or perform full GUI rewrites (such as React 19 Astryx or Jetpack Compose) instead of patching legacy views, and target Live Web + Android + Windows/Linux Desktop.
+- Always invoke `ui-redesign`: choose the best UI stack for the project, explicitly propose or perform full GUI rewrites (such as React 19 Astryx or Jetpack Compose) instead of patching legacy views, and target Live Web + Android + Windows/Linux Desktop for all cross-platform apps (restricting OS-locked utilities to their native OS cleanly without dead links or 404 Pages URLs).
 - Implement all 10 motion/UX rules (pulse confirm, morph in place, blurred icon crossfade, rubber-band overscroll, mask reveals, focus dimming, frequency-scaled motion, Fitts 44px+ targets, Hick "More options" disclosure, <400ms Doherty latency) and ban all 20 AI-slop tells (Rules 116-145).
 - Verify 360px-1920px viewports, light/dark themes, >=4.5:1 WCAG AA contrast, keyboard focus order, wheel-safe numeric inputs, central tokens, empty/loading/error states, and confirm/undo on destructive actions.
 

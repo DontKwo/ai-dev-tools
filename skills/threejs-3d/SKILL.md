@@ -5,7 +5,7 @@ description: Generate self-contained Three.js (r186+) HTML/JS 3D scenes, WebGL/W
 
 # Three.js Web 3D & Interactive Viewers
 
-Target `three@0.186` (`WebGLRenderer`, or `WebGPURenderer` with TSL) for zero-bundler standalone HTML and modern bundled apps. Preserved reference material lives in `vendor/threejs-skills/`.
+Target `three@0.186` (`WebGLRenderer`, or `WebGPURenderer` with TSL) for zero-bundler standalone HTML and modern bundled apps.
 
 Read [PATTERNS.md](PATTERNS.md) before authoring custom shaders, WebGPU/TSL nodes, post-processing, or model/HDR loaders so you match r186 APIs.
 
