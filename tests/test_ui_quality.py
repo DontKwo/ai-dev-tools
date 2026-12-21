@@ -7,30 +7,30 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.ai_linter import collect_git_diff_files, detect_repo_hygiene_issues, scan_file
-from scripts.ui_adapters import detect_adapters
-from scripts.ui_adapters.tauri import TauriAdapter
-from scripts.ui_adapters.android import AndroidAdapter
-from scripts.ui_adapters.dotnet import DotNetAdapter
-from scripts.ui_adapters.flutter import FlutterAdapter
-from scripts.ui_adapters.ios import IosAdapter
-from scripts.ui_adapters.kivy import KivyAdapter
-from scripts.ui_adapters.pyqt import PyQtAdapter
-from scripts.ui_adapters.textual import TextualAdapter
-from scripts.ui_adapters.tkinter_adapter import TkinterAdapter
-from scripts.ui_adapters.web import WebAdapter
-from scripts.ui_adapters.wxpython import WxPythonAdapter
-from scripts.ui_combinations import generate_required_cases
-from scripts.ui_config import UiConfig, load_ui_config
-from scripts.ui_engine import evaluate_evidence_rules, evaluate_static_rules
-from scripts.ui_evidence import load_ui_evidence
-from scripts.ui_layout import (
+from adt.linter.engine import collect_git_diff_files, detect_repo_hygiene_issues, scan_file
+from adt.linter.ui_adapters import detect_adapters
+from adt.linter.ui_adapters.tauri import TauriAdapter
+from adt.linter.ui_adapters.android import AndroidAdapter
+from adt.linter.ui_adapters.dotnet import DotNetAdapter
+from adt.linter.ui_adapters.flutter import FlutterAdapter
+from adt.linter.ui_adapters.ios import IosAdapter
+from adt.linter.ui_adapters.kivy import KivyAdapter
+from adt.linter.ui_adapters.pyqt import PyQtAdapter
+from adt.linter.ui_adapters.textual import TextualAdapter
+from adt.linter.ui_adapters.tkinter_adapter import TkinterAdapter
+from adt.linter.ui_adapters.web import WebAdapter
+from adt.linter.ui_adapters.wxpython import WxPythonAdapter
+from adt.linter.ui_combinations import generate_required_cases
+from adt.linter.ui_config import UiConfig, load_ui_config
+from adt.linter.ui_engine import evaluate_evidence_rules, evaluate_static_rules
+from adt.linter.ui_evidence import load_ui_evidence
+from adt.linter.ui_layout import (
     check_element_overlaps,
     check_parent_clipping,
     check_target_size,
     check_viewport_overflow,
 )
-from scripts.ui_models import (
+from adt.linter.ui_models import (
     ControlRecord,
     InteractionRecord,
     ScreenRecord,

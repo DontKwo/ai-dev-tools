@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.link_checker import (
+from adt.tools.link_checker import (
     slugify_heading,
     extract_markdown_anchors,
     find_workflow_artifact_names,

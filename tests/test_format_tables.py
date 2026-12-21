@@ -5,7 +5,7 @@ from pathlib import Path
 
 # Add scripts directory to sys.path for tests
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
-import format_tables
+from adt.tools import format_tables
 
 class TestFormatTables(unittest.TestCase):
     def test_extract_rows(self) -> None:

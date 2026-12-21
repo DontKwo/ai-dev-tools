@@ -6,7 +6,7 @@ from pathlib import Path
 
 # Append scripts dir to path to import type_coverage
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
-import type_coverage
+from adt.tools import type_coverage
 
 class TestTypeCoverage(unittest.TestCase):
     def setUp(self) -> None:

@@ -7,7 +7,7 @@ from unittest.mock import patch, MagicMock
 
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
-from sync_rules import (
+from adt.sync.sync_rules import (
     get_rule_targets,
     find_most_recent_source,
     expand_template_variables,
@@ -26,7 +26,7 @@ class TestSyncRules(unittest.TestCase):
     def tearDown(self) -> None:
         shutil.rmtree(self.temp_dir)
 
-    @patch("sync_rules.get_user_home")
+    @patch("adt.sync.sync_rules.get_user_home")
     def test_get_rule_targets(self, mock_home: MagicMock) -> None:
         mock_home.return_value = self.home
         targets = get_rule_targets(self.ws)
@@ -79,7 +79,7 @@ class TestSyncRules(unittest.TestCase):
         self.assertIn(".", expanded)
         self.assertTrue("ai_linter.py" in expanded)
 
-    @patch("sync_rules.get_rule_targets")
+    @patch("adt.sync.sync_rules.get_rule_targets")
     def test_sync_rules_dry_run(self, mock_targets: MagicMock) -> None:
         source_file = self.ws / "source.md"
         source_file.write_text("Hello World", encoding="utf-8")
@@ -92,7 +92,7 @@ class TestSyncRules(unittest.TestCase):
         self.assertEqual(exit_code, 0)
         self.assertFalse(target_file.exists())
 
-    @patch("sync_rules.get_rule_targets")
+    @patch("adt.sync.sync_rules.get_rule_targets")
     def test_sync_rules_write(self, mock_targets: MagicMock) -> None:
         source_file = self.ws / "source.md"
         source_file.write_text("Hello World", encoding="utf-8")
@@ -106,16 +106,16 @@ class TestSyncRules(unittest.TestCase):
         self.assertTrue(target_file.exists())
         self.assertEqual(target_file.read_text(encoding="utf-8"), "Hello World")
 
-    @patch("sync_rules.get_rule_targets")
+    @patch("adt.sync.sync_rules.get_rule_targets")
     def test_sync_rules_no_source(self, mock_targets: MagicMock) -> None:
         mock_targets.return_value = {"tool1": [self.ws / "target.md"]}
 
-        with patch("sync_rules.TEMPLATE_PATH", Path(self.temp_dir) / "nonexistent.md"):
-            with patch("sync_rules.find_most_recent_source", return_value=None):
+        with patch("adt.sync.sync_rules.TEMPLATE_PATH", Path(self.temp_dir) / "nonexistent.md"):
+            with patch("adt.sync.sync_rules.find_most_recent_source", return_value=None):
                 exit_code = sync_rules(None, self.ws, False)
                 self.assertEqual(exit_code, 1)
 
-    @patch("sync_rules.get_user_home")
+    @patch("adt.sync.sync_rules.get_user_home")
     def test_sync_propagates_repo_triage_rule(self, mock_home: MagicMock) -> None:
         mock_home.return_value = self.home
         targets = get_rule_targets(self.ws)

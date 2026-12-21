@@ -1,9 +1,10 @@
+import importlib.util
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from scripts.cli import COMMAND_ALIASES, COMMAND_MAP, main as cli_main, print_usage, run_target_script
+from adt.cli.main import COMMAND_ALIASES, COMMAND_MAP, main as cli_main, print_usage, run_target_script
 
 
 class TestCLI(unittest.TestCase):
@@ -28,11 +29,10 @@ class TestCLI(unittest.TestCase):
         self.assertIn("search", COMMAND_MAP)
 
     def test_all_command_map_scripts_exist_and_aliases_resolve(self) -> None:
-        scripts_dir = Path(__file__).resolve().parent.parent / "scripts"
-        for cmd, script_name in COMMAND_MAP.items():
-            self.assertTrue(
-                (scripts_dir / script_name).is_file(),
-                f"Script '{script_name}' for command '{cmd}' does not exist",
+        for cmd, mod_name in COMMAND_MAP.items():
+            self.assertIsNotNone(
+                importlib.util.find_spec(mod_name),
+                f"Module '{mod_name}' for command '{cmd}' cannot be resolved",
             )
         for alias, target_cmd in COMMAND_ALIASES.items():
             self.assertIn(
@@ -41,22 +41,21 @@ class TestCLI(unittest.TestCase):
                 f"Alias '{alias}' points to non-existent command '{target_cmd}'",
             )
 
-    @patch("scripts.cli.run_target_script")
+    @patch("adt.cli.main.run_target_script")
     def test_cli_main_resolves_aliases_and_commands(self, mock_run: MagicMock) -> None:
         mock_run.return_value = 0
         code = cli_main(["repo", "--max-depth=2"])
         self.assertEqual(code, 0)
-        mock_run.assert_called_with("repo_map.py", ["--max-depth=2"])
+        mock_run.assert_called_with("adt.context.repo_map", ["--max-depth=2"])
 
-    @patch("scripts.cli.subprocess.run")
-    def test_run_target_script_invocation(self, mock_run: MagicMock) -> None:
-        mock_run.return_value = MagicMock(returncode=0)
-        code = run_target_script("ai_linter.py", ["--level", "strict"])
+    @patch("adt.cli.main.runpy.run_module")
+    def test_run_target_script_invocation(self, mock_run_mod: MagicMock) -> None:
+        code = run_target_script("adt.linter.engine", ["--level", "strict"])
         self.assertEqual(code, 0)
-        self.assertTrue(mock_run.called)
+        self.assertTrue(mock_run_mod.called)
 
     def test_run_target_script_missing(self) -> None:
-        code = run_target_script("non_existent_script.py", [])
+        code = run_target_script("adt.non_existent_module", [])
         self.assertEqual(code, 1)
 
     @patch("builtins.print")

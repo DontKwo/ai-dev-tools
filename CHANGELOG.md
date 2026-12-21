@@ -2,6 +2,14 @@
 
 All notable changes are listed here. Format: Keep a Changelog. Versions follow SemVer.
 
+## [0.5.0] - 2026-12-21
+
+### Changed
+- Migrated all Python modules into canonical `src/adt/` package (`adt-cli`), eliminating top-level `scripts` and `mcp` package pollution in shared Python environments.
+- Split monolithic modules (`adt.mcp.server`, `adt.triage.repo_triage`, `adt.sync.apply_config`, `adt.linter.engine`) into cohesive single-purpose subpackages under `< 600` lines.
+- Refactored Web and Desktop Studio onto `@dontkwo/astryx-ui` (React 19 + `@stylexjs/stylex`), adding shared `packages/tauri-host` and `.github/workflows/reusable-*.yml` workflows.
+- Aligned tagged release versions dynamically with `adt.__version__` and upgraded Pages deployment to `upload-pages-artifact@v4`.
+
 ## [0.4.0] - 2026-12-09
 
 ### Added

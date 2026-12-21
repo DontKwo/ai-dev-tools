@@ -17,9 +17,9 @@
 | Humanizer | Blader (`blader/humanizer`) | MIT License | Anti-AI writing purification and structural tell removal |
 | Scrapling | D4Vinci (`D4Vinci/Scrapling`) | BSD-3-Clause | Adaptive DOM parsing and structured extraction patterns |
 | Diagram Design | Cathryn Lavery (`cathrynlavery/diagram-design`) | MIT License | 52 branded self-contained HTML and SVG diagram structures |
-| Caveman | Julius Brussee (`JuliusBrussee/caveman`) | Apache-2.0 ([NOTICE](scripts/CAVEMAN_NOTICE)) | Token reduction directives (`scripts/token_compressor.py`) |
-| Superpowers | Jesse Vincent (`obra/superpowers`) | MIT License | Agentic workflow skills (`diagnosing-bugs`, `executing-plans`, `implement`, `writing-for-agents`) |
-| Claude-Mem | Alex Newman (`thedotmack/claude-mem`) | Apache-2.0 ([NOTICE](scripts/CLAUDE_MEM_NOTICE)) | Two-tier memory and session observation (`scripts/memory_tool.py`, `scripts/context_mode.py`, `skills/session-wrap-up/`, `skills/continue/`) |
+| Caveman | Julius Brussee (`JuliusBrussee/caveman`) | Apache-2.0 ([NOTICE](docs/notices/CAVEMAN_NOTICE)) | Token reduction directives (`src/adt/context/token_compressor.py`) |
+| Superpowers | Jesse Vincent (`obra/superpowers`) | MIT License | Agentic workflow skills (`diagnosing-bugs`, `implement`, `writing-for-agents`) |
+| Claude-Mem | Alex Newman (`thedotmack/claude-mem`) | Apache-2.0 ([NOTICE](docs/notices/CLAUDE_MEM_NOTICE)) | Two-tier memory and session observation (`src/adt/context/memory_tool.py`, `src/adt/context/context_mode.py`, `skills/session-wrap-up/`, `skills/continue/`) |
 | Astryx | Meta Astryx Project | MIT License | React 19 UI component templates and design tokens |
 | RTK | RTK Project (`rtk`) | MIT License | Terminal output token compression and log filtering |
 | Code Review Graph | Tirth Patel (`code-review-graph`) | MIT License | AST code graph schemas and risk scoring algorithms |

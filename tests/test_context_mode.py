@@ -7,7 +7,7 @@ import sys
 import tempfile
 import unittest
 
-from scripts.context_mode import (
+from adt.context.context_mode import (
     build_continuity_summary,
     ctx_execute,
     index_workspace,

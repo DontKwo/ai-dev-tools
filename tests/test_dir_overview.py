@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from scripts.dir_overview import count_lines_and_size, main, render_tree
+from adt.context.dir_overview import count_lines_and_size, main, render_tree
 
 
 class TestDirOverview(unittest.TestCase):

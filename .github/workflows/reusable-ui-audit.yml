@@ -1,0 +1,49 @@
+name: Reusable Multi-Viewport Playwright UI Audit
+
+on:
+  workflow_call:
+    inputs:
+      capture-command:
+        type: string
+        required: true
+      screenshots-dir:
+        type: string
+        default: "assets/screenshots"
+      sync-threshold:
+        type: string
+        default: "2.0"
+      tools-ref:
+        type: string
+        default: "main"
+
+jobs:
+  ui-audit:
+    name: Multi-Viewport Playwright UI Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Checkout ai-dev-tools
+        uses: actions/checkout@v4
+        with:
+          repository: DontKwo/ai-dev-tools
+          ref: ${{ inputs.tools-ref }}
+          path: .toolchain/ai-dev-tools
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Install Chromium for Playwright
+        run: uv run --no-project --with playwright python -m playwright install chromium
+
+      - name: Capture and verify multi-viewport screenshots
+        run: |
+          mkdir -p /tmp/adt-ui-shots
+          ${{ inputs.capture-command }}
+          PYTHONPATH=".toolchain/ai-dev-tools/src" uv run --no-project --with pillow python -m adt.tools.capture_screenshots --sync-dir /tmp/adt-ui-shots "${{ inputs.screenshots-dir }}" --threshold "${{ inputs.sync-threshold }}"

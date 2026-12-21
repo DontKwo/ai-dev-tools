@@ -11,13 +11,15 @@ import unittest
 from pathlib import Path
 
 import urllib.request
-from scripts.cli import main as cli_main
-from scripts.repo_map import generate_map
-from scripts.setup_gui import SetupGuiModel, SetupGuiServer
-from scripts.ui_ux_search import search_all_design_knowledge, search_csv_data
-
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT / "src") not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT / "src"))
+
+from adt.cli.main import main as cli_main
+from adt.context.repo_map import generate_map
+from adt.tools.setup_gui import SetupGuiModel, SetupGuiServer
+from adt.tools.ui_ux_search import search_all_design_knowledge, search_csv_data
 
 
 class TestPerformanceAndE2E(unittest.TestCase):
@@ -45,8 +47,9 @@ class TestPerformanceAndE2E(unittest.TestCase):
         self.assertEqual(code_help, 0)
 
         res = subprocess.run(
-            [sys.executable, str(REPO_ROOT / "scripts" / "cli.py"), "design", "dark mode", "--json"],
+            [sys.executable, "-m", "adt.cli.main", "design", "dark mode", "--json"],
             cwd=str(REPO_ROOT),
+            env={**__import__("os").environ, "PYTHONPATH": str(REPO_ROOT / "src")},
             capture_output=True,
             text=True,
             check=False,
@@ -57,9 +60,9 @@ class TestPerformanceAndE2E(unittest.TestCase):
 
     def test_repo_map_fast_generation(self) -> None:
         t0 = time.perf_counter()
-        text = generate_map(REPO_ROOT / "scripts", max_lines=600)
+        text = generate_map(REPO_ROOT / "src" / "adt", max_lines=600)
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
-        self.assertIn("cli.py", text)
+        self.assertIn("cli/main.py", text)
         self.assertLess(elapsed_ms, 5000.0)
 
     def test_setup_gui_e2e_lifecycle(self) -> None:

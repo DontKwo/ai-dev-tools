@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import sys
+
 import json
 import os
 import shutil
@@ -12,6 +14,8 @@ import unittest
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT / "src") not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT / "src"))
 
 
 class TestPackagingCleanroom(unittest.TestCase):
@@ -203,11 +207,22 @@ class TestPackagingCleanroom(unittest.TestCase):
         self.assertIn("None. Lint clean.", lint_res.stdout)
 
     def test_mcp_server_cleanroom_from_unrelated_cwd(self) -> None:
-        """mcp.server must respond to JSON-RPC initialize, tools/list, and tools/call in clean venv."""
+        """adt.mcp must respond cleanly and legacy `scripts`/`mcp` must stay isolated from site-packages."""
         env = self._clean_env()
         sample_dir = self.work_dir / "mcp_ws"
         sample_dir.mkdir(exist_ok=True)
         (sample_dir / "clean.py").write_text('"""Clean."""\n\ndef ok_fn(count: int) -> int:\n    return count + 1\n', encoding="utf-8")
+
+        iso_res = subprocess.run(
+            [str(self.venv_python), "-c", "import importlib.util; assert importlib.util.find_spec('scripts') is None and importlib.util.find_spec('mcp') is None"],
+            cwd=str(self.work_dir),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=15,
+            check=False,
+        )
+        self.assertEqual(iso_res.returncode, 0, f"Top-level namespace pollution detected:\n{iso_res.stderr}")
 
         requests = [
             {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
@@ -227,7 +242,7 @@ class TestPackagingCleanroom(unittest.TestCase):
         ]
         stdin_payload = "\n".join(json.dumps(r) for r in requests) + "\n"
         res = subprocess.run(
-            [str(self.venv_python), "-m", "mcp.server"],
+            [str(self.venv_python), "-m", "adt.mcp"],
             cwd=str(self.work_dir),
             env=env,
             input=stdin_payload,
@@ -236,7 +251,7 @@ class TestPackagingCleanroom(unittest.TestCase):
             timeout=30,
             check=False,
         )
-        self.assertEqual(res.returncode, 0, f"mcp.server failed:\n{res.stdout}\n{res.stderr}")
+        self.assertEqual(res.returncode, 0, f"adt.mcp failed:\n{res.stdout}\n{res.stderr}")
         responses = [json.loads(line) for line in res.stdout.splitlines() if line.strip()]
         self.assertEqual(len(responses), 4, f"Unexpected MCP output:\n{res.stdout}")
         self.assertEqual(responses[0]["result"]["serverInfo"]["name"], "ai-dev-tools-mcp")

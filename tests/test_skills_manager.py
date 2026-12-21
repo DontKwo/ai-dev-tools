@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.skills_manager import (
+from adt.sync.skills_manager import (
     get_skill_status,
     get_tool_skill_dirs,
     install_single_skill,
@@ -12,7 +12,7 @@ from scripts.skills_manager import (
     sync_skills,
     toggle_skill_in_config,
 )
-from scripts.tools_config import AiToolsConfig
+from adt.tools_config import AiToolsConfig
 
 
 class TestSkillsManager(unittest.TestCase):

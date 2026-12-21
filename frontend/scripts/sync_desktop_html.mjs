@@ -6,7 +6,7 @@ const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const frontendDir = path.resolve(scriptDir, "..");
 const repoRoot = path.resolve(frontendDir, "..");
 const builtHtmlPath = path.join(frontendDir, "dist", "index.html");
-const targetDir = path.join(repoRoot, "scripts", "frontend_dist");
+const targetDir = path.join(repoRoot, "src", "adt", "gui_dist");
 const targetHtmlPath = path.join(targetDir, "index.html");
 
 if (!fs.existsSync(builtHtmlPath)) {

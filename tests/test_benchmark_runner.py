@@ -7,7 +7,7 @@ from unittest.mock import patch, MagicMock
 
 # Insert scripts dir to sys.path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
-import benchmark_runner
+from adt.cli import benchmark as benchmark_runner
 
 class TestBenchmarkRunner(unittest.TestCase):
     def test_calculate_metrics(self) -> None:
@@ -27,7 +27,7 @@ class TestBenchmarkRunner(unittest.TestCase):
         metrics = benchmark_runner.calculate_metrics([], [])
         self.assertEqual(metrics, {})
 
-    @patch("benchmark_runner.run_iteration")
+    @patch("adt.cli.benchmark.run_iteration")
     def test_main_stdout(self, mock_run: MagicMock) -> None:
         """Tests main entry point outputting to stdout."""
         mock_run.side_effect = [(1.0, 100.0), (2.0, 200.0)]
@@ -36,7 +36,7 @@ class TestBenchmarkRunner(unittest.TestCase):
             benchmark_runner.main(args)
             self.assertEqual(mock_run.call_count, 2)
 
-    @patch("benchmark_runner.run_iteration")
+    @patch("adt.cli.benchmark.run_iteration")
     def test_main_csv(self, mock_run: MagicMock) -> None:
         """Tests main entry point outputting to a CSV file."""
         mock_run.side_effect = [(1.0, 100.0), (3.0, 200.0)]

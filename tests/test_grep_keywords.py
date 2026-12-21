@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.grep_keywords import DEFAULT_SKIP_DIRS, iter_files, search
+from adt.context.grep_keywords import DEFAULT_SKIP_DIRS, iter_files, search
 
 
 class TestGrepKeywords(unittest.TestCase):

@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts.smart_test_runner import (
+from adt.tools.smart_test_runner import (
     extract_symbols_from_file,
     find_matching_tests,
     find_venv_python,
@@ -108,7 +108,7 @@ class TestSmartTestRunner(unittest.TestCase):
 
 
 
-    @patch("scripts.smart_test_runner.Path.cwd")
+    @patch("adt.tools.smart_test_runner.Path.cwd")
     def test_find_impacted_tests(self, mock_cwd: unittest.mock.MagicMock) -> None:
         mock_cwd.return_value = self.workspace_dir
         tests_dir = self.workspace_dir / "tests"

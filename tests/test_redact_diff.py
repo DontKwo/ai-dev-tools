@@ -5,7 +5,7 @@ from unittest.mock import patch, MagicMock
 
 # Add scripts directory to path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
-import redact_diff
+from adt.context import redact_diff
 
 
 class TestRedactDiff(unittest.TestCase):

@@ -11,23 +11,23 @@ import unittest
 from unittest.mock import patch
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPO_ROOT / "scripts"))
+sys.path.insert(0, str(REPO_ROOT / "src"))
 
-import model3d_tool  # noqa: E402
-from cli import COMMAND_ALIASES, COMMAND_MAP  # noqa: E402
+from adt.tools import model3d_tool  # noqa: E402
+from adt.cli.main import COMMAND_ALIASES, COMMAND_MAP  # noqa: E402
 
 
 class TestModel3DTool(unittest.TestCase):
     """Test suite for unified 3D modeling, CAD, and Three.js viewer bridge."""
 
     def test_cli_registration_and_wrappers_exist(self) -> None:
-        self.assertEqual(COMMAND_MAP.get("3d"), "model3d_tool.py")
+        self.assertEqual(COMMAND_MAP.get("3d"), "adt.tools.model3d_tool")
         self.assertEqual(COMMAND_ALIASES.get("sculta"), "3d")
         self.assertEqual(COMMAND_ALIASES.get("cad"), "3d")
         self.assertEqual(COMMAND_ALIASES.get("stl"), "3d")
         self.assertEqual(COMMAND_ALIASES.get("threejs"), "3d")
-        self.assertTrue((REPO_ROOT / "bin" / "ai3d").is_file())
-        self.assertTrue((REPO_ROOT / "bin" / "ai3d.cmd").is_file())
+        self.assertTrue((REPO_ROOT / "bin" / "adt").is_file())
+        self.assertTrue((REPO_ROOT / "bin" / "adt.cmd").is_file())
 
     def test_normalize_sculta_source_strips_bom_and_crlf(self) -> None:
         raw = '\ufeffunits("mm")\r\npart = box(10, 10, 5)\r\n'
@@ -43,13 +43,11 @@ class TestModel3DTool(unittest.TestCase):
             with patch.dict("os.environ", {"SCULTA_BIN": str(fake_bin)}):
                 self.assertEqual(model3d_tool.find_sculta_command(), [str(fake_bin)])
 
-        with patch.dict("os.environ", {"SCULTA_BIN": ""}), patch(
-            "model3d_tool.shutil.which", side_effect=lambda name: "/usr/bin/sculta" if name == "sculta" else None
+        with patch.dict("os.environ", {"SCULTA_BIN": ""}), patch("adt.tools.model3d_tool.shutil.which", side_effect=lambda name: "/usr/bin/sculta" if name == "sculta" else None
         ):
             self.assertEqual(model3d_tool.find_sculta_command(), ["/usr/bin/sculta"])
 
-        with patch.dict("os.environ", {"SCULTA_BIN": ""}), patch(
-            "model3d_tool.shutil.which", side_effect=lambda name: "/usr/bin/npx" if name == "npx" else None
+        with patch.dict("os.environ", {"SCULTA_BIN": ""}), patch("adt.tools.model3d_tool.shutil.which", side_effect=lambda name: "/usr/bin/npx" if name == "npx" else None
         ):
             self.assertEqual(model3d_tool.find_sculta_command(), ["/usr/bin/npx", "-y", "sculta-3d"])
 
@@ -78,7 +76,7 @@ class TestModel3DTool(unittest.TestCase):
         self.assertIn("BoxGeometry(1, 1, 1)", default_html)
 
     def test_mcp_snippets_structure(self) -> None:
-        with patch("model3d_tool.shutil.which", return_value=None):
+        with patch("adt.tools.model3d_tool.shutil.which", return_value=None):
             snippets = model3d_tool.build_mcp_snippets()
         self.assertIn("mcpServers", snippets)
         self.assertIn("sculta", snippets["mcpServers"])
@@ -94,7 +92,8 @@ class TestModel3DTool(unittest.TestCase):
             self.assertIn("STLLoader", out_html.read_text(encoding="utf-8"))
 
         res = subprocess.run(
-            [sys.executable, str(REPO_ROOT / "scripts" / "model3d_tool.py"), "doctor", "--json"],
+            [sys.executable, "-m", "adt.tools.model3d_tool", "doctor", "--json"],
+            env={**__import__("os").environ, "PYTHONPATH": str(REPO_ROOT / "src")},
             capture_output=True,
             text=True,
             check=False,
@@ -106,15 +105,14 @@ class TestModel3DTool(unittest.TestCase):
         self.assertTrue(parsed["threejs_html_ready"])
 
     def test_sculta_eval_missing_binary_and_missing_file_errors(self) -> None:
-        with patch("model3d_tool.find_sculta_command", return_value=None):
+        with patch("adt.tools.model3d_tool.find_sculta_command", return_value=None):
             self.assertEqual(model3d_tool.main(["sculta", "-s", "a = box(1, 1, 1)"]), 1)
-        with patch("model3d_tool.find_sculta_command", return_value=["sculta"]):
+        with patch("adt.tools.model3d_tool.find_sculta_command", return_value=["sculta"]):
             self.assertEqual(model3d_tool.main(["sculta", "nonexistent_missing_script.sculta"]), 1)
 
     def test_sculta_eval_multiple_outputs_dispatches_per_out(self) -> None:
         fake_res = subprocess.CompletedProcess(args=[], returncode=0)
-        with patch("model3d_tool.find_sculta_command", return_value=["sculta"]), patch(
-            "model3d_tool.subprocess.run", return_value=fake_res
+        with patch("adt.tools.model3d_tool.find_sculta_command", return_value=["sculta"]), patch("adt.tools.model3d_tool.subprocess.run", return_value=fake_res
         ) as mock_run:
             rc = model3d_tool.main(
                 ["sculta", "-s", "a = box(1,1,1)", "--out", "a.stl", "--out", "a.step", "--render", "a.png"]

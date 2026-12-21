@@ -14,9 +14,11 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from scripts import configure, configure_plan, configure_registry
-from scripts.capture_screenshots import find_headless_browser
-from scripts.setup_gui import SetupGuiModel, SetupGuiServer
+from adt.sync import configure
+from adt.sync import configure_plan
+from adt.sync import configure_registry
+from adt.tools.capture_screenshots import find_headless_browser
+from adt.tools.setup_gui import SetupGuiModel, SetupGuiServer
 from tests.cdp_browser import CdpBrowser
 
 

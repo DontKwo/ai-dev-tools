@@ -7,8 +7,8 @@ from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts.redact_diff import redact_diff_content
-from scripts.token_budget import (
+from adt.context.redact_diff import redact_diff_content
+from adt.context.token_budget import (
     CHARS_PER_TOKEN,
     analyze_file,
     estimate_tokens,

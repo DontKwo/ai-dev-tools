@@ -14,12 +14,12 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from mcp import server as mcp_server
-from scripts import __version__
+from adt.mcp import server as mcp_server
+from adt import __version__
 
 
 class TestVersionConsistency(unittest.TestCase):
-    """Ensure scripts.__version__ is the single source of truth across manifests."""
+    """Ensure adt.__version__ is the single source of truth across manifests."""
 
     def test_semver_format(self) -> None:
         self.assertRegex(__version__, r"^\d+\.\d+\.\d+$")
@@ -33,7 +33,7 @@ class TestVersionConsistency(unittest.TestCase):
         deps = project.get("dependencies", [])
         self.assertFalse(any("tomli" in str(dep) for dep in deps))
         dynamic_attr = pyproject["tool"]["setuptools"]["dynamic"]["version"]["attr"]
-        self.assertEqual(dynamic_attr, "scripts.__version__")
+        self.assertEqual(dynamic_attr, "adt.__version__")
 
     def test_plugin_json_matches_version(self) -> None:
         plugin = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))

@@ -8,11 +8,11 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPO_ROOT / "scripts"))
+sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from scripts.utils import IS_WINDOWS  # noqa: 12
+from adt.utils import IS_WINDOWS  # noqa: 12
 
-from configure import (
+from adt.sync.configure import (
     SKILL_BUNDLES,
     PlannedAction,
     ask_user_plan_confirmation,
@@ -44,7 +44,7 @@ class TestConfigure(unittest.TestCase):
 
     def test_get_tool_definitions(self) -> None:
         # get_user_home is already patched in setUp, but need to patch it for the actual configure module scope
-        with patch("configure.get_user_home", return_value=self.mock_home):
+        with patch("adt.sync.configure.get_user_home", return_value=self.mock_home):
             defs = get_tool_definitions(self.mock_ws)
         expected_tools = ["claude", "cursor", "cline", "antigravity", "codex", "windsurf", "copilot", "aider"]
         for tool in expected_tools:
@@ -62,13 +62,13 @@ class TestConfigure(unittest.TestCase):
         # Verify global paths use the home dir
         self.assertTrue(any(str(self.mock_home) in str(p) for p in cursor_def["global_paths"]))
 
-    @patch("configure.calc_linter_command", return_value="uv run python linter.py")
+    @patch("adt.sync.configure.calc_linter_command", return_value="uv run python linter.py")
     def test_build_instructions(self, mock_calc: MagicMock) -> None:
         mock_template = MagicMock()
         mock_template.read_text.return_value = "Linter: {{LINTER_COMMAND}}\nEng Rules: {{ENGINEERING_RULES_PATH}}\nPy Rules: {{PYTHON_RULES_PATH}}\n"
 
-        with patch("configure.TEMPLATE_PATH", mock_template):
-            with patch("configure.format_command_path", side_effect=lambda x: str(x).replace("/workspace/", "rel/") if "workspace" in str(x) else str(x)):
+        with patch("adt.sync.configure.TEMPLATE_PATH", mock_template):
+            with patch("adt.sync.configure.format_command_path", side_effect=lambda x: str(x).replace("/workspace/", "rel/") if "workspace" in str(x) else str(x)):
                 content = build_instructions()
         mock_calc.assert_called()
         self.assertIn("Linter: uv run python linter.py", content)
@@ -77,8 +77,8 @@ class TestConfigure(unittest.TestCase):
         self.assertNotIn("{{PYTHON_RULES_PATH}}", content)
 
         frontmatter = "---\nfrontmatter\n---\n"
-        with patch("configure.TEMPLATE_PATH", mock_template):
-            with patch("configure.format_command_path", side_effect=lambda x: str(x)):
+        with patch("adt.sync.configure.TEMPLATE_PATH", mock_template):
+            with patch("adt.sync.configure.format_command_path", side_effect=lambda x: str(x)):
                 content_with_fm = build_instructions(frontmatter)
         self.assertTrue(content_with_fm.startswith(frontmatter))
         self.assertIn("Linter: uv run python linter.py", content_with_fm)
@@ -111,7 +111,7 @@ class TestConfigure(unittest.TestCase):
         claude_mcp_path_desktop.parent.mkdir(parents=True)
         claude_mcp_path_desktop.write_text(json.dumps({"mcpServers": {"other-claude": {"command": "dummy"}}}), encoding="utf-8")
 
-        with patch("configure.get_user_home", return_value=self.mock_home):
+        with patch("adt.sync.configure.get_user_home", return_value=self.mock_home):
             configure_mcp_servers(
                 repo_root=self.mock_repo,
                 scope="both",
@@ -149,7 +149,7 @@ class TestConfigure(unittest.TestCase):
         self.assertIn("command", data_claude_desktop["mcpServers"]["ai-dev-tools"])
 
         # Test remove functionality
-        with patch("configure.get_user_home", return_value=self.mock_home):
+        with patch("adt.sync.configure.get_user_home", return_value=self.mock_home):
             configure_mcp_servers(
                 repo_root=self.mock_repo,
                 scope="both",
@@ -218,7 +218,7 @@ class TestConfigure(unittest.TestCase):
         claude_md.write_text("# Existing Header\n", encoding="utf-8")
         install_file(claude_md, "# Managed Body\n", default_action="append")
 
-        with patch("configure.get_user_home", return_value=self.mock_home):
+        with patch("adt.sync.configure.get_user_home", return_value=self.mock_home):
             remove_tool_targets(["claude", "cursor"], "workspace", self.mock_ws)
 
         self.assertFalse(mdc_file.exists())
@@ -235,7 +235,7 @@ class TestConfigure(unittest.TestCase):
         self.assertIn("# Managed", text)
 
     def test_create_setup_plan(self) -> None:
-        with patch("configure.get_user_home", return_value=self.mock_home):
+        with patch("adt.sync.configure.get_user_home", return_value=self.mock_home):
             plan = create_setup_plan(
                 repo_root=self.mock_repo,
                 selected_tools=["claude"],
@@ -339,7 +339,7 @@ class TestConfigure(unittest.TestCase):
                 metadata={"frontmatter": "", "default_action": "append"},
             ),
         ]
-        with patch("configure.calc_linter_command", return_value="aitools lint"):
+        with patch("adt.sync.configure.calc_linter_command", return_value="aitools lint"):
             execute_setup_plan(plan, self.mock_ws, action="append", dry_run=False)
         self.assertTrue(target_rule.exists())
         self.assertIn("<!-- BEGIN AI-DEV-TOOLS -->", target_rule.read_text(encoding="utf-8"))
@@ -382,7 +382,7 @@ class TestConfigure(unittest.TestCase):
     def test_detect_installed_tools(self) -> None:
         (self.mock_ws / "CLAUDE.md").touch()
         (self.mock_ws / ".cursorrules").touch()
-        with patch("configure.get_user_home", return_value=self.mock_home):
+        with patch("adt.sync.configure.get_user_home", return_value=self.mock_home):
             detected = detect_installed_tools(self.mock_ws)
         self.assertIn("claude", detected)
         self.assertIn("cursor", detected)
@@ -411,7 +411,7 @@ class TestConfigure(unittest.TestCase):
         self.assertEqual(len(git_actions), 1)
         self.assertEqual(git_actions[0].title, "Git Pre-Commit Hook")
 
-    @patch("install_hooks.install_hook")
+    @patch("adt.sync.install_hooks.install_hook")
     def test_execute_setup_plan_git_hook(self, mock_install_hook: MagicMock) -> None:
         plan = [
             PlannedAction(

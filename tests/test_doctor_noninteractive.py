@@ -15,7 +15,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from scripts import doctor
+from adt.cli import doctor
 
 
 class TestDoctorNonInteractive(unittest.TestCase):
@@ -46,11 +46,11 @@ class TestDoctorNonInteractive(unittest.TestCase):
         fake_stdin.isatty.return_value = isatty
 
         with (
-            patch("scripts.doctor.get_user_home", return_value=self.home),
-            patch("scripts.doctor.get_all_config_paths", return_value=[("Claude Code", self.claude_cfg)]),
-            patch("scripts.doctor.check_installed_skills", return_value={}),
-            patch("scripts.doctor.check_ci_workflows", return_value={"has_workflows": False, "warnings": [], "ok": []}),
-            patch("scripts.doctor.check_git_tracking", return_value={"has_git": False, "is_repo": False, "has_tracking": False, "branch": ""}),
+            patch("adt.cli.doctor.get_user_home", return_value=self.home),
+            patch("adt.cli.doctor.get_all_config_paths", return_value=[("Claude Code", self.claude_cfg)]),
+            patch("adt.cli.doctor.check_installed_skills", return_value={}),
+            patch("adt.cli.doctor.check_ci_workflows", return_value={"has_workflows": False, "warnings": [], "ok": []}),
+            patch("adt.cli.doctor.check_git_tracking", return_value={"has_git": False, "is_repo": False, "has_tracking": False, "branch": ""}),
             patch("sys.stdin", fake_stdin),
             redirect_stdout(buf),
         ):
@@ -102,11 +102,11 @@ class TestDoctorNonInteractive(unittest.TestCase):
         fake_stdin = MagicMock()
         fake_stdin.isatty.return_value = False
         with (
-            patch("scripts.doctor.get_user_home", return_value=self.home),
-            patch("scripts.doctor.get_all_config_paths", return_value=[("Claude Code", self.claude_cfg)]),
-            patch("scripts.doctor.check_installed_skills", return_value={}),
-            patch("scripts.doctor.check_ci_workflows", return_value={"has_workflows": False, "warnings": [], "ok": []}),
-            patch("scripts.doctor.check_git_tracking", return_value={"has_git": False, "is_repo": False, "has_tracking": False, "branch": ""}),
+            patch("adt.cli.doctor.get_user_home", return_value=self.home),
+            patch("adt.cli.doctor.get_all_config_paths", return_value=[("Claude Code", self.claude_cfg)]),
+            patch("adt.cli.doctor.check_installed_skills", return_value={}),
+            patch("adt.cli.doctor.check_ci_workflows", return_value={"has_workflows": False, "warnings": [], "ok": []}),
+            patch("adt.cli.doctor.check_git_tracking", return_value={"has_git": False, "is_repo": False, "has_tracking": False, "branch": ""}),
             patch("sys.stdin", fake_stdin),
             redirect_stdout(buf),
         ):

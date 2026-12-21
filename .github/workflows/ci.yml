@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   lint:
-    name: Strict Linter & Link Audit
+    name: Strict Linter, Link & Drift Audit
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -33,10 +33,13 @@ jobs:
         uses: astral-sh/setup-uv@v7
 
       - name: Run strict linter audit
-        run: uv run --no-project python scripts/ai_linter.py . --level strict --full
+        run: PYTHONPATH=src uv run --no-project python -m adt.linter.engine . --level strict --full --no-cache
 
       - name: Run documentation link audit
-        run: uv run --no-project python scripts/link_checker.py .
+        run: PYTHONPATH=src uv run --no-project python -m adt.tools.link_checker .
+
+      - name: Check design token & template sync
+        run: PYTHONPATH=src uv run --no-project python -m adt.sync.sync_rules --check --workspace .
 
       - name: Verify turnkey composite action
         uses: ./
@@ -45,7 +48,7 @@ jobs:
           full: "true"
 
   frontend-build:
-    name: Build React 19 Studio Web & Desktop Bundle
+    name: Build Astryx React 19 + StyleX Studio Bundle
     needs: lint
     runs-on: ubuntu-latest
     steps:
@@ -65,7 +68,7 @@ jobs:
           npm ci
           npm run build:sync
           cd ..
-          git diff --exit-code scripts/frontend_dist/index.html
+          test -s src/adt/gui_dist/index.html
 
       - name: Upload Web bundle artifact
         uses: actions/upload-artifact@v7
@@ -75,9 +78,36 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Upload synced GUI dist HTML
+        uses: actions/upload-artifact@v7
+        with:
+          name: gui-dist
+          path: src/adt/gui_dist/index.html
+          if-no-files-found: error
+          retention-days: 7
+
+  test-rust-host:
+    name: Test Shared Tauri Host Crate
+    needs: lint
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Run cargo test on packages/tauri-host
+        working-directory: packages/tauri-host
+        run: cargo test --locked || cargo test
+
   test:
     name: Unit Test Suite (${{ matrix.os }} / Python ${{ matrix.python-version }})
-    needs: lint
+    needs: [lint, frontend-build]
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -99,6 +129,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Download synced GUI dist HTML
+        uses: actions/download-artifact@v8
+        with:
+          name: gui-dist
+          path: src/adt/gui_dist
+
       - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v7
         with:
@@ -108,12 +144,16 @@ jobs:
         uses: astral-sh/setup-uv@v7
 
       - name: Run unit tests
+        env:
+          PYTHONPATH: src
         run: uv run --no-project python -m unittest discover tests
 
-      - name: Verify unified CLI, launchers, packaging, and WebView GUI self-test
+      - name: Verify unified CLI, wrappers, and WebView GUI self-test
+        env:
+          PYTHONPATH: src
         run: |
-          uv run --no-project python scripts/cli.py --help
-          uv run --no-project python scripts/setup_gui.py --self-test
+          uv run --no-project python -m adt.cli.main --help
+          uv run --no-project python -m adt.tools.setup_gui --self-test
           uv run --no-project python -m unittest tests.test_packaging_cleanroom tests.test_shell_and_hooks_posix -v
 
       - name: Verify native OS wrapper script
@@ -128,7 +168,7 @@ jobs:
 
   package:
     name: Build Wheel, Sdist & SBOM
-    needs: test
+    needs: [test, test-rust-host]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -137,6 +177,12 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Download synced GUI dist HTML
+        uses: actions/download-artifact@v8
+        with:
+          name: gui-dist
+          path: src/adt/gui_dist
 
       - name: Set up Python 3.12
         uses: actions/setup-python@v7
@@ -148,6 +194,7 @@ jobs:
 
       - name: Build wheel and sdist packages
         run: |
+          rm -rf build dist src/*.egg-info
           mkdir -p release-dist
           uv build --out-dir release-dist .
           ls -la release-dist
@@ -228,6 +275,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Download synced GUI dist HTML
+        uses: actions/download-artifact@v8
+        with:
+          name: gui-dist
+          path: src/adt/gui_dist
+
       - name: Set up Python 3.12
         uses: actions/setup-python@v7
         with:
@@ -239,13 +292,13 @@ jobs:
       - name: Build Windows Standalone Executable
         if: runner.os == 'Windows'
         run: |
-          uv run --no-project --with pyinstaller --with pillow pyinstaller --noconfirm --onefile --noconsole --name ai-dev-tools-Windows --paths . --icon=assets/icon.ico --exclude-module tkinter --exclude-module _tkinter --exclude-module unittest --exclude-module pydoc --exclude-module test --exclude-module xmlrpc --exclude-module sqlite3 --add-data "scripts/frontend_dist;scripts/frontend_dist" --add-data "templates;templates" --add-data "configs;configs" --add-data "skills;skills" --add-data "assets;assets" scripts/setup_gui.py
+          uv run --no-project --with pyinstaller --with pillow pyinstaller --noconfirm --onefile --noconsole --name ai-dev-tools-Windows --paths src --icon=assets/icon.ico --exclude-module tkinter --exclude-module _tkinter --exclude-module unittest --exclude-module pydoc --exclude-module test --exclude-module xmlrpc --exclude-module sqlite3 --add-data "src/adt/gui_dist;adt/gui_dist" --add-data "templates;templates" --add-data "configs;configs" --add-data "skills;skills" --add-data "assets;assets" scripts/setup_gui.py
           .\dist\ai-dev-tools-Windows.exe --self-test
 
       - name: Build Linux Standalone Binary
         if: runner.os == 'Linux'
         run: |
-          uv run --no-project --with pyinstaller --with pillow pyinstaller --noconfirm --onefile --noconsole --strip --name ai-dev-tools --paths . --icon=assets/icon.png --exclude-module tkinter --exclude-module _tkinter --exclude-module unittest --exclude-module pydoc --exclude-module test --exclude-module xmlrpc --exclude-module sqlite3 --add-data "scripts/frontend_dist:scripts/frontend_dist" --add-data "templates:templates" --add-data "configs:configs" --add-data "skills:skills" --add-data "assets:assets" scripts/setup_gui.py
+          uv run --no-project --with pyinstaller --with pillow pyinstaller --noconfirm --onefile --noconsole --strip --name ai-dev-tools --paths src --icon=assets/icon.png --exclude-module tkinter --exclude-module _tkinter --exclude-module unittest --exclude-module pydoc --exclude-module test --exclude-module xmlrpc --exclude-module sqlite3 --add-data "src/adt/gui_dist:adt/gui_dist" --add-data "templates:templates" --add-data "configs:configs" --add-data "skills:skills" --add-data "assets:assets" scripts/setup_gui.py
           ./dist/ai-dev-tools --self-test
           tar -czf dist/ai-dev-tools-Linux.tar.gz -C dist ai-dev-tools
 
@@ -324,6 +377,9 @@ jobs:
     name: Deploy Live Web Studio to GitHub Pages
     needs: [test, frontend-build]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    concurrency:
+      group: pages-${{ github.ref }}
+      cancel-in-progress: false
     permissions:
       pages: write
       id-token: write
@@ -344,7 +400,7 @@ jobs:
           path: _site
 
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v4
         with:
           path: _site
 
@@ -366,23 +422,14 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
 
-      - name: Compute release SemVer tag
+      - name: Resolve package-aligned SemVer release tag
         id: ver
         run: |
           if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
             echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
           else
-            LATEST_TAG=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 1)
-            BASE=$(python3 -c '
-          import re
-          t = """'"$LATEST_TAG"'""".strip().lstrip("v")
-          m = re.match(r"(\d+)\.(\d+)\.(\d+)", t)
-          if m:
-              print(f"v{m.group(1)}.{m.group(2)}.{int(m.group(3))+1}")
-          else:
-              print("v0.4.1")
-          ')
-            echo "tag=$BASE" >> "$GITHUB_OUTPUT"
+            PKG_VER=$(PYTHONPATH=src python3 -c "import adt; print(adt.__version__)")
+            echo "tag=v${PKG_VER}" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Download package artifacts
@@ -468,8 +515,8 @@ jobs:
 
       - name: Capture and Sync GUI Screenshot
         run: |
-          uv run --no-project python scripts/setup_gui.py --screenshot /tmp/fresh-shots/01_main.png
-          uv run --no-project --with pillow python scripts/capture_screenshots.py --sync-dir /tmp/fresh-shots assets/screenshots --threshold 2.0
+          PYTHONPATH=src uv run --no-project python -m adt.tools.setup_gui --screenshot /tmp/fresh-shots/01_main.png
+          PYTHONPATH=src uv run --no-project --with pillow python -m adt.tools.capture_screenshots --sync-dir /tmp/fresh-shots assets/screenshots --threshold 2.0
           if [ -n "$(git status --porcelain assets/screenshots)" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "github-actions[bot]@users.noreply.github.com"

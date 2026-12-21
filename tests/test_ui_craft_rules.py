@@ -7,10 +7,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.ai_linter import scan_file
-from scripts.ui_config import UiConfig
-from scripts.ui_engine import evaluate_evidence_rules
-from scripts.ui_models import A11yFindingRecord, ControlRecord, LatencySampleRecord, UiEvidence, UiManifest
+from adt.linter.engine import scan_file
+from adt.linter.ui_config import UiConfig
+from adt.linter.ui_engine import evaluate_evidence_rules
+from adt.linter.ui_models import A11yFindingRecord, ControlRecord, LatencySampleRecord, UiEvidence, UiManifest
 
 
 class TestUiCraftAndSlopRules(unittest.TestCase):

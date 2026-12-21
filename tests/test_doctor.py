@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch, MagicMock
 
-from scripts.doctor import (
+from adt.cli.doctor import (
     check_ci_workflows,
     check_git_tracking,
     check_installed_skills,
@@ -115,14 +115,14 @@ class TestDoctor(unittest.TestCase):
         self.assertFalse(info["command_valid"])
         self.assertFalse(info["script_valid"])
 
-    @patch("scripts.doctor.shutil.which")
+    @patch("adt.cli.doctor.shutil.which")
     def test_check_git_tracking_no_git(self, mock_which: MagicMock) -> None:
         mock_which.return_value = None
         info = check_git_tracking(self.root)
         self.assertFalse(info["has_git"])
 
-    @patch("scripts.doctor.shutil.which")
-    @patch("scripts.doctor.subprocess.run")
+    @patch("adt.cli.doctor.shutil.which")
+    @patch("adt.cli.doctor.subprocess.run")
     def test_check_git_tracking_not_repo(self, mock_run: MagicMock, mock_which: MagicMock) -> None:
         mock_which.return_value = "/usr/bin/git"
         mock_run.side_effect = subprocess.CalledProcessError(128, "git")
@@ -130,8 +130,8 @@ class TestDoctor(unittest.TestCase):
         self.assertTrue(info["has_git"])
         self.assertFalse(info["is_repo"])
 
-    @patch("scripts.doctor.shutil.which")
-    @patch("scripts.doctor.subprocess.run")
+    @patch("adt.cli.doctor.shutil.which")
+    @patch("adt.cli.doctor.subprocess.run")
     def test_check_git_tracking_no_remote(self, mock_run: MagicMock, mock_which: MagicMock) -> None:
         mock_which.return_value = "/usr/bin/git"
 
@@ -149,8 +149,8 @@ class TestDoctor(unittest.TestCase):
         self.assertFalse(info["has_tracking"])
         self.assertEqual(info["branch"], "")
 
-    @patch("scripts.doctor.shutil.which")
-    @patch("scripts.doctor.subprocess.run")
+    @patch("adt.cli.doctor.shutil.which")
+    @patch("adt.cli.doctor.subprocess.run")
     def test_check_git_tracking_success(self, mock_run: MagicMock, mock_which: MagicMock) -> None:
         mock_which.return_value = "/usr/bin/git"
 
@@ -180,7 +180,7 @@ class TestDoctor(unittest.TestCase):
         self.assertEqual(info["requires_python"], "")
         self.assertTrue(info["meets_req"])
 
-    @patch("scripts.doctor.sys.version_info")
+    @patch("adt.cli.doctor.sys.version_info")
     def test_check_python_version_meets_req(self, mock_version: MagicMock) -> None:
         mock_version.major = 3
         mock_version.minor = 10
@@ -193,7 +193,7 @@ class TestDoctor(unittest.TestCase):
         self.assertEqual(info["requires_python"], ">=3.9")
         self.assertTrue(info["meets_req"])
 
-    @patch("scripts.doctor.sys.version_info")
+    @patch("adt.cli.doctor.sys.version_info")
     def test_check_python_version_fails_req(self, mock_version: MagicMock) -> None:
         mock_version.major = 3
         mock_version.minor = 8

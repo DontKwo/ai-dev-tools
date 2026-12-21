@@ -50,7 +50,7 @@ Open the browser studio directly or install the native CLI/desktop app locally:
 | uv CLI (Python 3.11+) | `uv tool install git+https://github.com/DontKwo/ai-dev-tools` |
 | pipx CLI | `pipx install git+https://github.com/DontKwo/ai-dev-tools` |
 
-Check with `adt --help` and update with `uv tool upgrade ai-dev-tools`. Install as an isolated tool (separate from shared environments) so top-level `scripts` and `mcp` modules stay isolated.
+Check with `adt --help` and update with `uv tool upgrade adt-cli`. Wheels ship only the canonical `adt` namespace with top-level `scripts` and `mcp` excluded.
 
 ## Screenshots
 
@@ -75,7 +75,7 @@ Existing rule files keep `.bak` backups on overwrite and restore cleanly via `ad
 | Raw `ruff` / `eslint` | None | Code syntax/style only | None | None |
 | Hand-maintained `.cursorrules` | Manual copy per tool | None | None | None |
 
-Planned next: [PyPI `adt-cli` namespace migration (#14)](https://github.com/DontKwo/ai-dev-tools/issues/14) and [canonical `adt` package layout (#15)](https://github.com/DontKwo/ai-dev-tools/issues/15).
+Architecture updates shipped in v0.5.0: [PyPI `adt-cli` namespace (#14)](https://github.com/DontKwo/ai-dev-tools/issues/14) and [canonical `adt` package layout (#15)](https://github.com/DontKwo/ai-dev-tools/issues/15).
 
 Everything I build here is vibe-coded with AI coding agents, and I test that it all works.
 

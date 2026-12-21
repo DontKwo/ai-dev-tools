@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
-from schema_validator import validate_type, validate_schema, validate_json_file
+from adt.tools.schema_validator import validate_type, validate_schema, validate_json_file
 
 
 class TestSchemaValidator(unittest.TestCase):

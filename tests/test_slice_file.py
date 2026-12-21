@@ -6,8 +6,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts import slice_file
-from scripts.slice_file import get_file_slice
+from adt.context import slice_file
+from adt.context.slice_file import get_file_slice
 
 
 class TestSliceFile(unittest.TestCase):

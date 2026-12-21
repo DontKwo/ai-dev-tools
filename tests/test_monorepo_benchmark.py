@@ -16,7 +16,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from scripts import ai_linter, code_review_graph  # noqa: 12
+from adt.linter import engine as ai_linter
+from adt.context import code_review_graph  # noqa: 12
 
 
 def _init_git_repo(repo_dir: Path) -> None:
@@ -238,7 +239,7 @@ def create_synthetic_monorepo(root_dir: Path, modules_per_lang: int = 20) -> dic
 def _run_linter(repo_dir: Path, report_file: Path, cache_file: Path, extra_args: list[str]) -> tuple[int, float, str]:
     argv = ["ai_linter.py", str(repo_dir), "--level", "strict", "--no-ruff", "--report", str(report_file)] + extra_args
     start = time.perf_counter()
-    with patch("scripts.ai_linter.CACHE_PATH", cache_file):
+    with patch("adt.linter.engine.CACHE_PATH", cache_file):
         with patch.object(sys, "argv", argv):
             exit_code = ai_linter.main()
     elapsed = time.perf_counter() - start

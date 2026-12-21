@@ -6,7 +6,7 @@ from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
-import git_summary
+from adt.context import git_summary
 
 
 class TestGitSummary(unittest.TestCase):
@@ -31,21 +31,21 @@ class TestGitSummary(unittest.TestCase):
             result: str = git_summary.run_git_command(Path("repo"), ["status"])
             self.assertEqual(result, "")
 
-    @patch("git_summary.run_git_command")
+    @patch("adt.context.git_summary.run_git_command")
     def test_get_current_branch(self, mock_run_git_command: MagicMock) -> None:
         """Test get_current_branch."""
         mock_run_git_command.return_value = "main"
         result: str = git_summary.get_current_branch(Path("repo"))
         self.assertEqual(result, "main")
 
-    @patch("git_summary.run_git_command")
+    @patch("adt.context.git_summary.run_git_command")
     def test_get_dirty_file_count(self, mock_run_git_command: MagicMock) -> None:
         """Test get_dirty_file_count."""
         mock_run_git_command.return_value = " M file1.py\n?? file2.py"
         result: int = git_summary.get_dirty_file_count(Path("repo"))
         self.assertEqual(result, 2)
 
-    @patch("git_summary.run_git_command")
+    @patch("adt.context.git_summary.run_git_command")
     def test_get_unpushed_commits(self, mock_run_git_command: MagicMock) -> None:
         """Test get_unpushed_commits."""
         mock_run_git_command.return_value = "3"
@@ -57,14 +57,14 @@ class TestGitSummary(unittest.TestCase):
         result: int = git_summary.get_unpushed_commits(Path("repo"), "")
         self.assertEqual(result, 0)
 
-    @patch("git_summary.run_git_command")
+    @patch("adt.context.git_summary.run_git_command")
     def test_get_last_commit_info(self, mock_run_git_command: MagicMock) -> None:
         """Test get_last_commit_info."""
         mock_run_git_command.return_value = "2023-10-25|Initial commit"
         result: dict[str, str] = git_summary.get_last_commit_info(Path("repo"))
         self.assertEqual(result, {"date": "2023-10-25", "message": "Initial commit"})
 
-    @patch("git_summary.run_git_command")
+    @patch("adt.context.git_summary.run_git_command")
     def test_get_last_commit_info_empty(self, mock_run_git_command: MagicMock) -> None:
         """Test get_last_commit_info with empty output."""
         mock_run_git_command.return_value = ""
@@ -106,10 +106,10 @@ class TestGitSummary(unittest.TestCase):
         # Should be sorted, so repo3 comes first (because repo3 < repo1 is True)
         self.assertEqual(result, [repo3, repo1])
 
-    @patch("git_summary.get_current_branch")
-    @patch("git_summary.get_last_commit_info")
-    @patch("git_summary.get_dirty_file_count")
-    @patch("git_summary.get_unpushed_commits")
+    @patch("adt.context.git_summary.get_current_branch")
+    @patch("adt.context.git_summary.get_last_commit_info")
+    @patch("adt.context.git_summary.get_dirty_file_count")
+    @patch("adt.context.git_summary.get_unpushed_commits")
     def test_get_repo_summary(
         self,
         mock_get_unpushed_commits: MagicMock,

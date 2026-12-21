@@ -9,7 +9,7 @@ from typing import Dict, List
 # Ensure proper module resolution by dynamically appending the scripts/ directory
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
-from import_graph import build_dependency_graph, detect_cycles, get_module_name, parse_imports
+from adt.tools.import_graph import build_dependency_graph, detect_cycles, get_module_name, parse_imports
 
 
 class TestImportGraph(unittest.TestCase):

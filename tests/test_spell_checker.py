@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.spell_checker import (
+from adt.tools.spell_checker import (
     check_line_spelling,
     audit_file_native,
     scan_target,

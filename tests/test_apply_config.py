@@ -7,15 +7,15 @@ import unittest
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPO_ROOT / "scripts"))
+sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from apply_config import (
+from adt.sync.apply_config import (
     build_plan_from_config,
     execute_plan,
     format_plan_preview,
     uninstall_configuration,
 )
-from yaml_utils import load_yaml_file
+from adt.yaml_utils import load_yaml_file
 
 
 class TestApplyConfig(unittest.TestCase):

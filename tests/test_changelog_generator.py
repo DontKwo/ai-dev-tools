@@ -6,7 +6,7 @@ from pathlib import Path
 # Add scripts directory to path for imports
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
-from changelog_generator import Commit, parse_commit_message, get_git_commits, categorize_commits, generate_markdown
+from adt.context.changelog_generator import Commit, parse_commit_message, get_git_commits, categorize_commits, generate_markdown
 
 class TestChangelogGenerator(unittest.TestCase):
     def test_parse_commit_message_feat_scope(self) -> None:

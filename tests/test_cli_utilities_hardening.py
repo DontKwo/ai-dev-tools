@@ -15,21 +15,19 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from scripts import (
-    boost_types,
-    check_dependencies,
-    continue_work,
-    deep_dive,
-    diagram_generator,
-    humanizer_tool,
-    memory_tool,
-    prune_dead_code,
-    repo_standardizer,
-    rollback,
-    secret_sanitizer,
-    token_budget,
-    type_coverage,
-)
+from adt.tools import boost_types
+from adt.tools import check_dependencies
+from adt.triage import continue_work
+from adt.triage import deep_dive
+from adt.tools import diagram_generator
+from adt.tools import humanizer_tool
+from adt.context import memory_tool
+from adt.tools import prune_dead_code
+from adt.cli import standardize as repo_standardizer
+from adt.cli import rollback
+from adt.tools import secret_sanitizer
+from adt.context import token_budget
+from adt.tools import type_coverage
 
 
 class TestCliUtilitiesHardening(unittest.TestCase):
@@ -42,10 +40,48 @@ class TestCliUtilitiesHardening(unittest.TestCase):
     def tearDown(self) -> None:
         self.tmp_dir.cleanup()
 
+    _SCRIPT_TO_MODULE = {
+        "fast_search.py": "adt.context.fast_search",
+        "slice_file.py": "adt.context.slice_file",
+        "redact_diff.py": "adt.context.redact_diff",
+        "pack_context.py": "adt.context.pack_context",
+        "token_budget.py": "adt.context.token_budget",
+        "clean_encoding.py": "adt.tools.clean_encoding",
+        "rollback.py": "adt.cli.rollback",
+        "type_coverage.py": "adt.tools.type_coverage",
+        "ast_complexity.py": "adt.tools.ast_complexity",
+        "check_variable_names.py": "adt.tools.check_variable_names",
+        "spell_checker.py": "adt.tools.spell_checker",
+        "todo_finder.py": "adt.tools.todo_finder",
+        "dead_assets.py": "adt.tools.dead_assets",
+        "unused_symbols.py": "adt.tools.unused_symbols",
+        "env_validator.py": "adt.tools.env_validator",
+        "format_tables.py": "adt.tools.format_tables",
+        "schema_validator.py": "adt.tools.schema_validator",
+        "minify_instructions.py": "adt.context.minify_instructions",
+        "git_summary.py": "adt.context.git_summary",
+        "grep_keywords.py": "adt.context.grep_keywords",
+        "dir_overview.py": "adt.context.dir_overview",
+        "import_graph.py": "adt.tools.import_graph",
+        "branch_auditor.py": "adt.context.branch_auditor",
+        "changelog_generator.py": "adt.context.changelog_generator",
+        "benchmark_runner.py": "adt.cli.benchmark",
+        "repo_standardizer.py": "adt.cli.standardize",
+        "check_dependencies.py": "adt.tools.check_dependencies",
+        "secret_sanitizer.py": "adt.tools.secret_sanitizer",
+        "prune_dead_code.py": "adt.tools.prune_dead_code",
+        "boost_types.py": "adt.tools.boost_types",
+        "repo_map.py": "adt.context.repo_map",
+    }
+
     def _run_script(self, script_name: str, args: list[str], cwd: Path | None = None, stdin_text: str | None = None) -> subprocess.CompletedProcess[str]:
+        mod = self._SCRIPT_TO_MODULE.get(script_name, f"adt.tools.{Path(script_name).stem}")
+        env = dict(os.environ)
+        env["PYTHONPATH"] = str(REPO_ROOT / "src") + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
         return subprocess.run(
-            [sys.executable, str(REPO_ROOT / "scripts" / script_name)] + args,
+            [sys.executable, "-m", mod] + args,
             cwd=str(cwd or self.ws),
+            env=env,
             input=stdin_text,
             capture_output=True,
             text=True,

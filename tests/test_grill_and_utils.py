@@ -11,19 +11,19 @@ from unittest.mock import patch
 # Dynamically append scripts directory to sys.path for module resolution
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
-import grill_user
-import utils
+from adt.triage import grill_user
+from adt import utils
 
 
 class TestUtils(unittest.TestCase):
     @patch.dict(os.environ, {"USERPROFILE": "/mock_win_profile", "HOME": "/mock_unix_home"})
-    @patch("utils.IS_WINDOWS", True)
+    @patch("adt.utils.IS_WINDOWS", True)
     def test_get_user_home_windows(self) -> None:
         expected_path = Path("/mock_win_profile")
         self.assertEqual(utils.get_user_home(), expected_path)
 
     @patch.dict(os.environ, {"USERPROFILE": "/mock_win_profile", "HOME": "/mock_unix_home"})
-    @patch("utils.IS_WINDOWS", False)
+    @patch("adt.utils.IS_WINDOWS", False)
     def test_get_user_home_unix(self) -> None:
         expected_path = Path("/mock_unix_home")
         self.assertEqual(utils.get_user_home(), expected_path)

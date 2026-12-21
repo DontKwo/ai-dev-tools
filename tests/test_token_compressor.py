@@ -9,7 +9,7 @@ import sys
 import unittest
 from unittest.mock import patch
 
-from scripts.token_compressor import (
+from adt.context.token_compressor import (
     _compress_git_diff,
     compress_caveman,
     compress_command_output,

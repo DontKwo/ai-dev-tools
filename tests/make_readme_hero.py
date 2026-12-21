@@ -12,7 +12,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from scripts.capture_screenshots import find_headless_browser
+from adt.tools.capture_screenshots import find_headless_browser
 
 SAMPLE = "import os\n\ndef load(path, cache={}):\n    try:\n        return open(path).read()\n    except:\n        pass\n"
 COMMANDS: list[list[str]] = [["lint", ".", "--full"]]

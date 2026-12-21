@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from scripts.pack_context import get_git_diff, get_symbol_map, main, pack_files
+from adt.context.pack_context import get_git_diff, get_symbol_map, main, pack_files
 
 
 class TestPackContext(unittest.TestCase):
@@ -86,8 +86,8 @@ class TestPackContext(unittest.TestCase):
         self.assertIn("content 2", blocks[1])
 
     @patch("sys.stdout", new_callable=io.StringIO)
-    @patch("scripts.pack_context.get_git_diff")
-    @patch("scripts.pack_context.get_symbol_map")
+    @patch("adt.context.pack_context.get_git_diff")
+    @patch("adt.context.pack_context.get_symbol_map")
     @patch("argparse.ArgumentParser.parse_args")
     def test_main_stdout(self, mock_parse_args: MagicMock, mock_get_symbol_map: MagicMock, mock_get_git_diff: MagicMock, mock_stdout: io.StringIO) -> None:
         file1 = self.temp_dir / "f1.txt"

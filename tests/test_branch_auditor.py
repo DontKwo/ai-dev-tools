@@ -6,13 +6,13 @@ from typing import List
 from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
-import branch_auditor
+from adt.context import branch_auditor
 
 
 class TestBranchAuditor(unittest.TestCase):
     """Test suite for the branch auditor script."""
 
-    @patch("branch_auditor.run_git_command")
+    @patch("adt.context.branch_auditor.run_git_command")
     def test_get_default_branch_remote(self, mock_run: MagicMock) -> None:
         """Test getting default branch from remote symbolic ref."""
         mock_run.return_value = "refs/remotes/origin/main"
@@ -20,7 +20,7 @@ class TestBranchAuditor(unittest.TestCase):
         self.assertEqual(result, "main")
         mock_run.assert_called_once_with(["symbolic-ref", "refs/remotes/origin/HEAD"])
 
-    @patch("branch_auditor.run_git_command")
+    @patch("adt.context.branch_auditor.run_git_command")
     def test_get_default_branch_local_fallback(self, mock_run: MagicMock) -> None:
         """Test getting default branch via local branch fallback."""
         def side_effect(args: List[str]) -> str:
@@ -34,7 +34,7 @@ class TestBranchAuditor(unittest.TestCase):
         result: str = branch_auditor.get_default_branch()
         self.assertEqual(result, "master")
 
-    @patch("branch_auditor.run_git_command")
+    @patch("adt.context.branch_auditor.run_git_command")
     def test_get_merged_branches(self, mock_run: MagicMock) -> None:
         """Test getting merged local and remote branches."""
         mock_run.return_value = "  feature-1\n* main\n  remotes/origin/feature-1\n  remotes/origin/HEAD -> origin/main"
@@ -45,7 +45,7 @@ class TestBranchAuditor(unittest.TestCase):
         self.assertNotIn("main", result)
         self.assertNotIn("remotes/origin/HEAD -> origin/main", result)
 
-    @patch("branch_auditor.run_git_command")
+    @patch("adt.context.branch_auditor.run_git_command")
     def test_get_stale_unmerged_branches(self, mock_run: MagicMock) -> None:
         """Test finding stale unmerged branches."""
         stale_date: str = (datetime.now() - timedelta(days=40)).isoformat()
@@ -68,7 +68,7 @@ class TestBranchAuditor(unittest.TestCase):
         self.assertEqual(result[0][0], "stale-branch")
         self.assertTrue(int(result[0][1]) >= 40)
 
-    @patch("branch_auditor.run_git_command")
+    @patch("adt.context.branch_auditor.run_git_command")
     def test_prune_merged_branches(self, mock_run: MagicMock) -> None:
         """Test pruning of merged branches."""
         branches: List[str] = ["feature-a", "remotes/origin/feature-a"]

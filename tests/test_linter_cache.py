@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts import ai_linter
+from adt.linter import engine as ai_linter
 
 
 class TestLinterCache(unittest.TestCase):
@@ -27,12 +27,12 @@ class TestLinterCache(unittest.TestCase):
         self.mock_stdout = self.patcher_stdout.start()
 
         # Patch the cache path in the linter module
-        self.patcher_cache = patch("scripts.ai_linter.CACHE_PATH", self.cache_path)
+        self.patcher_cache = patch("adt.linter.engine.CACHE_PATH", self.cache_path)
         self.patcher_cache.start()
 
         # Patch the calculate report path function so we don't generate junk reports
         self.report_path = self.temp_path / "lint_report.txt"
-        self.patcher_report = patch("scripts.ai_linter.calc_report_path", return_value=self.report_path)
+        self.patcher_report = patch("adt.linter.engine.calc_report_path", return_value=self.report_path)
         self.patcher_report.start()
 
     def tearDown(self) -> None:
@@ -70,13 +70,13 @@ class TestLinterCache(unittest.TestCase):
 
         # First run to populate cache
         with patch.object(sys, "argv", test_args):
-            with patch("scripts.ai_linter.scan_single_file", wraps=ai_linter.scan_single_file) as mock_scan:
+            with patch("adt.linter.engine.scan_single_file", wraps=ai_linter.scan_single_file) as mock_scan:
                 ai_linter.main()
                 mock_scan.assert_called_once_with(str(self.dummy_file))
 
         # Second run should hit cache
         with patch.object(sys, "argv", test_args):
-            with patch("scripts.ai_linter.scan_single_file", wraps=ai_linter.scan_single_file) as mock_scan:
+            with patch("adt.linter.engine.scan_single_file", wraps=ai_linter.scan_single_file) as mock_scan:
                 ai_linter.main()
                 mock_scan.assert_not_called()
 
@@ -86,7 +86,7 @@ class TestLinterCache(unittest.TestCase):
 
         # First run
         with patch.object(sys, "argv", test_args):
-            with patch("scripts.ai_linter.scan_single_file", wraps=ai_linter.scan_single_file) as mock_scan:
+            with patch("adt.linter.engine.scan_single_file", wraps=ai_linter.scan_single_file) as mock_scan:
                 ai_linter.main()
                 mock_scan.assert_called_once_with(str(self.dummy_file))
 
@@ -95,7 +95,7 @@ class TestLinterCache(unittest.TestCase):
 
         # Second run should miss cache due to hash mismatch
         with patch.object(sys, "argv", test_args):
-            with patch("scripts.ai_linter.scan_single_file", wraps=ai_linter.scan_single_file) as mock_scan:
+            with patch("adt.linter.engine.scan_single_file", wraps=ai_linter.scan_single_file) as mock_scan:
                 ai_linter.main()
                 mock_scan.assert_called_once_with(str(self.dummy_file))
 
@@ -110,7 +110,7 @@ class TestLinterCache(unittest.TestCase):
 
         # Second run with --no-cache should re-scan despite unmodified file
         with patch.object(sys, "argv", test_args_no_cache):
-            with patch("scripts.ai_linter.scan_single_file", wraps=ai_linter.scan_single_file) as mock_scan:
+            with patch("adt.linter.engine.scan_single_file", wraps=ai_linter.scan_single_file) as mock_scan:
                 ai_linter.main()
                 mock_scan.assert_called_once_with(str(self.dummy_file))
 
@@ -125,7 +125,7 @@ class TestLinterCache(unittest.TestCase):
         self.cache_path.write_text(json.dumps(cache_data), encoding="utf-8")
 
         with patch.object(sys, "argv", test_args):
-            with patch("scripts.ai_linter.scan_single_file", wraps=ai_linter.scan_single_file) as mock_scan:
+            with patch("adt.linter.engine.scan_single_file", wraps=ai_linter.scan_single_file) as mock_scan:
                 ai_linter.main()
                 mock_scan.assert_called_once_with(str(self.dummy_file))
 
@@ -140,7 +140,7 @@ class TestLinterCache(unittest.TestCase):
         self.cache_path.write_text(json.dumps(cache_data), encoding="utf-8")
 
         with patch.object(sys, "argv", test_args):
-            with patch("scripts.ai_linter.scan_single_file", wraps=ai_linter.scan_single_file) as mock_scan:
+            with patch("adt.linter.engine.scan_single_file", wraps=ai_linter.scan_single_file) as mock_scan:
                 ai_linter.main()
                 mock_scan.assert_called_once_with(str(self.dummy_file))
 

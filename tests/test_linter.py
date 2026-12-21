@@ -3,18 +3,18 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.ai_linter import scan_file, noqa_codes, suppressed, parse_cli_args, LEVEL_RULES
-from scripts.lint_fixer import fix_line, condense_docstrings
-from scripts.repo_map import generate_map
-from scripts.clean_encoding import clean_content
-from scripts.prune_dead_code import find_unused_imports, prune_unused_imports_in_file
-from scripts.boost_types import boost_file
-from scripts.check_dependencies import scan_dependencies
-from scripts.to_markdown import convert_file_to_markdown
-from scripts.redact_diff import redact_diff_content
-from scripts.repo_standardizer import init_repo
-from scripts.repo_standards_rules import detect_repo_standard_issues
-from scripts.rollback import save_checkpoint, restore_checkpoint, list_checkpoints
+from adt.linter.engine import scan_file, noqa_codes, suppressed, parse_cli_args, LEVEL_RULES
+from adt.linter.fixer import fix_line, condense_docstrings
+from adt.context.repo_map import generate_map
+from adt.tools.clean_encoding import clean_content
+from adt.tools.prune_dead_code import find_unused_imports, prune_unused_imports_in_file
+from adt.tools.boost_types import boost_file
+from adt.tools.check_dependencies import scan_dependencies
+from adt.tools.to_markdown import convert_file_to_markdown
+from adt.context.redact_diff import redact_diff_content
+from adt.cli.standardize import init_repo
+from adt.linter.repo_standards_rules import detect_repo_standard_issues
+from adt.cli.rollback import save_checkpoint, restore_checkpoint, list_checkpoints
 
 
 def _scan_code_snippet(code_str: str, suffix: str = ".py") -> list[int]:

@@ -11,9 +11,9 @@ import sys
 import tempfile
 import unittest
 
-from scripts.ai_linter import _check_noqa_in_file, scan_file
-from scripts.linter_catalog import LEGEND
-from scripts.polyglot_rules import detect_polyglot_unused_imports
+from adt.linter.engine import _check_noqa_in_file, scan_file
+from adt.linter.catalog import LEGEND
+from adt.linter.polyglot_rules import detect_polyglot_unused_imports
 
 SAMPLES_ROOT = Path(__file__).resolve().parent / "rule_samples"
 

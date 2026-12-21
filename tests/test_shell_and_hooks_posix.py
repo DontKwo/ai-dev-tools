@@ -14,7 +14,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from scripts import install_hooks
+from adt.sync import install_hooks
 
 
 def _find_posix_sh() -> str | None:
@@ -95,8 +95,8 @@ class TestShellAndHooksPosix(unittest.TestCase):
 
         posix_bins = [b for b in sorted((REPO_ROOT / "bin").glob("*")) if b.suffix != ".cmd"]
         cmd_bins = [b for b in sorted((REPO_ROOT / "bin").glob("*")) if b.suffix == ".cmd"]
-        self.assertEqual(len(posix_bins), 42)
-        self.assertEqual(len(cmd_bins), 42)
+        self.assertEqual(len(posix_bins), 1)
+        self.assertEqual(len(cmd_bins), 1)
 
         for launcher in posix_bins:
             self.assertNotIn(b"\r\n", launcher.read_bytes(), f"{launcher.name} must use LF line endings")
@@ -111,7 +111,9 @@ class TestShellAndHooksPosix(unittest.TestCase):
         spaced_home.mkdir()
         shutil.copy2(REPO_ROOT / "setup.sh", spaced_repo / "setup.sh")
         shutil.copytree(REPO_ROOT / "bin", spaced_repo / "bin")
-        shutil.copytree(REPO_ROOT / "scripts", spaced_repo / "scripts")
+        shutil.copytree(REPO_ROOT / "src", spaced_repo / "src")
+        shutil.copytree(REPO_ROOT / "templates", spaced_repo / "templates")
+        (spaced_repo / "pyproject.toml").write_text('[project]\nname = "adt-cli"\n', encoding="utf-8")
 
         posix_home = _to_posix_path(spaced_home, self.sh_exe or "")
         posix_setup = _to_posix_path(spaced_repo / "setup.sh", self.sh_exe or "")
@@ -122,7 +124,6 @@ class TestShellAndHooksPosix(unittest.TestCase):
 
         local_bin = spaced_home / ".local" / "bin"
         self.assertTrue((local_bin / "adt").exists())
-        self.assertTrue((local_bin / "ailint").exists())
         self.assertFalse((local_bin / "adt.cmd").exists())
 
         # Invoke installed launcher from an unrelated working directory

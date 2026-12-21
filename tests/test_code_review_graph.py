@@ -6,7 +6,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from scripts.code_review_graph import (
+from adt.context.code_review_graph import (
     analyze_blast_radius,
     build_code_graph,
     calculate_risk,

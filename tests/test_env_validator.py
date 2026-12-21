@@ -6,7 +6,7 @@ from pathlib import Path
 # Add scripts directory to sys.path for importing env_validator
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
-from env_validator import parse_line, validate_type, validate_env
+from adt.tools.env_validator import parse_line, validate_type, validate_env
 
 class TestEnvValidator(unittest.TestCase):
     """Test cases for the env validator."""

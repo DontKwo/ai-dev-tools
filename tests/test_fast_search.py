@@ -9,7 +9,7 @@ from pathlib import Path
 from io import StringIO
 from unittest.mock import patch
 
-from scripts.fast_search import main, search_in_file
+from adt.context.fast_search import main, search_in_file
 
 
 class TestFastSearch(unittest.TestCase):

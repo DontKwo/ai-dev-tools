@@ -8,8 +8,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.ai_linter import _check_noqa_in_file, scan_file
-from scripts.linter_prompt_patterns import detect_ci_and_platform_drift
+from adt.linter.engine import _check_noqa_in_file, scan_file
+from adt.linter.prompt_patterns import detect_ci_and_platform_drift
 
 
 class TestPromptPatternRules(unittest.TestCase):

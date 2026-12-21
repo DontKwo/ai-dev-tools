@@ -1,0 +1,12 @@
+[package]
+name = "adt-tauri-host"
+version = "0.5.0"
+edition = "2021"
+license = "MIT"
+description = "Shared Tauri v2 desktop host lifecycle, single-instance lock, Windows console suppression, and headless verification flags."
+repository = "https://github.com/DontKwo/ai-dev-tools"
+
+[dependencies]
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_System_Console"] }

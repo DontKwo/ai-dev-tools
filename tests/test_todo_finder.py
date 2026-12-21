@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
-from todo_finder import TodoItem, scan_file, scan_directory  # noqa: 12, 13
+from adt.tools.todo_finder import TodoItem, scan_file, scan_directory  # noqa: 12, 13
 
 
 class TestTodoFinder(unittest.TestCase):

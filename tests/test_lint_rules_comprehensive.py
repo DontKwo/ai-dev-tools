@@ -11,11 +11,11 @@ import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from scripts.ai_linter import LEVEL_RULES, _check_noqa_in_file, noqa_codes, run_standard_linter, scan_file
-from scripts.polyglot_rules import detect_polyglot_unused_imports
-from scripts.ui_config import UiConfig
-from scripts.ui_engine import evaluate_static_rules
-from scripts.ui_models import UiManifest
+from adt.linter.engine import LEVEL_RULES, _check_noqa_in_file, noqa_codes, run_standard_linter, scan_file
+from adt.linter.polyglot_rules import detect_polyglot_unused_imports
+from adt.linter.ui_config import UiConfig
+from adt.linter.ui_engine import evaluate_static_rules
+from adt.linter.ui_models import UiManifest
 
 
 class TestComprehensiveLintRules(unittest.TestCase):

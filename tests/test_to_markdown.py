@@ -4,7 +4,7 @@ import zipfile
 import zlib
 from pathlib import Path
 
-from scripts.to_markdown import convert_docx_to_md, convert_xlsx_to_md, extract_pdf_fallback
+from adt.tools.to_markdown import convert_docx_to_md, convert_xlsx_to_md, extract_pdf_fallback
 
 class TestExtractPdfFallback(unittest.TestCase):
     def setUp(self) -> None:

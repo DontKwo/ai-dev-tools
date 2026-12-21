@@ -1,0 +1,95 @@
+name: Reusable Tagged Release & SBOM
+
+on:
+  workflow_call:
+    inputs:
+      repo-name:
+        type: string
+        required: true
+      tag-prefix:
+        type: string
+        default: "v"
+      version:
+        type: string
+        required: true
+      sbom-name:
+        type: string
+        required: true
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  release:
+    name: Publish Semantic Release (${{ inputs.tag-prefix }}${{ inputs.version }})
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Download workflow artifacts
+        uses: actions/download-artifact@v8
+        with:
+          path: raw-artifacts
+
+      - name: Stage clean release assets and checksums
+        run: |
+          mkdir -p release-dist
+          find raw-artifacts -type f ! -name "artifact.tar" ! -path "*web-dist*" -exec cp {} release-dist/ \;
+          python3 - <<'PY'
+          import hashlib, json, os
+          from datetime import datetime, timezone
+          from pathlib import Path
+          dist = Path("release-dist")
+          sums = []
+          pkgs = []
+          for p in sorted(dist.iterdir()):
+              if p.is_file() and p.name not in ("SHA256SUMS.txt", "${{ inputs.sbom-name }}"):
+                  digest = hashlib.sha256(p.read_bytes()).hexdigest()
+                  spdx_name = p.name.replace(".", "-")
+                  sums.append(f"{digest}  {p.name}")
+                  pkgs.append({
+                      "name": p.name,
+                      "SPDXID": f"SPDXRef-{spdx_name}",
+                      "downloadLocation": "https://github.com/DontKwo/${{ inputs.repo-name }}",
+                      "filesAnalyzed": False,
+                      "checksums": [{"algorithm": "SHA256", "checksumValue": digest}],
+                      "licenseConcluded": "MIT",
+                  })
+          (dist / "SHA256SUMS.txt").write_text("\n".join(sums) + "\n", encoding="utf-8")
+          sha = os.environ.get("GITHUB_SHA", "local")
+          sbom = {
+              "spdxVersion": "SPDX-2.3",
+              "dataLicense": "CC0-1.0",
+              "SPDXID": "SPDXRef-DOCUMENT",
+              "name": "${{ inputs.repo-name }}",
+              "documentNamespace": f"https://github.com/DontKwo/${{ inputs.repo-name }}/sbom/{sha}",
+              "creationInfo": {
+                  "created": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                  "creators": ["Tool: ci-reusable-release"],
+              },
+              "packages": pkgs,
+          }
+          (dist / "${{ inputs.sbom-name }}").write_text(json.dumps(sbom, indent=2) + "\n", encoding="utf-8")
+          PY
+          ls -la release-dist
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: release-dist/*
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: "${{ inputs.tag-prefix }}${{ inputs.version }}"
+          name: "${{ inputs.repo-name }} ${{ inputs.tag-prefix }}${{ inputs.version }}"
+          prerelease: false
+          make_latest: true
+          generate_release_notes: true
+          files: release-dist/*

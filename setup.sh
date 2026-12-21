@@ -16,15 +16,15 @@ while [ -L "$SOURCE" ]; do
     esac
 done
 SCRIPT_DIR="$(cd -P -- "$(dirname -- "$SOURCE")" && pwd)"
-CONFIGURATOR="$SCRIPT_DIR/scripts/configure.py"
+CONFIGURATOR="-m adt.sync.configure"
 
 run_py() {
     if command -v uv >/dev/null 2>&1; then
-        uv run --no-project python "$@"
+        PYTHONPATH="$SCRIPT_DIR/src${PYTHONPATH:+:$PYTHONPATH}" uv run --no-project PYTHONPATH="$SCRIPT_DIR/src${PYTHONPATH:+:$PYTHONPATH}" python "$@"
     elif command -v python3 >/dev/null 2>&1; then
-        python3 "$@"
+        PYTHONPATH="$SCRIPT_DIR/src${PYTHONPATH:+:$PYTHONPATH}" python3 "$@"
     elif command -v python >/dev/null 2>&1; then
-        python "$@"
+        PYTHONPATH="$SCRIPT_DIR/src${PYTHONPATH:+:$PYTHONPATH}" python "$@"
     else
         echo "[!] ERROR: Neither uv nor Python 3 was found in your PATH." >&2
         exit 1

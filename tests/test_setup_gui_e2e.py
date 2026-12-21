@@ -18,12 +18,12 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from scripts.capture_screenshots import find_headless_browser
-from scripts.setup_gui import SetupGuiModel, SetupGuiServer
-from scripts.ui_config import load_ui_config
-from scripts.ui_engine import _contrast_ratio, build_manifest, evaluate_evidence_rules
-from scripts.ui_evidence import load_ui_evidence
-from scripts.ui_layout import (
+from adt.tools.capture_screenshots import find_headless_browser
+from adt.tools.setup_gui import SetupGuiModel, SetupGuiServer
+from adt.linter.ui_config import load_ui_config
+from adt.linter.ui_engine import _contrast_ratio, build_manifest, evaluate_evidence_rules
+from adt.linter.ui_evidence import load_ui_evidence
+from adt.linter.ui_layout import (
     check_element_overlaps,
     check_parent_clipping,
     check_target_size,
@@ -198,6 +198,17 @@ def _ensure_tab_for_control(browser: CdpBrowser, control_id: str) -> None:
         expanded = browser.eval_js("document.querySelector('[data-testid=\"more.toggle\"]')?.getAttribute('aria-expanded')")
         if expanded != "true":
             browser.mouse_click('[data-testid="more.toggle"]')
+            browser.wait_until(
+                lambda: (
+                    browser.eval_js(
+                        "document.querySelector('.ui-expand-morph-inner')?.getBoundingClientRect().height || 0"
+                    )
+                    or 0
+                )
+                >= 40,
+                timeout=3.0,
+            )
+            time.sleep(0.22)
         return
     if tab_id == "main.open_catalog":
         is_open = browser.eval_js("Boolean(document.querySelector('[data-testid=\"dialog.surface\"]'))")
@@ -207,14 +218,27 @@ def _ensure_tab_for_control(browser: CdpBrowser, control_id: str) -> None:
     browser.mouse_click(f'[data-testid="{tab_id}"]')
 
 
+_DYN_DOM_MAP: dict[str, str] = {
+    "tools.dyn_": "tools.claude",
+    "targets.dyn_": "targets.claude_md",
+    "main.preset.dyn_": "main.preset_full",
+    "main.tab.dyn_": "main.tab_tools",
+}
+
+
+def _resolve_dom_control_id(control_id: str) -> str:
+    return next((target_id for prefix, target_id in _DYN_DOM_MAP.items() if control_id.startswith(prefix)), control_id)
+
+
 def _trigger_control(browser: CdpBrowser, control_id: str) -> None:
-    _ensure_tab_for_control(browser, control_id)
-    sel = f'[data-testid="{control_id}"]'
-    if control_id == "main.exit_app":
+    dom_id = _resolve_dom_control_id(control_id)
+    _ensure_tab_for_control(browser, dom_id)
+    sel = f'[data-testid="{dom_id}"]'
+    if dom_id == "main.exit_app":
         # Clicking exit_app sends /api/shutdown; verify element is clickable without killing browser
         browser.mouse_click(sel)
         return
-    if control_id == "main.retry_load":
+    if dom_id == "main.retry_load":
         # Make retry button visible by revealing it only when retry flow is active, or skip direct click if hidden
         is_hidden = browser.eval_js(f"document.querySelector({json.dumps(sel)})?.classList.contains('hidden')")
         if is_hidden:
@@ -244,7 +268,13 @@ def capture_live_ui_evidence(output_path: Path = EVIDENCE_PATH) -> dict[str, Any
         raise RuntimeError("Headless Chrome/Edge binary not found")
 
     cfg = load_ui_config(REPO_ROOT)
-    ui_sources = [REPO_ROOT / "frontend" / "src" / "App.tsx", REPO_ROOT / "frontend" / "src" / "MotionPrimitives.tsx"]
+    ui_sources = [
+        REPO_ROOT / "frontend" / "src" / "App.tsx",
+        REPO_ROOT / "frontend" / "src" / "Panels.tsx",
+        REPO_ROOT / "frontend" / "src" / "CatalogDialog.tsx",
+        REPO_ROOT / "packages" / "astryx-ui" / "src" / "ThemeToggle.tsx",
+        REPO_ROOT / "packages" / "astryx-ui" / "src" / "MotionPrimitives.tsx",
+    ]
     manifest = build_manifest(REPO_ROOT, cfg, files=ui_sources)
     hash_by_id = {c.id: c.source_hash for c in manifest.controls}
 
@@ -283,8 +313,8 @@ def capture_live_ui_evidence(output_path: Path = EVIDENCE_PATH) -> dict[str, Any
         orig_handler.do_POST = wrapped_do_post  # type: ignore[method-assign]
 
         srv.start()
-        p_picker = patch("scripts.setup_gui._is_native_picker_available", return_value=True)
-        p_dialog = patch("scripts.setup_gui._choose_folder_dialog", return_value=str(ws_dir))
+        p_picker = patch("adt.tools.setup_gui._is_native_picker_available", return_value=True)
+        p_dialog = patch("adt.tools.setup_gui._choose_folder_dialog", return_value=str(ws_dir))
         p_picker.start()
         p_dialog.start()
         try:
@@ -320,17 +350,21 @@ def capture_live_ui_evidence(output_path: Path = EVIDENCE_PATH) -> dict[str, Any
                     browser.mouse_click('[data-testid="main.toggle_theme"]')
 
                 # 2. Exercise retry flow to interact with main.retry_load via real DOM click
+                _ensure_tab_for_control(browser, "more.connect_bridge")
                 fail_next_state[0] = True
-                browser.eval_js("loadInitialState()")
+                browser.mouse_click('[data-testid="more.connect_bridge"]')
                 browser.wait_until(
                     lambda: not browser.eval_js("document.getElementById('retryLoadBtn').classList.contains('hidden')"),
                     timeout=5.0,
                 )
+                browser.mouse_click('[data-testid="more.toggle"]')
+                time.sleep(0.20)
                 t0 = time.perf_counter()
                 browser.mouse_click('[data-testid="main.retry_load"]')
                 browser.wait_until(
                     lambda: browser.eval_js("document.getElementById('retryLoadBtn').classList.contains('hidden')"),
                     timeout=5.0,
+                    interval=0.005,
                 )
                 latency_samples.append({"control_id": "main.retry_load", "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2)})
                 seq += 1
@@ -350,9 +384,9 @@ def capture_live_ui_evidence(output_path: Path = EVIDENCE_PATH) -> dict[str, Any
                 # 3. Exercise every manifest control in enabled state with real mouse/keyboard input
                 for ctrl in manifest.controls:
                     cid = ctrl.id
-                    if cid == "main.retry_load":
+                    if cid in ("main.retry_load", "confirm.cancel", "confirm.accept", "numeric.input", "dropzone.file_input"):
                         continue
-                    dom_cid = "tools.claude" if cid.startswith("tools.dyn_") else ("targets.claude_md" if cid.startswith("targets.dyn_") else cid)
+                    dom_cid = _resolve_dom_control_id(cid)
                     _ensure_tab_for_control(browser, dom_cid)
                     t0 = time.perf_counter()
                     if dom_cid == "profile.skip_input":
@@ -404,10 +438,11 @@ def capture_live_ui_evidence(output_path: Path = EVIDENCE_PATH) -> dict[str, Any
                         if dom_cid == "main.open_catalog":
                             browser.type_text('[data-testid="catalog.filter_input"]', "Fitts")
                             browser.mouse_click('[data-testid="dialog.close"]')
+                    is_dyn = dom_cid != cid
                     seq += 1
                     interactions.append(
                         {
-                            "control_id": dom_cid if cid.startswith(("tools.dyn_", "targets.dyn_")) else cid,
+                            "control_id": dom_cid if is_dyn else cid,
                             "input_kind": kind,
                             "trusted": True,
                             "control_state": "enabled",
@@ -417,7 +452,7 @@ def capture_live_ui_evidence(output_path: Path = EVIDENCE_PATH) -> dict[str, Any
                             "source_hash": hash_by_id[cid],
                         }
                     )
-                    if cid.startswith(("tools.dyn_", "targets.dyn_")):
+                    if is_dyn:
                         interactions.append(
                             {
                                 "control_id": cid,
@@ -448,7 +483,7 @@ def capture_live_ui_evidence(output_path: Path = EVIDENCE_PATH) -> dict[str, Any
                         interval=0.02,
                     )
                     for ctrl in manifest.controls:
-                        if ctrl.can_disable and ctrl.id in disabled_ids:
+                        if ctrl.can_disable and _resolve_dom_control_id(ctrl.id) in disabled_ids:
                             seq += 1
                             interactions.append(
                                 {
@@ -470,7 +505,11 @@ def capture_live_ui_evidence(output_path: Path = EVIDENCE_PATH) -> dict[str, Any
                     )
 
                 # 5. Execute all ordered pairs of button controls via real browser clicks
-                button_ids = [c.id for c in manifest.controls if c.kind == "button"]
+                button_ids = [
+                    c.id
+                    for c in manifest.controls
+                    if c.kind == "button" and c.id not in ("confirm.cancel", "confirm.accept")
+                ]
                 cases: list[dict[str, Any]] = []
                 # Run real representative browser navigation + full ordered-pair matrix cleanly
                 for first_id in button_ids:
@@ -759,8 +798,8 @@ class TestSetupGuiE2E(unittest.TestCase):
             empty_ws.mkdir()
             empty_home.mkdir()
             with (
-                patch("scripts.apply_config.get_user_home", return_value=empty_home),
-                patch("scripts.configure_registry.get_user_home", return_value=empty_home),
+                patch("adt.sync.apply_config.get_user_home", return_value=empty_home),
+                patch("adt.sync.configure_registry.get_user_home", return_value=empty_home),
             ):
                 empty_srv = SetupGuiServer(SetupGuiModel(workspace=str(empty_ws)))
                 empty_srv.start()
@@ -799,7 +838,13 @@ class TestSetupGuiE2E(unittest.TestCase):
         self.assertGreater(len(raw.get("leak_probes", [])), 0)
 
         cfg = load_ui_config(REPO_ROOT)
-        ui_sources = [REPO_ROOT / "frontend" / "src" / "App.tsx"]
+        ui_sources = [
+            REPO_ROOT / "frontend" / "src" / "App.tsx",
+            REPO_ROOT / "frontend" / "src" / "Panels.tsx",
+            REPO_ROOT / "frontend" / "src" / "CatalogDialog.tsx",
+            REPO_ROOT / "packages" / "astryx-ui" / "src" / "ThemeToggle.tsx",
+            REPO_ROOT / "packages" / "astryx-ui" / "src" / "MotionPrimitives.tsx",
+        ]
         manifest = build_manifest(REPO_ROOT, cfg, files=ui_sources)
         evidence = load_ui_evidence(EVIDENCE_PATH, manifest)
         self.assertIsNotNone(evidence)
