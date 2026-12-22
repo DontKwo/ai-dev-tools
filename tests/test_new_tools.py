@@ -5,7 +5,7 @@ from __future__ import annotations
 import unittest
 from pathlib import Path
 
-from scripts.diagram_generator import (
+from adt.tools.diagram_generator import (
     generate_architecture,
     generate_flowchart,
     generate_html_document,
@@ -13,10 +13,10 @@ from scripts.diagram_generator import (
     generate_sequence,
     generate_timeline,
 )
-from scripts.humanizer_tool import audit_ai_tells, clean_ai_tells
-from scripts.memory_tool import get_memory_summary, record_memory, search_memory
-from scripts.token_compressor import compress_caveman
-from scripts.ui_ux_search import (
+from adt.tools.humanizer_tool import audit_ai_tells, clean_ai_tells
+from adt.context.memory_tool import get_memory_summary, record_memory, search_memory
+from adt.context.token_compressor import compress_caveman
+from adt.tools.ui_ux_search import (
     search_all_design_knowledge,
     search_csv_data,
     search_impeccable_verbs,

@@ -5,7 +5,7 @@ from pathlib import Path
 
 # Ensure scripts module is reachable
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
-from unused_symbols import analyze_file
+from adt.tools.unused_symbols import analyze_file
 
 class TestUnusedSymbols(unittest.TestCase):
     def setUp(self) -> None:

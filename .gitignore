@@ -69,5 +69,7 @@ Thumbs.db
 linter_custom.yaml
 frontend/node_modules/
 frontend/dist/
+node_modules/
+target/
 android/app/build/
 android/.gradle/

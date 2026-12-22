@@ -10,14 +10,16 @@ from pathlib import Path
 from unittest.mock import patch
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT / "src") not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT / "src"))
 
 # Append scripts directory for module imports
-sys.path.insert(0, str(REPO_ROOT / "scripts"))
+sys.path.insert(0, str(REPO_ROOT / "src"))
 
-import grill_user
-from configure import build_instructions, get_tool_definitions
-from doctor import check_installed_skills
-from secret_sanitizer import scan_file
+from adt.triage import grill_user
+from adt.sync.configure import build_instructions, get_tool_definitions
+from adt.cli.doctor import check_installed_skills
+from adt.tools.secret_sanitizer import scan_file
 
 
 class TestBehaviorLayer(unittest.TestCase):

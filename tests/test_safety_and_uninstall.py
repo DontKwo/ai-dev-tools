@@ -8,9 +8,9 @@ import unittest
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPO_ROOT / "scripts"))
+sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from apply_config import (
+from adt.sync.apply_config import (
     STATE_MANIFEST_FILE,
     atomic_write_text,
     build_plan_from_config,
@@ -21,8 +21,8 @@ from apply_config import (
     uninstall_configuration,
     validate_workspace_path,
 )
-from lint_fixer import fix_file, rollback_backups
-from yaml_utils import validate_config_schema
+from adt.linter.fixer import fix_file, rollback_backups
+from adt.yaml_utils import validate_config_schema
 
 
 class TestSafetyAndUninstall(unittest.TestCase):

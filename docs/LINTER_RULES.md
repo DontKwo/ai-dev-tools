@@ -18,6 +18,7 @@ If there are no violations, the report will state:
 ```
 None. Lint clean.
 ```
+Otherwise the report emits a compact dictionary (`ROOT`, `FILES` `F1 = relpath`, `RULES` `<code> = <desc>`, `VIOLATIONS` `F1: <code>@l1,l2`) to minimize tokens; pass `--verbose` for line-by-line expanded paths.
 
 ### Git Diff Scoped Linting (`--diff` / `--staged`)
 Lint only files modified or untracked in git to accelerate iterative workflows (pass `--full` for a whole-repository audit):

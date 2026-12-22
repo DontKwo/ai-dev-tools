@@ -7,7 +7,7 @@ from pathlib import Path
 from setuptools import setup
 
 ROOT = Path(__file__).resolve().parent
-RESOURCE_DIRS = ("templates", "configs", "assets", "skills", "scripts/frontend_dist")
+RESOURCE_DIRS = ("templates", "configs", "assets", "skills", "packages")
 ROOT_DATA_FILES = ("config.yaml", "linter_custom.example.yaml")
 
 
@@ -22,7 +22,7 @@ def _collect_data_files() -> list[tuple[str, list[str]]]:
         if not base_dir.is_dir():
             continue
         for cur_root, dirs, filenames in os.walk(base_dir):
-            dirs[:] = sorted(d for d in dirs if d != "__pycache__")
+            dirs[:] = sorted(d for d in dirs if d not in ("__pycache__", "node_modules", "target", "dist"))
             rel_dir = Path(cur_root).relative_to(ROOT).as_posix()
             files = [
                 (Path(cur_root) / fname).relative_to(ROOT).as_posix()

@@ -1,0 +1,52 @@
+name: Reusable Strict Linter & Sync Audit
+
+on:
+  workflow_call:
+    inputs:
+      python-version:
+        type: string
+        default: "3.12"
+      check-sync:
+        type: boolean
+        default: true
+      tools-ref:
+        type: string
+        default: "main"
+
+jobs:
+  lint:
+    name: Strict Linter, Links & Sync Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Checkout ai-dev-tools
+        uses: actions/checkout@v4
+        with:
+          repository: DontKwo/ai-dev-tools
+          ref: ${{ inputs.tools-ref }}
+          path: .toolchain/ai-dev-tools
+
+      - name: Set up Python ${{ inputs.python-version }}
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ inputs.python-version }}
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Run strict linter audit
+        run: |
+          PYTHONPATH=".toolchain/ai-dev-tools/src" uv run --no-project python -m adt.linter.engine . --level strict --full --no-cache
+
+      - name: Run documentation link audit
+        run: |
+          PYTHONPATH=".toolchain/ai-dev-tools/src" uv run --no-project python -m adt.tools.link_checker .
+
+      - name: Check template & design token drift
+        if: ${{ inputs.check-sync }}
+        run: |
+          PYTHONPATH=".toolchain/ai-dev-tools/src" uv run --no-project python -m adt.sync.sync_rules --check --workspace .

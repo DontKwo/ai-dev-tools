@@ -10,8 +10,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.continue_work import RESUME_DIRECTIVE, collect_recovery_state, format_recovery_markdown
-from scripts.deep_dive import collect_survey, format_markdown_report
+from adt.triage.continue_work import RESUME_DIRECTIVE, collect_recovery_state, format_recovery_markdown
+from adt.triage.deep_dive import collect_survey, format_markdown_report
 
 
 class TestDeepDiveAndContinue(unittest.TestCase):
@@ -67,20 +67,22 @@ class TestDeepDiveAndContinue(unittest.TestCase):
 
     def test_cli_json_outputs_for_deep_dive_and_continue(self) -> None:
         dd_res = subprocess.run(
-            ["uv", "run", "--no-project", "python", "scripts/deep_dive.py", str(self.temp_dir), "--json"],
+            ["uv", "run", "--no-project", "python", "-m", "adt.cli.main", "deep-dive", str(self.temp_dir), "--json"],
             capture_output=True,
             text=True,
             check=False,
+            env={**__import__("os").environ, "PYTHONPATH": str(Path(__file__).resolve().parent.parent / "src")},
         )
         self.assertEqual(dd_res.returncode, 0, dd_res.stderr)
         dd_payload = json.loads(dd_res.stdout)
         self.assertIn("total_files", dd_payload)
 
         ct_res = subprocess.run(
-            ["uv", "run", "--no-project", "python", "scripts/continue_work.py", str(self.temp_dir), "--json"],
+            ["uv", "run", "--no-project", "python", "-m", "adt.cli.main", "continue", str(self.temp_dir), "--json"],
             capture_output=True,
             text=True,
             check=False,
+            env={**__import__("os").environ, "PYTHONPATH": str(Path(__file__).resolve().parent.parent / "src")},
         )
         self.assertEqual(ct_res.returncode, 0, ct_res.stderr)
         ct_payload = json.loads(ct_res.stdout)

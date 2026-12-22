@@ -18,10 +18,10 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from mcp.server import TOOL_HANDLERS, TOOLS, handle_tool_call
-from scripts import repo_triage
-from scripts.doctor import check_repo_triage
-from scripts.token_budget import estimate_tokens
+from adt.mcp.server import TOOL_HANDLERS, TOOLS, handle_tool_call
+from adt.triage import repo_triage
+from adt.cli.doctor import check_repo_triage
+from adt.context.token_budget import estimate_tokens
 from tests.triage_fixtures import PLANTED, write_clean_repo, write_seeded_repo
 
 
@@ -801,8 +801,8 @@ class TestRepoTriageVerdictsAndIntegration(unittest.TestCase):
             check=False,
         )
         self.assertEqual(cli_proc.returncode, 0, cli_proc.stderr)
-        self.assertNotIn(b"\r", (REPO_ROOT / "bin" / "aitriage").read_bytes())
-        self.assertTrue((REPO_ROOT / "bin" / "aitriage.cmd").is_file())
+        self.assertNotIn(b"\r", (REPO_ROOT / "bin" / "adt").read_bytes())
+        self.assertTrue((REPO_ROOT / "bin" / "adt.cmd").is_file())
 
         # 43. doctor check_repo_triage
         fresh_cwd = self.root / "fresh_cwd"

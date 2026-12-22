@@ -17,7 +17,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-from scripts.capture_screenshots import find_headless_browser
+from adt.tools.capture_screenshots import find_headless_browser
 
 
 class CdpWebSocket:

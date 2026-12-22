@@ -6,9 +6,9 @@ import unittest
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPO_ROOT / "scripts"))
+sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from yaml_utils import _parse_scalar, dump_yaml, parse_yaml
+from adt.yaml_utils import _parse_scalar, dump_yaml, parse_yaml
 
 
 class TestYamlUtils(unittest.TestCase):

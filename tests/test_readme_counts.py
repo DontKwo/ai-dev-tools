@@ -2,15 +2,22 @@
 
 from __future__ import annotations
 
+import sys
+
 import re
 import tomllib
 import unittest
 from pathlib import Path
 
-from mcp.server import TOOLS
-from scripts.linter_catalog import LEGEND
+from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT / "src") not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT / "src"))
+
+from adt.mcp.server import TOOLS
+from adt.linter.catalog import LEGEND
+
 README = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
 
 

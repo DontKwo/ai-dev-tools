@@ -10,7 +10,7 @@ from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts.rollback import (
+from adt.cli.rollback import (
     clear_checkpoints,
     diff_checkpoint,
     get_checkpoint_dir,

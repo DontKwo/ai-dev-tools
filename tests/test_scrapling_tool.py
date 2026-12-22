@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from scripts.scrapling_tool import (
+from adt.tools.scrapling_tool import (
     CleanMarkdownParser,
     check_anti_bot_challenge,
     extract_from_html,

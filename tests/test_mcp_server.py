@@ -8,7 +8,7 @@ from unittest.mock import MagicMock, patch
 # Ensure we can import from mcp
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from mcp.server import (
+from adt.mcp.server import (
     MCP_PROFILE_TOOLS,
     TOOL_HANDLERS,
     TOOLS,
@@ -58,7 +58,7 @@ class TestMCPServer(unittest.TestCase):
         self.assertEqual(len(res), 1)
         self.assertIn("Unknown tool", res[0].get("text", ""))
 
-    @patch("mcp.server.run_command_tool")
+    @patch("adt.mcp.server.run_command_tool")
     def test_handle_tool_call_valid(self, mock_run: MagicMock) -> None:
         """Test valid tool dispatch."""
         mock_run.return_value = "lint ok"
@@ -129,7 +129,7 @@ class TestMCPServer(unittest.TestCase):
         out = self._simulate_request(payload)
         self.assertIn("run_linter", out)
 
-    @patch("mcp.server.handle_tool_call")
+    @patch("adt.mcp.server.handle_tool_call")
     def test_main_tools_call(self, mock_handle: MagicMock) -> None:
         """Test tools/call method."""
         mock_handle.return_value = [{"type": "text", "text": "ok"}]
@@ -189,13 +189,13 @@ class TestMCPServer(unittest.TestCase):
         self.assertIn("ui_lint", tool_names)
         self.assertIn("ui_evidence_summary", tool_names)
 
-    @patch("mcp.server.run_command_tool")
+    @patch("adt.mcp.server.run_command_tool")
     def test_handle_ui_lint(self, mock_run: MagicMock) -> None:
         mock_run.return_value = "UI audit passed"
         res = handle_tool_call("ui_lint", {"target": "."})
         self.assertEqual(res, [{"type": "text", "text": "UI audit passed"}])
 
-    @patch("mcp.server.run_command_tool")
+    @patch("adt.mcp.server.run_command_tool")
     def test_handle_ui_evidence_summary(self, mock_run: MagicMock) -> None:
         mock_run.return_value = "Evidence summary"
         res = handle_tool_call("ui_evidence_summary", {"target": "."})
@@ -205,13 +205,13 @@ class TestMCPServer(unittest.TestCase):
         tool_names = {t["name"] for t in TOOLS}
         self.assertIn("manage_skills", tool_names)
 
-    @patch("mcp.server.run_command_tool")
+    @patch("adt.mcp.server.run_command_tool")
     def test_handle_manage_skills(self, mock_run: MagicMock) -> None:
         mock_run.return_value = "Skills status OK"
         res = handle_tool_call("manage_skills", {"action": "status"})
         self.assertEqual(res, [{"type": "text", "text": "Skills status OK"}])
 
-    @patch("mcp.server.run_command_tool")
+    @patch("adt.mcp.server.run_command_tool")
     def test_handle_check_links(self, mock_run: MagicMock) -> None:
         mock_run.return_value = "[OK] Link Checker: All links valid."
         res = handle_tool_call("check_links", {"target": ".", "check_external": True})
@@ -220,7 +220,7 @@ class TestMCPServer(unittest.TestCase):
         cmd_arg = mock_run.call_args[0][0]
         self.assertIn("--check-external", cmd_arg)
 
-    @patch("mcp.server.run_command_tool")
+    @patch("adt.mcp.server.run_command_tool")
     def test_token_reduction_mcp_handlers(self, mock_run: MagicMock) -> None:
         mock_run.return_value = "ok"
         r1 = handle_tool_call("compress_command_output", {"command": "pytest", "raw_output": "1 passed in 0.1s\n"})
@@ -231,7 +231,7 @@ class TestMCPServer(unittest.TestCase):
         handle_tool_call("analyze_blast_radius", {"target": "scripts/cli.py"})
         self.assertEqual(mock_run.call_count, 4)
 
-    @patch("mcp.server.run_command_tool")
+    @patch("adt.mcp.server.run_command_tool")
     def test_extended_tool_handlers(self, mock_run: MagicMock) -> None:
         mock_run.return_value = "ok"
         handle_tool_call("extract_web_content", {"target": "https://example.com"})
@@ -259,19 +259,19 @@ class TestMCPServer(unittest.TestCase):
             res = run_command_tool(["git", "status"], timeout=3)
             self.assertIn("timed out after 3s", res)
 
-        with patch("mcp.server.run_command_tool", return_value="None. Lint clean.") as mock_run:
+        with patch("adt.mcp.server.run_command_tool", return_value="None. Lint clean.") as mock_run:
             out = handle_tool_call("run_linter", {"level": "safe"})
             self.assertIn("None. Lint clean.", out[0]["text"])
             cmd = mock_run.call_args[0][0]
             self.assertIn("--level", cmd)
             self.assertIn("safe", cmd)
 
-        with patch("mcp.server.run_command_tool", return_value="None. Lint clean.") as mock_run:
+        with patch("adt.mcp.server.run_command_tool", return_value="None. Lint clean.") as mock_run:
             handle_tool_call("run_linter", {"profile": "standard"})
             cmd = mock_run.call_args[0][0]
             self.assertIn("--skip", cmd)
 
-        with patch("mcp.server.run_command_tool", return_value="hit") as mock_run:
+        with patch("adt.mcp.server.run_command_tool", return_value="hit") as mock_run:
             handle_tool_call("search_codebase", {"query": "def\\s+foo", "regex": True})
             cmd = mock_run.call_args[0][0]
             self.assertIn("--regex", cmd)

@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts.prune_dead_code import (
+from adt.tools.prune_dead_code import (
     ASTUsageCollector,
     find_unused_imports,
     prune_unused_imports_in_file,

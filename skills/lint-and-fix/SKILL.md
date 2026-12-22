@@ -41,6 +41,6 @@ aitools ui audit [target]
 
 ## Verification
 
-1. Inspect the generated `lint_report_<target>.txt` path when errors are reported.
+1. Inspect the generated `lint_report_<target>.txt` path when errors are reported (`ROOT`, `FILES` `F1 = relpath`, `RULES` `code = desc`, `VIOLATIONS` `F1: code@l1,l2`).
 2. Fix every reported violation until the output states `None. Lint clean.`.
 3. Re-run automated unit and UI tests after fixes.

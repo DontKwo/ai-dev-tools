@@ -1,6 +1,6 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
-import "./appTheme.css";
+import "@dontkwo/astryx-ui/tokens.css";
 import { App } from "./App";
 
 const rootElem = document.getElementById("root");

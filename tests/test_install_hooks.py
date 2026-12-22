@@ -11,8 +11,8 @@ import sys
 # Append scripts dir so we can import modules
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
-import install_hooks
-import install_antigravity_hooks
+from adt.sync import install_hooks
+from adt.sync import install_antigravity_hooks
 
 class TestInstallHooks(unittest.TestCase):
     def setUp(self) -> None:
@@ -102,7 +102,7 @@ class TestInstallAntigravityHooks(unittest.TestCase):
     def tearDown(self) -> None:
         self.temp_dir.cleanup()
 
-    @patch("install_antigravity_hooks.get_user_home")
+    @patch("adt.sync.install_antigravity_hooks.get_user_home")
     def test_get_hook_paths(self, mock_home: MagicMock) -> None:
         mock_home.return_value = self.temp_path / "home"
         paths = install_antigravity_hooks.get_hook_paths(self.temp_path)

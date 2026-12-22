@@ -45,4 +45,4 @@ runs:
         if [ -n "${{ inputs.sarif-file }}" ]; then
           ARGS="$ARGS --sarif-out ${{ inputs.sarif-file }}"
         fi
-        uv run --no-project python "${{ github.action_path }}/scripts/cli.py" lint "${{ inputs.path }}" $ARGS
+        PYTHONPATH="${{ github.action_path }}/src" uv run --no-project python -m adt.cli.main lint "${{ inputs.path }}" $ARGS

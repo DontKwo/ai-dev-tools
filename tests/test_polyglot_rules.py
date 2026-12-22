@@ -6,16 +6,19 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts import ai_linter, custom_linter, doctor, lint_fixer
-from scripts.polyglot_rules import (
+from adt.linter import engine as ai_linter
+from adt.linter import custom_linter
+from adt.cli import doctor
+from adt.linter import fixer as lint_fixer
+from adt.linter.polyglot_rules import (
     detect_polyglot_module_graph_issues,
     detect_polyglot_unused_imports,
     extract_brace_function_bodies,
 )
-from scripts.ui_adapters import detect_adapters, get_adapter
-from scripts.ui_config import UiConfig
-from scripts.ui_engine import evaluate_static_rules
-from scripts.ui_models import UiManifest
+from adt.linter.ui_adapters import detect_adapters, get_adapter
+from adt.linter.ui_config import UiConfig
+from adt.linter.ui_engine import evaluate_static_rules
+from adt.linter.ui_models import UiManifest
 
 
 class TestPolyglotRules(unittest.TestCase):

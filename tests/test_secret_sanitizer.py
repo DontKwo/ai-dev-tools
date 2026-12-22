@@ -8,8 +8,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts import secret_sanitizer
-from scripts.secret_sanitizer import (
+from adt.tools import secret_sanitizer
+from adt.tools.secret_sanitizer import (
     IGNORED_DIRS,
     SECRET_PATTERNS,
     mask_secrets,
@@ -278,7 +278,7 @@ class TestSecretSanitizerCLI(unittest.TestCase):
 
     def test_cli_git_diff_clean(self) -> None:
         stdout_stream = io.StringIO()
-        with patch("scripts.secret_sanitizer.get_git_files", return_value=[]):
+        with patch("adt.tools.secret_sanitizer.get_git_files", return_value=[]):
             with patch("sys.stdout", stdout_stream):
                 with patch("sys.argv", ["secret_sanitizer.py", "--diff"]):
                     with self.assertRaises(SystemExit) as exit_context:
@@ -290,7 +290,7 @@ class TestSecretSanitizerCLI(unittest.TestCase):
         leak_file = self.temp_dir / "staged_leak.py"
         leak_file.write_text("TOKEN = 'AKIA1234567890ABCDEF'\n", encoding="utf-8")
         stdout_stream = io.StringIO()
-        with patch("scripts.secret_sanitizer.get_git_files", return_value=[leak_file]):
+        with patch("adt.tools.secret_sanitizer.get_git_files", return_value=[leak_file]):
             with patch("sys.stdout", stdout_stream):
                 with patch("sys.argv", ["secret_sanitizer.py", "--staged"]):
                     with self.assertRaises(SystemExit) as exit_context:

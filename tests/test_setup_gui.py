@@ -9,11 +9,11 @@ import urllib.request
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPO_ROOT / "scripts"))
+sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from setup_gui import SetupGuiModel, SetupGuiServer, run_self_test
-from scripts.apply_config import build_plan_from_config
-from scripts.token_budget import estimate_tokens
+from adt.tools.setup_gui import SetupGuiModel, SetupGuiServer, run_self_test
+from adt.sync.apply_config import build_plan_from_config
+from adt.context.token_budget import estimate_tokens
 
 
 class TestSetupGui(unittest.TestCase):

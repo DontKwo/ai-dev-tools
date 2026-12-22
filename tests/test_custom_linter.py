@@ -12,7 +12,9 @@ _REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
-from scripts import ai_linter, custom_linter, lint_fixer
+from adt.linter import engine as ai_linter
+from adt.linter import custom_linter
+from adt.linter import fixer as lint_fixer
 
 
 class TestCustomYamlParser(unittest.TestCase):
@@ -362,9 +364,9 @@ class TestCustomLinterEndToEnd(unittest.TestCase):
                 exit_code = ai_linter.main()
                 self.assertEqual(exit_code, 1)
                 report_text = report_path.read_text(encoding="utf-8")
-                self.assertIn("code=91", report_text)
-                self.assertNotIn("code=25", report_text)
-                self.assertNotIn("code=38", report_text)
+                self.assertIn("91@", report_text)
+                self.assertNotIn("25@", report_text)
+                self.assertNotIn("38@", report_text)
 
                 py_file.write_text(
                     "\n".join([

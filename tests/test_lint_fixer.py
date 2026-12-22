@@ -8,7 +8,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts.lint_fixer import fix_file, fix_line, process_file
+from adt.linter.fixer import fix_file, fix_line, process_file
 
 
 class TestLintFixerUnicode(unittest.TestCase):
@@ -231,7 +231,7 @@ class TestLintFixerPythonSafety(unittest.TestCase):
             sample = Path(tmpdir) / "valid_file.py"
             original = "def ok(x: int) -> int:\n    return x + 1\n"
             sample.write_text(original, encoding="utf-8")
-            with patch("scripts.lint_fixer.fix_line", return_value=("def broken(:\n", ["simulated corruption"])):
+            with patch("adt.linter.fixer.fix_line", return_value=("def broken(:\n", ["simulated corruption"])):
                 changes = fix_file(sample, dry_run=False, fix_emojis=False)
             self.assertEqual(changes, 0)
             self.assertEqual(sample.read_text(encoding="utf-8"), original)

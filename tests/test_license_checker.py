@@ -9,7 +9,7 @@ from unittest.mock import patch, MagicMock
 # Add scripts directory to path for import
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
-from license_checker import (
+from adt.tools.license_checker import (
     parse_requirements_txt,
     parse_package_json,
     parse_pyproject_toml,
@@ -61,7 +61,7 @@ fastapi = "^0.68.0"
             packages = parse_pyproject_toml(toml_file)
             self.assertEqual(sorted(packages), ["fastapi", "numpy", "pandas"])
 
-    @patch("license_checker.get_pypi_license")
+    @patch("adt.tools.license_checker.get_pypi_license")
     def test_check_licenses_pypi(self, mock_get_license: MagicMock) -> None:
         # Test license checking for PyPI packages
         def mock_license(pkg: str) -> str:
@@ -74,7 +74,7 @@ fastapi = "^0.68.0"
         self.assertEqual(len(unapproved), 1)
         self.assertTrue(any("django" in u for u in unapproved))
 
-    @patch("license_checker.get_npm_license")
+    @patch("adt.tools.license_checker.get_npm_license")
     def test_check_licenses_npm(self, mock_get_license: MagicMock) -> None:
         # Test license checking for NPM packages
         def mock_license(pkg: str) -> str:
@@ -87,7 +87,7 @@ fastapi = "^0.68.0"
         self.assertEqual(len(unapproved), 1)
         self.assertTrue(any("left-pad" in u for u in unapproved))
 
-    @patch("license_checker.check_licenses")
+    @patch("adt.tools.license_checker.check_licenses")
     def test_main_success(self, mock_check: MagicMock) -> None:
         # Test main execution with all approved licenses
         mock_check.return_value = (["requests (MIT)"], [])
@@ -100,7 +100,7 @@ fastapi = "^0.68.0"
             exit_code = main(str(temp_path))
             self.assertEqual(exit_code, 0)
 
-    @patch("license_checker.check_licenses")
+    @patch("adt.tools.license_checker.check_licenses")
     def test_main_failure(self, mock_check: MagicMock) -> None:
         # Test main execution with unapproved licenses
         mock_check.return_value = ([], ["django (GPL)"])

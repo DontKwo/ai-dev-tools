@@ -6,7 +6,7 @@ from pathlib import Path
 
 # Add scripts directory to path for dynamic import
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
-import dead_assets
+from adt.tools import dead_assets
 
 class TestDeadAssets(unittest.TestCase):
     """Tests the dead_assets module."""

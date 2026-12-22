@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.check_variable_names import is_descriptive_name, VariableAuditor
+from adt.tools.check_variable_names import is_descriptive_name, VariableAuditor
 
 
 class TestCheckVariableNames(unittest.TestCase):

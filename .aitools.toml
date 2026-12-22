@@ -9,6 +9,12 @@ frameworks = ["web"]
 
 [waivers]
 "main.exit_app" = "Exit button stays enabled while requests run"
+"main.toggle_theme" = "Theme switcher stays enabled locally while requests run"
+"more.toggle" = "More options disclosure menu stays enabled while requests run"
 "main.retry_load" = "Retry button only activates on startup outage"
 "catalog.filter_input" = "Modal input lives inside transient catalog overlay"
 "dialog.close" = "Modal close button stays enabled inside overlay"
+"confirm.cancel" = "Shared ConfirmDialog kit primitive tested via consumer apps"
+"confirm.accept" = "Shared ConfirmDialog kit primitive tested via consumer apps"
+"numeric.input" = "Shared NumericField kit primitive tested via consumer apps"
+"dropzone.file_input" = "Shared StyledDropzone kit primitive tested via consumer apps"

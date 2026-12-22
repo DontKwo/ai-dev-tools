@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts.boost_types import (
+from adt.tools.boost_types import (
     boost_file,
     boost_function_signature,
     collect_return_types,

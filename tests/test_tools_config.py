@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.tools_config import (
+from adt.tools_config import (
     AiToolsConfig,
     generate_default_config,
     load_tools_config,

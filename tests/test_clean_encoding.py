@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.clean_encoding import (
+from adt.tools.clean_encoding import (
     MOJIBAKE_MAP,
     PLACEHOLDER_MAP,
     SKIP_DIRS,

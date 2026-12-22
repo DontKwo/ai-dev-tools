@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts.check_dependencies import (
+from adt.tools.check_dependencies import (
     FALLBACK_STDLIB,
     KNOWN_IMPORT_ALIASES,
     clean_package_name,
@@ -129,7 +129,7 @@ class TestCheckDependencies(unittest.TestCase):
         self.assertIn("local_mod", found)
         self.assertIn("local_pkg", found)
 
-    @patch("scripts.check_dependencies.get_installed_distributions")
+    @patch("adt.tools.check_dependencies.get_installed_distributions")
     def test_scan_dependencies_audit_reporting(self, mock_installed: unittest.mock.MagicMock) -> None:
         mock_installed.return_value = {
             "installed_pkg": "installed_pkg",

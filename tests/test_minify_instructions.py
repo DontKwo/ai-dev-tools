@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from scripts.minify_instructions import main, minify_text, process_file
+from adt.context.minify_instructions import main, minify_text, process_file
 
 
 class TestMinifyInstructions(unittest.TestCase):
@@ -103,7 +103,7 @@ class TestMinifyInstructions(unittest.TestCase):
         self.assertIn("0.0%", output_log)
 
     @patch("sys.stdout", new_callable=io.StringIO)
-    @patch("scripts.minify_instructions.process_file")
+    @patch("adt.context.minify_instructions.process_file")
     @patch("argparse.ArgumentParser.parse_args")
     def test_main_with_valid_file(self, mock_parse_args: MagicMock, mock_process_file: MagicMock, mock_stdout: io.StringIO) -> None:
         source_file = self.temp_dir / "sample.md"

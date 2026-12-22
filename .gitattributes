@@ -1,3 +1,4 @@
 bin/* text eol=lf
 bin/*.cmd text eol=crlf
 *.sh text eol=lf
+src/adt/gui_dist/*.html text eol=lf
