@@ -572,12 +572,14 @@ class SetupGuiServer:
                                 raw_plan = str(data.get("path", "")).strip()
                                 if not raw_plan:
                                     raise ValueError("Missing plan path")
-                                plan_file = Path(os.path.expanduser(raw_plan)).resolve()
+                                requested = Path(os.path.expanduser(raw_plan)).resolve()
                                 plan_root = get_plan_dir().resolve()
-                                try:
-                                    plan_file.relative_to(plan_root)
-                                except ValueError as path_err:
-                                    raise ValueError("Plan path outside plan store") from path_err
+                                plan_file = next(
+                                    (cand for cand in plan_root.glob("*.md") if cand.resolve() == requested),
+                                    None,
+                                )
+                                if plan_file is None:
+                                    raise ValueError("Plan path outside plan store")
                                 incomplete = finish_plan(plan_file, force=bool(data.get("force", True)))
                                 self._send_json(200, {"ok": len(incomplete) == 0, "deleted": str(plan_file)})
                                 return

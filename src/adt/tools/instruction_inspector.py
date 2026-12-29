@@ -222,9 +222,11 @@ def _validate_target_path(raw_path: str, workspace: Path) -> Path:
     if not raw_path or any(ord(ch) < 32 for ch in raw_path):
         raise ValueError("Invalid instruction file path.")
     candidate = Path(os.path.expanduser(raw_path)).resolve()
-    if candidate not in _allowed_instruction_paths(workspace):
-        raise ValueError(f"Path '{raw_path}' is outside known AI instruction file locations.")
-    return candidate
+    allowed_paths = _allowed_instruction_paths(workspace)
+    for allowed_path in allowed_paths:
+        if allowed_path == candidate:
+            return allowed_path
+    raise ValueError(f"Path '{raw_path}' is outside known AI instruction file locations.")
 
 
 def _plain_sections_from_markdown(text: str) -> list[dict[str, Any]]:

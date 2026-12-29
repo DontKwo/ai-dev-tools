@@ -49,12 +49,10 @@ class ConfigExecutionPlan:
 def validate_workspace_path(target_path: Path, workspace_dir: Path) -> Path:
     resolved_target = target_path.resolve()
     resolved_workspace = workspace_dir.resolve()
-    try:
-        resolved_target.relative_to(resolved_workspace)
-    except ValueError as exc:
+    if os.path.commonpath([str(resolved_target), str(resolved_workspace)]) != str(resolved_workspace):
         raise ValueError(
             f"Security error: target '{target_path}' escapes workspace boundary '{workspace_dir}'"
-        ) from exc
+        )
     return resolved_target
 
 

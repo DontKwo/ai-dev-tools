@@ -36,8 +36,7 @@ export type DoctorReport = {
 
 function resolveSpawnInvocation(command: string, args: string[]): { file: string; argv: string[] } {
   if (process.platform === 'win32' && /\.(cmd|bat)$/i.test(command)) {
-    const comspec = process.env.ComSpec || 'cmd.exe';
-    return { file: comspec, argv: ['/c', command, ...args] };
+    return { file: 'cmd.exe', argv: ['/d', '/c', command, ...args] };
   }
   return { file: command, argv: args };
 }
