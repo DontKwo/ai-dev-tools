@@ -1,6 +1,6 @@
 {
   "name": "ai-dev-tools",
-  "description": "Deterministic developer tools, 155-rule code and style linter, MCP server, and 29 engineering skills for AI coding agents.",
+  "description": "Deterministic developer tools, 155-rule code and style linter, MCP server, and 31 engineering skills for AI coding agents.",
   "version": "0.5.0",
   "skills": [
     "./skills/architecture",
@@ -14,6 +14,7 @@
     "./skills/diagram-design",
     "./skills/doc-to-markdown",
     "./skills/grill-user",
+    "./skills/icm-architect",
     "./skills/implement",
     "./skills/lint-and-fix",
     "./skills/ponytail",
@@ -21,6 +22,7 @@
     "./skills/prototype",
     "./skills/repo-triage",
     "./skills/research",
+    "./skills/reverse-engineering",
     "./skills/rust-anything",
     "./skills/scrapling",
     "./skills/sculta-3d",

@@ -8,15 +8,18 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import sqlite3
 import subprocess
 import sys
+import tempfile
 from typing import Any
 
 from adt.context.token_compressor import compress_command_output  # noqa: 12
-from adt.utils import configure_utf8_stdio
+from adt.utils import IS_WINDOWS, configure_utf8_stdio
 
 configure_utf8_stdio()
+_CREATION_FLAGS = getattr(subprocess, "CREATE_NO_WINDOW", 0) if IS_WINDOWS else 0
 
 DEFAULT_DB_NAME = ".ai_context_index.sqlite"
 INDEXABLE_SUFFIXES = {
@@ -69,6 +72,7 @@ def ctx_execute(
     cwd: Path | None = None,
     max_lines: int = 80,
     timeout_sec: int = 60,
+    env: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """Run subprocess without shell and distill verbose output into a bounded summary."""
     if not cmd:
@@ -78,11 +82,13 @@ def ctx_execute(
         proc = subprocess.run(
             cmd,
             cwd=str(cwd) if cwd else None,
+            env=env,
             capture_output=True,
             text=True,
             encoding="utf-8",
             errors="replace",
             timeout=timeout_sec,
+            creationflags=_CREATION_FLAGS,
             check=False,
         )
     except subprocess.TimeoutExpired:
@@ -174,9 +180,60 @@ def index_workspace(root_dir: Path, db_path: Path | None = None) -> dict[str, in
         conn.close()
 
 
-def _sanitize_fts_query(query_text: str) -> str:
-    """Convert raw user query text into safe FTS5 prefix search tokens."""
+def ctx_exec_script(
+    language: str,
+    code: str,
+    cwd: Path | None = None,
+    max_lines: int = 80,
+    timeout_sec: int = 60,
+) -> dict[str, Any]:
+    """Execute an inline analysis script in a temporary directory and return bounded output."""
+    lang = language.strip().lower()
+    if not code.strip():
+        return {"exit_code": 1, "summary": "No script code provided.", "original_chars": 0, "compressed_chars": 24, "savings_pct": 0.0}
+
+    clean_env = {k: v for k, v in os.environ.items() if k not in ("NODE_OPTIONS", "PYTHONINSPECT", "PYTHONSTARTUP")}
+    with tempfile.TemporaryDirectory(prefix="adt-ctx-run-") as tmp_dir:
+        tmp_root = Path(tmp_dir)
+        if lang in ("python", "py"):
+            script_path = tmp_root / "snippet.py"
+            script_path.write_text(code, encoding="utf-8")
+            cmd = [sys.executable, str(script_path)]
+        elif lang in ("javascript", "js", "node"):
+            node_bin = shutil.which("node")
+            if not node_bin:
+                msg = "Node.js runtime not found on PATH."
+                return {"exit_code": 1, "summary": msg, "original_chars": 0, "compressed_chars": len(msg), "savings_pct": 0.0}
+            script_path = tmp_root / "snippet.mjs"
+            script_path.write_text(code, encoding="utf-8")
+            cmd = [node_bin, str(script_path)]
+        elif lang in ("powershell", "pwsh"):
+            ps_bin = shutil.which("pwsh") or shutil.which("powershell")
+            if not ps_bin:
+                msg = "PowerShell runtime not found on PATH."
+                return {"exit_code": 1, "summary": msg, "original_chars": 0, "compressed_chars": len(msg), "savings_pct": 0.0}
+            script_path = tmp_root / "snippet.ps1"
+            script_path.write_text(code, encoding="utf-8")
+            cmd = [ps_bin, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script_path)]
+        elif lang in ("shell", "sh", "bash"):
+            sh_bin = shutil.which("bash") or shutil.which("sh")
+            if not sh_bin:
+                msg = "POSIX shell runtime not found on PATH."
+                return {"exit_code": 1, "summary": msg, "original_chars": 0, "compressed_chars": len(msg), "savings_pct": 0.0}
+            script_path = tmp_root / "snippet.sh"
+            script_path.write_text(code, encoding="utf-8")
+            cmd = [sh_bin, str(script_path)]
+        else:
+            msg = f"Unsupported script language: {language}"
+            return {"exit_code": 1, "summary": msg, "original_chars": 0, "compressed_chars": len(msg), "savings_pct": 0.0}
+        return ctx_execute(cmd, cwd=cwd, max_lines=max_lines, timeout_sec=timeout_sec, env=clean_env)
+
+
+def _sanitize_fts_query(query_text: str, prefix: bool = False) -> str:
+    """Convert raw user query text into safe FTS5 search tokens (exact or prefix)."""
     tokens = re.findall(r"[^\W]+", query_text)
+    if prefix:
+        return " ".join(f'"{tok}"*' if len(tok) >= 2 else f'"{tok}"' for tok in tokens)
     return " ".join(f'"{tok}"' for tok in tokens)
 
 
@@ -187,7 +244,7 @@ def search_index(
     db_path: Path | None = None,
     auto_index: bool = True,
 ) -> list[dict[str, Any]]:
-    """Query local FTS5 index with BM25 ranking and return compact matched snippets."""
+    """Query local FTS5 index with BM25 ranking and prefix fallback."""
     resolved_root = root_dir.resolve()
     resolved_db = (db_path or (resolved_root / DEFAULT_DB_NAME)).resolve()
     if auto_index:
@@ -201,11 +258,15 @@ def search_index(
     if conn is None:
         return []
     try:
-        rows = conn.execute(
+        sql = (
             "SELECT rel_path, title, snippet(docs_fts, 2, '>>>', '<<<', '...', 20), bm25(docs_fts) "
-            "FROM docs_fts WHERE docs_fts MATCH ? ORDER BY bm25(docs_fts) LIMIT ?",
-            (fts_query, max(1, limit)),
-        ).fetchall()
+            "FROM docs_fts WHERE docs_fts MATCH ? ORDER BY bm25(docs_fts) LIMIT ?"
+        )
+        rows = conn.execute(sql, (fts_query, max(1, limit))).fetchall()
+        if not rows:
+            prefix_query = _sanitize_fts_query(query, prefix=True)
+            if prefix_query and prefix_query != fts_query:
+                rows = conn.execute(sql, (prefix_query, max(1, limit))).fetchall()
         return [
             {"path": row[0], "title": row[1], "snippet": row[2], "score": round(float(row[3]), 4)}
             for row in rows
@@ -295,6 +356,12 @@ def main(argv: list[str] | None = None) -> int:
     exec_p.add_argument("--max-lines", type=int, default=80)
     exec_p.add_argument("command", nargs=argparse.REMAINDER)
 
+    run_p = sub.add_parser("run", help="Run inline python/javascript/powershell/shell snippet with bounded output")
+    run_p.add_argument("--lang", "-l", default="python", help="Language: python, javascript, powershell, shell")
+    run_p.add_argument("--cwd", type=Path, default=Path.cwd())
+    run_p.add_argument("--max-lines", type=int, default=80)
+    run_p.add_argument("code", help="Inline script code to execute")
+
     idx_p = sub.add_parser("index", help="Index repository files into SQLite FTS5")
     idx_p.add_argument("target", nargs="?", type=Path, default=Path.cwd())
 
@@ -320,6 +387,10 @@ def main(argv: list[str] | None = None) -> int:
         if cmd_parts and cmd_parts[0] == "--":
             cmd_parts = cmd_parts[1:]
         payload = ctx_execute(cmd_parts, cwd=args.cwd, max_lines=args.max_lines)
+        sys.stdout.write(json.dumps(payload, indent=2) + "\n")
+        return int(payload["exit_code"])
+    if args.cmd == "run":
+        payload = ctx_exec_script(args.lang, args.code, cwd=args.cwd, max_lines=args.max_lines)
         sys.stdout.write(json.dumps(payload, indent=2) + "\n")
         return int(payload["exit_code"])
     if args.cmd == "index":

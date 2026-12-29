@@ -1,6 +1,6 @@
 # Agent Skills Guide
 
-This document describes the consolidated 29-skill catalog and automatic execution model in `ai-dev-tools`.
+This document describes the consolidated 30-skill catalog and automatic execution model in `ai-dev-tools`.
 
 ## How Skills Work
 
@@ -8,7 +8,7 @@ Agent skills (`skills/`) are modular procedural runbooks for AI coding assistant
 
 Future agents automatically evaluate the active skill catalog, CLI launchers, and MCP tools on every task and invoke matches directly without waiting for prompts. Redundant single-tool wrapper skills and overlapping planning skills were consolidated into deep, non-overlapping workflows.
 
-## Autonomous & Workflow Skills Catalog (29 Skills)
+## Autonomous & Workflow Skills Catalog (30 Skills)
 
 | Skill | Companion Files | Purpose |
 |:---|:---|:---|
@@ -30,6 +30,7 @@ Future agents automatically evaluate the active skill catalog, CLI launchers, an
 | `prototype` | None | Build standalone throwaway HTML simulators and UI spikes before coding |
 | `repo-triage` | None | Evidence-backed repo audit ending in one verdict (`CONTINUE`, `TARGETED`, `DIMINISHING`, `DONE`) |
 | `research` | None | Fresh-context codebase investigation returning concise cited findings |
+| `reverse-engineering` | None | Inspect binaries, ASAR/JS bundles, APKs, and firmware with `adt re` and `morluto/rea` |
 | `rust-anything` | None | Incrementally migrate hot or brittle modules to Rust with replay gates |
 | `scrapling` | None | Extract structured documentation and tables from HTML/web sources |
 | `sculta-3d` | None | Generate and inspect watertight `.stl`, `.obj`, `.step`, `.3mf`, `.glb` 3D assets |

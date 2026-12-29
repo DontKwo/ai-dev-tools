@@ -28,6 +28,21 @@ class TestUtils(unittest.TestCase):
         expected_path = Path("/mock_unix_home")
         self.assertEqual(utils.get_user_home(), expected_path)
 
+    @patch.dict(
+        os.environ,
+        {
+            "USERPROFILE": "/mock_temp/agent-launcher-agy-O31iBR",
+            "AGENT_LAUNCHER_AGY_HOME": "/mock_temp/agent-launcher-agy-O31iBR",
+            "HOMEDRIVE": "",
+            "HOMEPATH": "\\Users\\RealUser",
+            "AGENT_LAUNCHER_SHARED_DIR": "/mock_home/.pi/agent",
+            "PI_CODING_AGENT_DIR": "",
+        },
+    )
+    @patch("adt.utils.IS_WINDOWS", True)
+    def test_get_user_home_ignores_agy_sandbox_windows(self) -> None:
+        self.assertEqual(utils.get_user_home(), Path("/mock_home"))
+
     def test_format_command_path_with_spaces(self) -> None:
         path = Path("/path with/spaces")
         expected_str = f'"{str(path)}"'

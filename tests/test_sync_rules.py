@@ -50,6 +50,28 @@ class TestSyncRules(unittest.TestCase):
         self.assertIn(self.ws / ".rules", targets["zed"])
         self.assertIn(self.ws / ".kiro" / "steering" / "ai-dev-tools.md", targets["kiro"])
 
+    @patch("adt.sync.sync_rules.get_user_home")
+    def test_global_sync_keeps_personal_rules_and_skips_projects(self, mock_home: MagicMock) -> None:
+        mock_home.return_value = self.home
+        source = self.ws / "canonical.md"
+        source.write_text("Canonical rules\n", encoding="utf-8")
+        project = self.ws / "AGENTS.md"
+        project.write_text("Project-specific rules\n", encoding="utf-8")
+        personal = self.home / "AGENTS.md"
+        personal.write_text("Personal rule\n", encoding="utf-8")
+        (self.home / ".pi").mkdir()
+        (self.home / ".codex").mkdir()
+        with patch.dict(os.environ, {"CODEX_HOME": "", "CLAUDE_CONFIG_DIR": ""}):
+            self.assertEqual(sync_rules(source, self.ws, True, global_only=True), 0)
+            self.assertFalse((self.home / ".pi" / "agent").exists())
+            self.assertEqual(sync_rules(source, self.ws, False, global_only=True), 0)
+            self.assertEqual(sync_rules(source, self.ws, False, global_only=True), 0)
+        for path in (personal, self.home / ".pi" / "agent" / "AGENTS.md", self.home / ".codex" / "AGENTS.md"):
+            text = path.read_text(encoding="utf-8")
+            self.assertEqual(text.count("Personal rule"), 1)
+            self.assertEqual(text.count("Canonical rules"), 1)
+        self.assertEqual(project.read_text(encoding="utf-8"), "Project-specific rules\n")
+
     def test_find_most_recent_source(self) -> None:
         file1 = self.ws / "file1.md"
         file2 = self.ws / "file2.md"

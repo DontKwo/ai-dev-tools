@@ -13,8 +13,8 @@ Activate immediately when the user invokes `/continue`, says `continue`, or resu
 
 ## Mandatory recovery workflow
 
-1. Inspect live workspace state immediately via `adt continue .` (or `aicontinue .`) or MCP `continue_work`.
+1. Inspect live workspace state immediately via `adt continue .` (or `aicontinue .`) or MCP `continue_work`, and check active sequential plans via `adt plan --next --context`.
 2. Re-read modified, untracked, and pending files on disk (`adt slice` for targeted sections) instead of trusting memory from before the interruption.
-3. Reconcile actual file contents against the original plan and remaining checklist items.
-4. Complete every unfinished implementation, registration, sync, and test step without skipping edge cases or sibling defects.
-5. Run the test suite, self-tests, and `ai_linter.py . --level strict` until every check passes cleanly.
+3. Reconcile actual file contents against the active plan step markers (`adt plan status`) and complete remaining items sequentially without spawning parallel agents unless requested.
+4. Complete every unfinished implementation, registration, sync, and test step without skipping edge cases or sibling defects, updating step markers as each passes.
+5. Run the test suite, self-tests, and `ai_linter.py . --level strict` until every check passes cleanly, then run `adt plan finish` to remove the temporary plan.

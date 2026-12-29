@@ -9,6 +9,7 @@ import unittest
 
 from adt.context.context_mode import (
     build_continuity_summary,
+    ctx_exec_script,
     ctx_execute,
     index_workspace,
     record_session_event,
@@ -80,6 +81,22 @@ class TestContextMode(unittest.TestCase):
             (root / "notes.md").write_text("# Notes\nSupport café tokenization cleanly.\n", encoding="utf-8")
             found = search_index("café", root, db_path=missing_db, auto_index=True)
             self.assertTrue(any("notes.md" in item["path"] for item in found))
+
+    def test_prefix_fts5_fallback_and_exec_script(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            (root / "symbols.py").write_text("def compress_command_output() -> str:\n    return 'ok'\n", encoding="utf-8")
+            db_path = root / "prefix.sqlite"
+            hits = search_index("compress_comm", root, db_path=db_path)
+            self.assertTrue(any("symbols.py" in item["path"] for item in hits))
+
+        py_res = ctx_exec_script("python", "print(sum(range(5)))")
+        self.assertEqual(py_res["exit_code"], 0)
+        self.assertEqual(py_res["summary"].strip(), "10")
+
+        bad_lang = ctx_exec_script("brainfuck", "+++")
+        self.assertEqual(bad_lang["exit_code"], 1)
+        self.assertIn("Unsupported script language", bad_lang["summary"])
 
 
 if __name__ == "__main__":

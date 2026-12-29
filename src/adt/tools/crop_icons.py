@@ -49,14 +49,8 @@ REPO_BRAND_SPECS: dict[str, dict[str, Any]] = {
         "public_dir": "public",
         "android_res": "android/app/src/main/res",
     },
-    "RocketCFD": {
-        "logo": "RocketCFD.png",
-        "mode": "crop_box",
-        "box": (19, 21, 253, 252),
-        "bg": (28, 37, 46, 255),
-    },
-    "RocketSizer": {
-        "logo": "RocketSizer.png",
+    "RocketAutoDesigner": {
+        "logo": "RocketAutoDesigner.png",
         "mode": "crop_box",
         "box": (16, 19, 251, 251),
         "bg": (28, 37, 46, 255),

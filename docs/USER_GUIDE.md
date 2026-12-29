@@ -120,7 +120,9 @@ When you need specific diagnostics from the command line:
 - `aideps` (Dependency Guard): Scan for undeclared external imports or hallucinated package names.
 - `scripts/clean_encoding.py` (Encoding Cleaner): Repair mojibake and double-encoded UTF-8 sequences.
 - `airepo`, `aitree`, `aislice`, `aicompress`, `aictx`, `aigraph`: Generate compact AST symbol trees, directory hierarchies, file slices, compressed CLI/test logs, FTS5 search snippets, and blast-radius impact maps.
-- `adt gui` (Setup Assistant GUI): Configure workspaces visually with live change previews and one-click backups.
+- `adt gui` (Setup Assistant GUI): Configure workspaces, discover and edit AI instruction files with live Markdown preview, diff templates and linter rules against defaults, and read plain-English summaries of how your AIs work.
+- `aiplan` / `adt plan`: Create temporary sequential plans outside repositories (`adt plan init`), query steps incrementally (`adt plan --next --context --above 2 --below 3`), mark status (`in-progress`, `done`, `tested`, `verified`), and delete finished plans (`adt plan finish`).
+- `aiinspect` / `adt inspect`: Discover instruction files by assistant type (`claude`, `antigravity`, `cursor`), diff custom configs against shipped defaults, and display plain-English summaries.
 
 ## Power User Reference
 

@@ -35,6 +35,7 @@ MCP_PROFILE_TOOLS: dict[str, frozenset[str]] = {
         "ctx_search_index",
         "ctx_session_summary",
         "manage_memory",
+        "manage_plan",
     }),
 }
 

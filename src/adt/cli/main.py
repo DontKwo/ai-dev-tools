@@ -13,6 +13,7 @@ REPO_ROOT = get_package_root()
 
 COMMAND_MAP: dict[str, str] = {
     "doctor": "adt.cli.doctor",
+    "pi": "adt.cli.pi",
     "lint": "adt.linter.engine",
     "fix": "adt.linter.fixer",
     "ui": "adt.linter.ui_audit",
@@ -71,8 +72,11 @@ COMMAND_MAP: dict[str, str] = {
     "scrape": "adt.tools.scrapling_tool",
     "diagram": "adt.tools.diagram_generator",
     "3d": "adt.tools.model3d_tool",
+    "re": "adt.tools.re_tool",
     "humanize": "adt.tools.humanizer_tool",
     "memory": "adt.context.memory_tool",
+    "plan": "adt.context.plan_tool",
+    "inspect": "adt.tools.instruction_inspector",
     "design": "adt.tools.ui_ux_search",
     "deep-dive": "adt.triage.deep_dive",
     "continue": "adt.triage.continue_work",
@@ -98,12 +102,15 @@ COMMAND_ALIASES: dict[str, str] = {
     "cad": "3d",
     "stl": "3d",
     "threejs": "3d",
+    "rea": "re",
+    "reverse-engineer": "re",
     "human": "humanize",
     "mem": "memory",
     "ui-search": "design",
     "survey": "deep-dive",
     "deepdive": "deep-dive",
     "resume": "continue",
+    "plans": "plan",
 }
 
 
@@ -112,6 +119,7 @@ def print_usage() -> None:
     print("Usage: adt <command> [options...]\n")
     print("Core & Verification:")
     print("  doctor        Run diagnostics on environment, tool configs, and skills")
+    print("  pi setup      Configure Pi instructions, skills, MCP, and its launcher")
     print("  lint          Run 155-rule AST, UI, repo standards, and writing style linter (--profile safe|standard|strict)")
     print("  fix           Run deterministic mechanical auto-fixers")
     print("  ui            Multi-framework UI manifest, evidence, and audit manager")
@@ -128,6 +136,8 @@ def print_usage() -> None:
     print("  type-coverage Calculate type annotation coverage percentages")
     print("  grill         Interrogate plans, architecture, and tradeoffs")
     print("  deep-dive     Survey repository, spot defects/UI friction, and scaffold design doc")
+    print("  plan          Manage temporary sequential plans outside repos (init, next, mark, finish)")
+    print("  inspect       Discover, diff, and summarize AI instruction files and linter rules")
     print("  continue      Inspect live files and state to finish interrupted plans after cutoff")
     print("  repo-triage   Run gates, keep an evidence ledger, and end audits with one verdict\n")
     print("Context & Optimization:")
@@ -146,6 +156,7 @@ def print_usage() -> None:
     print("  scrape        Extract clean markdown and tables from web pages (Scrapling)")
     print("  diagram       Generate self-contained SVG/HTML architecture & flow diagrams")
     print("  3d            Generate watertight CAD/meshes (Sculta), inspect, and emit Three.js HTML viewers")
+    print("  re            Inspect binaries, ASAR/JS bundles, and probe REA reverse-engineering toolchains")
     print("  humanize      Audit and clean AI writing tells from documentation")
     print("  design        Search UI/UX Pro Max catalogs, styles, and Impeccable verbs")
     print("  memory        Search and record two-tier persistent memory and preferences\n")

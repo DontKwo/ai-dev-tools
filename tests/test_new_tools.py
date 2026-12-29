@@ -17,6 +17,7 @@ from adt.tools.humanizer_tool import audit_ai_tells, clean_ai_tells
 from adt.context.memory_tool import get_memory_summary, record_memory, search_memory
 from adt.context.token_compressor import compress_caveman
 from adt.tools.ui_ux_search import (
+    build_design_md,
     search_all_design_knowledge,
     search_csv_data,
     search_impeccable_verbs,
@@ -110,13 +111,32 @@ class TestNewTools(unittest.TestCase):
         self.assertIn("styles", results)
         self.assertIn("typography", results)
         self.assertIn("ux_guidelines", results)
+        self.assertIn("design_systems", results)
         self.assertIn("impeccable_verbs", results)
+
+        linear_md = build_design_md("linear.app")
+        self.assertIn("#5e6ad2", linear_md)
+        self.assertIn("DESIGN.md", linear_md)
+        with self.assertRaises(ValueError):
+            build_design_md("../bad/slug")
 
     def test_ui_ux_search_components(self) -> None:
         style_matches = search_csv_data("minimal", "styles.csv")
         self.assertIsInstance(style_matches, list)
         verbs = search_impeccable_verbs("bolder")
         self.assertIsInstance(verbs, list)
+
+    def test_component_registry_search(self) -> None:
+        for query, name, repository in (
+            ("magnetic dock", "Componentry", "harshjdhv/componentry"),
+            ("base ui dialog", "Space UI", "usespaceui/ui"),
+        ):
+            with self.subTest(query=query):
+                matches = search_all_design_knowledge(query)["components"]
+                self.assertEqual([match["Name"] for match in matches], [name])
+                self.assertEqual(matches[0]["Repository"], f"https://github.com/{repository}")
+                self.assertEqual(matches[0]["License"], "MIT")
+        self.assertEqual(search_all_design_knowledge("OpenCASCADE")["components"], [])
 
     def test_memory_record_and_search(self) -> None:
         target = Path("memory/projects/test-repo.md")

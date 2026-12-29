@@ -94,15 +94,16 @@ TOOLS_EXTENDED: list[dict] = [
     },
     {
         "name": "ctx_execute",
-        "description": "Run command in Context Mode and cap summary lines.",
+        "description": "Run command or inline script in Context Mode and cap summary lines.",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "command_args": {"type": "array", "items": {"type": "string"}, "description": "Command argv"},
+                "language": {"type": "string", "description": "Inline script language (python, javascript, powershell, shell)"},
+                "code": {"type": "string", "description": "Inline script code to execute cleanly"},
                 "max_lines": {"type": "integer", "description": "Line cap (default: 80)"},
                 "cwd": {"type": "string", "description": "Working dir"},
             },
-            "required": ["command_args"],
         },
     },
     {
@@ -187,12 +188,12 @@ TOOLS_EXTENDED: list[dict] = [
     },
     {
         "name": "lookup_ui_ux_design",
-        "description": "Query UI/UX rules, visual styles, color tokens, and Impeccable verbs.",
+        "description": "Query UI/UX rules, visual styles, component registries, and Impeccable verbs.",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "query": {"type": "string", "description": "Keywords or verb"},
-                "category": {"type": "string", "enum": ["styles", "colors", "typography", "ux", "impeccable", "all"], "description": "Catalog"},
+                "category": {"type": "string", "enum": ["styles", "colors", "typography", "ux", "impeccable", "design-md", "components", "all"], "description": "Catalog"},
                 "cwd": {"type": "string", "description": "Working directory"},
             },
             "required": ["query"],
@@ -209,6 +210,39 @@ TOOLS_EXTENDED: list[dict] = [
                 "topic": {"type": "string", "description": "Topic (for record)"},
                 "note": {"type": "string", "description": "Note (for record)"},
                 "project": {"type": "string", "description": "Project"},
+                "cwd": {"type": "string", "description": "Working directory"},
+            },
+            "required": ["action"],
+        },
+    },
+    {
+        "name": "manage_plan",
+        "description": "Create, query sequentially (next/step/section/grep), mark, and delete temporary non-repo plans.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": ["init", "path", "status", "next", "step", "section", "lines", "grep", "mark", "add-step", "append-note", "finish", "list"],
+                    "description": "Plan operation",
+                },
+                "workspace": {"type": "string", "description": "Workspace root (default: .)"},
+                "name": {"type": "string", "description": "Optional plan slug suffix"},
+                "topic": {"type": "string", "description": "Plan title (for init or add-step)"},
+                "goal": {"type": "string", "description": "Goal statement (for init)"},
+                "context_text": {"type": "string", "description": "Context & Goal text (for init)"},
+                "steps": {"type": "array", "items": {"type": "object"}, "description": "Step list [{title, verify, files, details}] for init"},
+                "step_number": {"type": "integer", "description": "Step number (for step/mark/append-note)"},
+                "status": {"type": "string", "enum": ["pending", "in-progress", "done", "tested", "verified", "blocked", "skipped"], "description": "Target status (for mark)"},
+                "query": {"type": "string", "description": "Section, line range, or grep query"},
+                "context": {"type": "boolean", "description": "Include Context & Goal section"},
+                "above": {"type": "integer", "description": "Lines above match/step"},
+                "below": {"type": "integer", "description": "Lines below match/step"},
+                "note": {"type": "string", "description": "Note text"},
+                "verify": {"type": "string", "description": "Verify clause for add-step"},
+                "after": {"type": "integer", "description": "Insert after step N"},
+                "to_context": {"type": "boolean", "description": "Append note to Context & Goal"},
+                "force": {"type": "boolean", "description": "Force overwrite or deletion"},
                 "cwd": {"type": "string", "description": "Working directory"},
             },
             "required": ["action"],

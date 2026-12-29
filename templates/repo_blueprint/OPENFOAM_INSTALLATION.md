@@ -1,12 +1,12 @@
 # OpenFOAM v2412 Installation Guide
 
-`RocketCFD` uses **OpenFOAM v2412** (OpenCFD `openfoam.com` release) for 3D RANS/CFD meshing (`blockMesh`, `snappyHexMesh`) and flow solving (`simpleFoam`, `rhoSimpleFoam`). Install OpenFOAM using the steps for your operating system below, then launch the `RocketCFD` desktop app.
+`RocketAutoDesigner` uses **OpenFOAM v2412** (OpenCFD `openfoam.com` release) for 3D RANS/CFD meshing (`blockMesh`, `snappyHexMesh`) and flow solving (`simpleFoam`, `rhoSimpleFoam`). Install OpenFOAM using the steps for your operating system below, then launch the `RocketAutoDesigner` desktop app.
 
 ---
 
 ## Windows (Recommended: WSL2 + Ubuntu 24.04 LTS)
 
-OpenFOAM runs inside Windows Subsystem for Linux 2 (WSL2) while `RocketCFD` connects automatically from the Windows desktop interface:
+OpenFOAM runs inside Windows Subsystem for Linux 2 (WSL2) while `RocketAutoDesigner` connects automatically from the Windows desktop interface:
 
 1. Open **PowerShell as Administrator** and install Ubuntu 24.04 on WSL2:
    ```powershell
@@ -29,7 +29,7 @@ OpenFOAM runs inside Windows Subsystem for Linux 2 (WSL2) while `RocketCFD` conn
    ```bash
    simpleFoam -help
    ```
-5. In `RocketCFD`, select **WSL2 (Ubuntu-24.04)** as the solver backend.
+5. In `RocketAutoDesigner`, select **WSL2 (Ubuntu-24.04)** as the solver backend.
 
 ---
 
@@ -47,7 +47,7 @@ OpenFOAM runs inside Windows Subsystem for Linux 2 (WSL2) while `RocketCFD` conn
    echo "source $BASHRC" >> ~/.bashrc
    source "$BASHRC"
    ```
-3. Verify with `simpleFoam -help`, then select **Native Linux** in `RocketCFD`.
+3. Verify with `simpleFoam -help`, then select **Native Linux** in `RocketAutoDesigner`.
 
 ---
 
@@ -62,7 +62,7 @@ OpenFOAM runs inside Windows Subsystem for Linux 2 (WSL2) while `RocketCFD` conn
    ```bash
    docker run --rm microfluidica/openfoam:2412 simpleFoam -help
    ```
-4. In `RocketCFD`, select **Docker Container (`microfluidica/openfoam:2412`)** as the solver backend.
+4. In `RocketAutoDesigner`, select **Docker Container (`microfluidica/openfoam:2412`)** as the solver backend.
 
 ---
 

@@ -87,10 +87,15 @@ def _compress_command_output(arguments: dict, effective_cwd: Path | None, run_cm
 
 
 def _ctx_execute(arguments: dict, effective_cwd: Path | None, run_cmd: CommandRunner) -> list[dict]:
+    max_lines = str(arguments.get("max_lines", 80))
+    code = arguments.get("code")
+    if isinstance(code, str) and code.strip():
+        lang = str(arguments.get("language") or "python")
+        cmd = [*build_module_cmd("adt.context.context_mode"), "run", "--lang", lang, "--max-lines", max_lines, code]
+        return [{"type": "text", "text": run_cmd(cmd, effective_cwd, 120)}]
     raw_args = arguments.get("command_args")
     if not isinstance(raw_args, list) or not raw_args:
-        return error_text("'command_args' must be a non-empty list of command arguments.")
-    max_lines = str(arguments.get("max_lines", 80))
+        return error_text("Provide 'command_args' or 'code' + 'language'.")
     cmd = [*build_module_cmd("adt.context.context_mode"), "exec", "--max-lines", max_lines, "--", *[str(p) for p in raw_args]]
     return [{"type": "text", "text": run_cmd(cmd, effective_cwd, 120)}]
 
@@ -171,9 +176,10 @@ def _lookup_ui_ux_design(arguments: dict, effective_cwd: Path | None, run_cmd: C
     query, err = require_str_arg(arguments, "query")
     if err or query is None:
         return err or error_text("Missing query.")
-    cmd = [*build_module_cmd("adt.tools.ui_ux_search"), "--", query]
+    cmd = [*build_module_cmd("adt.tools.ui_ux_search")]
     if arguments.get("category"):
         cmd.extend(["-c", str(arguments["category"])])
+    cmd.extend(["--", query])
     return [{"type": "text", "text": run_cmd(cmd, effective_cwd, 120)}]
 
 
@@ -195,6 +201,50 @@ def _manage_memory(arguments: dict, effective_cwd: Path | None, run_cmd: Command
         cmd.extend(["--topic", topic, "--note", note])
         if arguments.get("project"):
             cmd.extend(["--project", str(arguments["project"])])
+    return [{"type": "text", "text": run_cmd(cmd, effective_cwd, 120)}]
+
+
+def _manage_plan(arguments: dict, effective_cwd: Path | None, run_cmd: CommandRunner) -> list[dict]:
+    action = str(arguments.get("action") or "status")
+    cmd = [*build_module_cmd("adt.context.plan_tool"), action]
+    if action in ("step", "mark", "append-note") and arguments.get("step_number") is not None:
+        cmd.append(str(arguments["step_number"]))
+    if action == "mark" and arguments.get("status"):
+        cmd.append(str(arguments["status"]))
+    elif action in ("section", "lines", "grep") and arguments.get("query"):
+        cmd.append(str(arguments["query"]))
+    elif action == "add-step" and arguments.get("topic"):
+        cmd.append(str(arguments["topic"]))
+    ws_val = arguments.get("workspace") or (str(effective_cwd) if effective_cwd is not None else None)
+    if ws_val:
+        cmd.extend(["--workspace", str(ws_val)])
+    if arguments.get("name"):
+        cmd.extend(["--name", str(arguments["name"])])
+    if action == "init":
+        if arguments.get("topic"):
+            cmd.extend(["--topic", str(arguments["topic"])])
+        if arguments.get("goal"):
+            cmd.extend(["--goal", str(arguments["goal"])])
+        if arguments.get("context_text"):
+            cmd.extend(["--context-text", str(arguments["context_text"])])
+        if arguments.get("steps") is not None:
+            cmd.extend(["--steps-json", json.dumps(arguments["steps"])])
+    if arguments.get("context"):
+        cmd.append("--context")
+    if arguments.get("above") is not None:
+        cmd.extend(["--above", str(arguments["above"])])
+    if arguments.get("below") is not None:
+        cmd.extend(["--below", str(arguments["below"])])
+    if arguments.get("note"):
+        cmd.extend(["--note", str(arguments["note"])])
+    if arguments.get("verify"):
+        cmd.extend(["--verify", str(arguments["verify"])])
+    if arguments.get("after") is not None:
+        cmd.extend(["--after", str(arguments["after"])])
+    if arguments.get("to_context"):
+        cmd.append("--to-context")
+    if arguments.get("force"):
+        cmd.append("--force")
     return [{"type": "text", "text": run_cmd(cmd, effective_cwd, 120)}]
 
 
@@ -336,6 +386,7 @@ EXTENDED_HANDLERS = {
     "humanize_text": _humanize_text,
     "lookup_ui_ux_design": _lookup_ui_ux_design,
     "manage_memory": _manage_memory,
+    "manage_plan": _manage_plan,
     "run_deep_dive_survey": _run_deep_dive_survey,
     "continue_work": _continue_work,
     "generate_3d_model": _generate_3d_model,

@@ -1,0 +1,3 @@
+interface:
+  display_name: "Reverse Engineering"
+  short_description: "Inspect binaries, ASAR/JS bundles, APKs, and firmware with adt re and REA."

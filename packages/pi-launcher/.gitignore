@@ -1,0 +1,4 @@
+node_modules/
+.ai_context_index.sqlite*
+.ruff_cache/
+

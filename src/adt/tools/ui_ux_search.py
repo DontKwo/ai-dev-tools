@@ -8,8 +8,11 @@ from functools import lru_cache
 import gzip
 import json
 from pathlib import Path
+import re
 import sys
 from typing import TextIO
+import urllib.error
+import urllib.request
 
 from adt.paths import get_package_root, get_resource_path
 
@@ -99,38 +102,128 @@ def _search_all_cached(query: str) -> dict[str, tuple[dict[str, str], ...]]:
         "colors": tuple(search_csv_data(query, "colors.csv")),
         "typography": tuple(search_csv_data(query, "typography.csv")),
         "ux_guidelines": tuple(search_csv_data(query, "ux-guidelines.csv")),
+        "design_systems": tuple(search_csv_data(query, "design-systems.csv")),
+        "components": tuple(search_csv_data(query, "component-registries.csv")),
         "impeccable_verbs": tuple(search_impeccable_verbs(query)),
     }
 
 
 def search_all_design_knowledge(query: str) -> dict[str, list[dict[str, str]]]:
-    """Aggregates design matches across styles, colors, typography, ux guidelines, and verbs."""
+    """Aggregate design matches, including component registries and steering verbs."""
     return {key: list(items) for key, items in _search_all_cached(query).items()}
 
 
+_SAFE_SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,60}$")
+_DESIGN_MD_RAW_URL = "https://raw.githubusercontent.com/VoltAgent/awesome-design-md/main/design-md/{slug}/DESIGN.md"
+
+
+def build_design_md(slug: str, fetch_remote: bool = False) -> str:
+    """Return a DESIGN.md specification from the curated catalog or upstream awesome-design-md."""
+    cleaned = slug.strip().lower()
+    if not _SAFE_SLUG_RE.match(cleaned):
+        raise ValueError(f"Invalid design system slug: {slug!r}")
+
+    if fetch_remote:
+        url = _DESIGN_MD_RAW_URL.format(slug=cleaned)
+        req = urllib.request.Request(url, headers={"User-Agent": "ai-dev-tools/adt"})
+        try:
+            with urllib.request.urlopen(req, timeout=15) as resp:  # noqa: 31
+                if resp.status == 200:
+                    return resp.read().decode("utf-8", errors="replace")
+        except (urllib.error.URLError, TimeoutError, OSError) as err:
+            sys.stderr.write(f"[design-md] Remote fetch skipped ({err}); using local preset.\n")
+
+    rows = [row for _, row in _load_csv_rows("design-systems.csv") if row.get("Slug", "").lower() == cleaned]
+    if not rows:
+        matches = search_csv_data(cleaned, "design-systems.csv")
+        rows = matches[:1]
+    if not rows:
+        available = ", ".join(row.get("Slug", "") for _, row in _load_csv_rows("design-systems.csv") if row.get("Slug"))
+        raise ValueError(f"Design system '{slug}' not found locally. Available: {available}")
+
+    entry = rows[0]
+    return "\n".join([
+        f"# DESIGN.md ({entry.get('Name', cleaned)} Reference)",
+        "",
+        f"Source preset: `{entry.get('Slug', cleaned)}` (theme: `{entry.get('Theme', 'light')}`)",
+        "",
+        "## Color Tokens",
+        "",
+        f"- Primary Accent: `{entry.get('Primary', 'inherit')}`",
+        f"- Canvas Background: `{entry.get('Canvas', 'inherit')}`",
+        f"- Elevated Surface: `{entry.get('Surface', 'inherit')}`",
+        f"- Primary Ink: `{entry.get('Ink', 'inherit')}`",
+        f"- Hairline Border: `{entry.get('Hairline', 'inherit')}`",
+        "",
+        "## Typography & Rhythm",
+        "",
+        f"- Font Stack: `{entry.get('Fonts', 'System Sans + Mono')}`",
+        "- Spacing Scale: 4px increments; tabular numerals for telemetry and counts.",
+        "",
+        "## Visual Direction",
+        "",
+        f"- {entry.get('Notes', 'Clean domain-focused layout.')}",
+        "- Keep primary interactive controls >= 44x44px, WCAG AA contrast >= 4.5:1, and zero AI slop tells.",
+        "",
+    ])
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Search UI/UX Pro Max and Impeccable design system knowledge.")
-    parser.add_argument("query", help="Keywords to search (e.g. 'dark mode', 'bolder', 'minimalist', 'buttons')")
-    parser.add_argument("-c", "--category", choices=["styles", "colors", "typography", "ux", "impeccable", "all"], default="all")
+    parser = argparse.ArgumentParser(description="Search UI/UX Pro Max, Impeccable, and DESIGN.md design knowledge.")
+    parser.add_argument("query", nargs="?", default="", help="Keywords to search (e.g. 'dark mode', 'bolder', 'linear')")
+    parser.add_argument(
+        "-c",
+        "--category",
+        choices=["styles", "colors", "typography", "ux", "impeccable", "design-md", "components", "all"],
+        default="all",
+    )
+    parser.add_argument("--design-md", help="Emit a ready-to-use DESIGN.md preset by slug (e.g. linear.app, stripe)")
+    parser.add_argument("--fetch", action="store_true", help="Fetch full upstream DESIGN.md from VoltAgent/awesome-design-md when using --design-md")
     parser.add_argument("--json", action="store_true", help="Output results as JSON")
     args = parser.parse_args()
 
-    results = search_all_design_knowledge(args.query)
-
-    if args.json:
-        if args.category != "all":
-            category_key = "ux_guidelines" if args.category == "ux" else ("impeccable_verbs" if args.category == "impeccable" else args.category)
-            print(json.dumps(results.get(category_key, []), indent=2))
-        else:
-            print(json.dumps(results, indent=2))
+    if args.design_md:
+        try:
+            print(build_design_md(args.design_md, fetch_remote=bool(args.fetch)))
+        except ValueError as err:
+            sys.stderr.write(f"Error: {err}\n")
+            sys.exit(1)
         return
 
-    total_matches = sum(len(items) for items in results.values())
+    if not args.query.strip():
+        parser.print_help()
+        return
+
+    results = search_all_design_knowledge(args.query)
+
+    category_map = {"ux": "ux_guidelines", "impeccable": "impeccable_verbs", "design-md": "design_systems"}
+    category_key = category_map.get(args.category, args.category)
+    if args.json:
+        print(json.dumps(results if args.category == "all" else results[category_key], indent=2))
+        return
+
+    total_matches = sum(len(items) for items in results.values()) if args.category == "all" else len(results[category_key])
     if total_matches == 0:
         print(f"No design matches found for '{args.query}'")
         return
 
     print(f"Found {total_matches} design matches for '{args.query}':\n")
+
+    if results["design_systems"] and args.category in ("all", "design-md"):
+        print("--- DESIGN.md System Presets ---")
+        for item in results["design_systems"][:5]:
+            print(
+                f"  [{item.get('Slug', '')}] {item.get('Name', '')} ({item.get('Theme', '')}) "
+                f"canvas={item.get('Canvas', '')} primary={item.get('Primary', '')} - {item.get('Notes', '')}"
+            )
+        print()
+
+    if results["components"] and args.category in ("all", "components"):
+        print("--- UI Component Registries ---")
+        for item in results["components"][:5]:
+            print(f"  [{item['Name']}] {item['Best For']} ({item['Stack']})")
+            print(f"    {item['Docs']} | {item['Repository']} | {item['License']}")
+        print()
 
     if results["impeccable_verbs"] and args.category in ("all", "impeccable"):
         print("--- Impeccable Steering Verbs ---")

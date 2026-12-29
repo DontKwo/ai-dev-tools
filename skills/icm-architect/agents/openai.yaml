@@ -1,0 +1,3 @@
+interface:
+  display_name: "ICM Architect"
+  short_description: "Build agent workspaces with file-based handoffs and checks."

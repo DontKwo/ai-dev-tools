@@ -60,9 +60,13 @@ class TestUiCraftAndSlopRules(unittest.TestCase):
         bad_css = (
             "@keyframes modalFadeEnter { from { opacity: 0; } to { opacity: 1; } }\n"
             "button { transition: transform 450ms ease; min-height: 36px; }\n"
+            ".anim-all { transition: all 120ms ease; }\n"
         )
         css_codes = self._scan("styles.css", bad_css)
         self.assertTrue({120, 122, 123, 125}.issubset(css_codes), f"Got CSS codes {css_codes}")
+
+        placeholder_codes = self._scan("Placeholder.tsx", "export function Card() { return <p>Acme Inc $123,456</p>; }\n")
+        self.assertIn(142, placeholder_codes)
 
         fast_css_codes = self._scan("fast.css", ".bar { transition: width 0.2s ease; }")
         self.assertNotIn(125, fast_css_codes)

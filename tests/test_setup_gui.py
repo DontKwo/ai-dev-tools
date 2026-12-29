@@ -202,6 +202,56 @@ class TestSetupGui(unittest.TestCase):
         tokens = estimate_tokens(claude_actions[0].content)["tokens"]
         self.assertLessEqual(tokens, 300)
 
+    def test_instruction_editor_diff_and_explain_endpoints(self) -> None:
+        claude_file = self.ws_dir / "CLAUDE.md"
+        claude_file.write_text("# Old Rules\n- Be careful.\n", encoding="utf-8")
+        srv = SetupGuiServer(SetupGuiModel(workspace=str(self.ws_dir)))
+        srv.start()
+        try:
+            with urllib.request.urlopen(f"{srv.url}api/instructions?tool=claude", timeout=5.0) as list_resp:
+                list_data = json.loads(list_resp.read().decode("utf-8"))
+                self.assertTrue(list_data["ok"])
+                self.assertTrue(any(f["filename"] == "CLAUDE.md" and f["exists"] for f in list_data["files"]))
+
+            read_req = urllib.request.Request(
+                f"{srv.url}api/instructions/read",
+                data=json.dumps({"workspace": str(self.ws_dir), "path": str(claude_file)}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(read_req, timeout=5.0) as read_resp:
+                read_data = json.loads(read_resp.read().decode("utf-8"))
+                self.assertIn("Old Rules", read_data["content"])
+
+            save_req = urllib.request.Request(
+                f"{srv.url}api/instructions/save",
+                data=json.dumps({"workspace": str(self.ws_dir), "path": str(claude_file), "content": "# New Rules\n- Plan first.\n"}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(save_req, timeout=5.0) as save_resp:
+                save_data = json.loads(save_resp.read().decode("utf-8"))
+                self.assertTrue(save_data["ok"])
+                self.assertIn("New Rules", claude_file.read_text(encoding="utf-8"))
+
+            diff_req = urllib.request.Request(
+                f"{srv.url}api/diff",
+                data=json.dumps({"workspace": str(self.ws_dir), "kind": "template", "path": str(claude_file)}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(diff_req, timeout=5.0) as diff_resp:
+                diff_data = json.loads(diff_resp.read().decode("utf-8"))
+                self.assertTrue(diff_data["ok"])
+                self.assertFalse(diff_data["diff"]["identical"])
+
+            with urllib.request.urlopen(f"{srv.url}api/explain", timeout=5.0) as exp_resp:
+                exp_data = json.loads(exp_resp.read().decode("utf-8"))
+                self.assertTrue(exp_data["ok"])
+                self.assertGreaterEqual(len(exp_data["explanation"]["behavior_cards"]), 4)
+        finally:
+            srv.stop()
+
 
 if __name__ == "__main__":
     unittest.main()

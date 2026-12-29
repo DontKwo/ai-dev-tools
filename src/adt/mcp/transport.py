@@ -106,6 +106,7 @@ def run_command_tool(cmd: list[str], cwd: Path | None = None, timeout: int = 120
             errors="replace",
             timeout=timeout,
             check=False,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         output = res.stdout
         if res.stderr:

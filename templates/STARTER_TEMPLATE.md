@@ -1,12 +1,13 @@
-# Coding Standards
-- Keep changes minimal, readable, and strictly scoped; avoid speculative abstractions and dead code.
-- Add explicit parameter and return type annotations on functions; keep comments short (<= 2 lines).
+# Plan-First Sequential Workflow
+- Non-trivial edits: init an external plan (`adt plan init` / `manage_plan`) with sequential `step -> verify` markers (`pending`, `in-progress`, `done`, `tested`, `verified`), query via `adt plan --next --context`, and delete (`adt plan finish`) when done.
+- Work sequentially one step at a time unless parallel agents are requested.
+- Verify every requested outcome, carry open items across follow-ups, and name any blocker before replying.
 
-# Testing & Verification
-- Add automated tests covering failure modes and edge cases; never weaken or remove existing tests.
-- Run `{{LINTER_COMMAND}}` after every change until output is `None. Lint clean.`.
+# Coding & Verification
+- Keep changes minimal with parameter/return type annotations and `<= 2`-line comments.
+- Add failure-mode tests; never weaken existing tests.
+- Run `{{LINTER_COMMAND}}` after edits until `None. Lint clean.`.
+- After GitHub pushes, watch CI/Actions/Pages/Releases (`gh run watch`) until all pass.
 
 # Repo Triage
-- For open-ended audit, improve, harden, clean-up, fix-everything, "is this done" or "another pass" requests, invoke `repo-triage` BEFORE changing anything: run `adt repo-triage gates`, read `.triage/ledger.json`, record evidence-backed findings, then state one verdict (CONTINUE, TARGETED, DIMINISHING, DONE).
-- DONE and CONTINUE both need evidence. Never re-report ledger findings as new; unrelated findings go in the ledger, not into fixes.
-- Scoped tasks ("fix this test", "add flag X") skip triage.
+- For open-ended audit or "is this done" requests, invoke `repo-triage` first (`adt repo-triage gates`, `.triage/ledger.json`) and emit one verdict (`CONTINUE`, `TARGETED`, `DIMINISHING`, `DONE`).

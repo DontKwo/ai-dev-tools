@@ -9,6 +9,11 @@ from pathlib import Path
 
 IS_WINDOWS = platform.system() == "Windows"
 
+if not IS_WINDOWS:
+    import pwd
+else:
+    pwd = None  # type: ignore[assignment]
+
 
 def configure_utf8_stdio() -> None:
     if hasattr(sys.stdout, "reconfigure"):
@@ -18,8 +23,47 @@ def configure_utf8_stdio() -> None:
             return
 
 
+def _is_launcher_sandbox(path: Path) -> bool:
+    agy_home = os.environ.get("AGENT_LAUNCHER_AGY_HOME")
+    if agy_home and str(path) == agy_home:
+        return True
+    return path.name.startswith("agent-launcher-agy-")
+
+
+def _real_home_fallback() -> Path | None:
+    shared = os.environ.get("AGENT_LAUNCHER_SHARED_DIR")
+    if shared:
+        shared_path = Path(shared)
+        if shared_path.parent.name == ".pi":
+            return shared_path.parent.parent
+    pi_dir = os.environ.get("PI_CODING_AGENT_DIR")
+    if pi_dir:
+        for parent in Path(pi_dir).parents:
+            if parent.name == ".pi":
+                return parent.parent
+    if IS_WINDOWS:
+        drive, home_path = os.environ.get("HOMEDRIVE", ""), os.environ.get("HOMEPATH", "")
+        if drive and home_path:
+            candidate = Path(f"{drive}{home_path}")
+            if not _is_launcher_sandbox(candidate):
+                return candidate
+        return None
+    if pwd is not None:
+        try:
+            return Path(pwd.getpwuid(os.getuid()).pw_dir)
+        except (KeyError, AttributeError):
+            return None
+    return None
+
+
 def get_user_home() -> Path:
-    return Path(os.environ.get("USERPROFILE" if IS_WINDOWS else "HOME", Path.home()))
+    env_key = "USERPROFILE" if IS_WINDOWS else "HOME"
+    candidate = Path(os.environ.get(env_key, Path.home()))
+    if _is_launcher_sandbox(candidate):
+        real_home = _real_home_fallback()
+        if real_home is not None:
+            return real_home
+    return candidate
 
 
 def format_command_path(path: Path) -> str:

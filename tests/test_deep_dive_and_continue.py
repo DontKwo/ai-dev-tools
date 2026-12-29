@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from adt.triage.continue_work import RESUME_DIRECTIVE, collect_recovery_state, format_recovery_markdown
 from adt.triage.deep_dive import collect_survey, format_markdown_report
@@ -64,6 +65,15 @@ class TestDeepDiveAndContinue(unittest.TestCase):
         md = format_recovery_markdown(state)
         self.assertIn(RESUME_DIRECTIVE, md)
         self.assertIn("Pending Lint Reports", md)
+
+    def test_continue_accepts_a_report_in_the_external_report_directory(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            reports = Path(directory).resolve()
+            external = reports / f"lint_report_{self.temp_dir.name}.txt"
+            external.touch()
+            with patch("adt.triage.continue_work.get_report_dir", return_value=reports):
+                snapshot = collect_recovery_state(self.temp_dir)
+            self.assertEqual(snapshot["pending_lint_reports"], [external.as_posix()])
 
     def test_cli_json_outputs_for_deep_dive_and_continue(self) -> None:
         dd_res = subprocess.run(

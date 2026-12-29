@@ -53,13 +53,15 @@ Never ship any of these tells across JSX, HTML, CSS, Compose, or Android XML (ve
 - Rule 144: Sections fading in on scroll (`IntersectionObserver` / `whileInView` fade-ins).
 - Rule 145: Decorative dithering or SVG `feTurbulence` noise overlays on UI surfaces.
 
-## 4. Product Direction & Knowledge Lookup
+## 4. Product Direction, DESIGN.md & Knowledge Lookup
 
-Before coding a screen, write 4 brief lines derived from the app's own domain (`taste-skill` + `unslop` + `impeccable`):
-- World: Tangible domain reference (typography, neutral ramp tint, and material cues).
+Before coding a screen, write 4 brief lines derived from the app's own domain (`taste-skill` + `unslop` + `impeccable` + `awesome-design-md`):
+- World: Tangible domain reference (typography, neutral ramp tint, and material cues). Read project `DESIGN.md` if present, or emit a starter preset via `adt design --design-md <brand>` (`linear.app`, `stripe`, `vercel`, `raycast`, `supabase`, `claude`).
 - Primary focus: One rich domain centerpiece (chart, waveform, simulator canvas, or live recipe/flashcard view) surrounded by calm neutrals.
 - Tokens & layout: Use 4px spacing increments, tabular figures for telemetry/finance/aerospace numbers, light + dark themes with `>= 4.5:1` WCAG AA contrast, selectable instructional/status text, and wheel-safe numeric inputs.
-- Design lookup tools: Run `adt design "<query>"` or MCP `lookup_ui_ux_design` to pull palettes, fonts, and Impeccable steering verbs (`polish`, `bolder`, `quieter`, `typeset`).
+- Component registries: Run `adt design "<query>" -c components` or set `category: components` in MCP. Review the upstream source, dependencies, keyboard behavior, and reduced-motion support before adopting code.
+- Design lookup tools: Run `adt design "<query>"` or MCP `lookup_ui_ux_design` to pull palettes, fonts, `DESIGN.md` presets, and Impeccable steering verbs (`polish`, `bolder`, `quieter`, `typeset`).
+- Friction & truthfulness pass: Apply [UNSLOP-ANYTHING.md](UNSLOP-ANYTHING.md) to audit error/empty/offline states, mobile native navigation, copy clarity, and generic 2026 card/token sprawl before visual polish.
 
 ## 5. Multi-Viewport Verification Gate
 

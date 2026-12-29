@@ -1,0 +1,16 @@
+Slug,Name,Theme,Primary,Canvas,Surface,Ink,Hairline,Fonts,Notes
+linear.app,Linear,dark,#5e6ad2,#010102,#0f1011,#f7f8f8,#23252a,Linear Display + Inter / SF Pro,Deep black canvas with charcoal panels hairline borders and single lavender-blue CTA accent
+stripe,Stripe,light,#533afd,#ffffff,#f6f9fc,#0d253d,#e3e8ee,sohne-var / Inter + Mono,Crisp white financial canvas cool slate tint strong typographic hierarchy and indigo-violet CTA
+vercel,Vercel,light,#171717,#ffffff,#fafafa,#171717,#ebebeb,Geist + Geist Mono,High-contrast black-and-white developer platform crisp 1px hairlines and blue status links
+raycast,Raycast,dark,#ffffff,#07080a,#121212,#f4f4f6,#242728,Inter + JetBrains Mono,Dark developer launcher aesthetic subtle elevated panels and crisp keyboard-first focus
+supabase,Supabase,dark-light,#3ecf8e,#ffffff,#1c1c1c,#171717,#dfdfdf,Circular / Inter + Source Code Pro,Emerald accent over neutral charcoal and crisp light docs with generous tabular metrics
+resend,Resend,dark,#fcfdff,#000000,#0a0a0c,#fcfdff,#1f2024,Domaine / Inter + Mono,Pure black email-API canvas subtle translucent hairline borders and high-contrast white CTAs
+cursor,Cursor,light,#f54e00,#f7f7f4,#ffffff,#26251e,#e6e5e0,Cursor Gothic / Inter + Mono,Warm off-white editorial developer canvas burnt orange primary action and muted ink hierarchy
+posthog,PostHog,light,#f7a501,#eeefe9,#ffffff,#23251d,#bfc1b7,Matter / Inter + Source Code Pro,Editorial warm-gray paper canvas amber primary action and dense product-analytics cards
+notion,Notion,light,#5645d4,#ffffff,#f6f5f4,#1a1a1a,#e5e3df,Inter + Lyon-Text / Mono,Document-first white canvas warm stone sidebar surface and subtle 1px structural dividers
+figma,Figma,light,#000000,#ffffff,#f7f7f5,#000000,#e6e6e6,Whyte / Inter + Mono,Black-and-white editorial grid crisp typography sharp contrast and restrained semantic accents
+sentry,Sentry,dark-light,#150f23,#ffffff,#1f1633,#1f1633,#e0dde5,Rubik + Roboto Mono,Deep plum dark panels paired with crisp light technical docs and tabular trace tables
+apple,Apple,light-dark,#0066cc,#ffffff,#fafafc,#1d1d1f,#e0e0e0,SF Pro Display + SF Pro Text,Photography-first layout generous whitespace crisp #0066cc focus blue and clean dark tiles
+airbnb,Airbnb,light,#ff385c,#ffffff,#f7f7f7,#222222,#dddddd,Cereal / Circular / System Sans,Clean white marketplace canvas coral-red primary action and generous 12px-16px rounded cards
+spotify,Spotify,dark,#1ed760,#121212,#1f1f1f,#ffffff,#2a2a2a,Circular / System Sans,Near-black cocoon surface #1ed760 functional play accent pill buttons and cover-driven color
+claude,Claude,light-dark,#cc785c,#faf9f5,#efe9de,#141413,#e6dfd8,Anthropic Sans + Serif,Warm ivory editorial workspace terracotta primary accent and charcoal dark mode option

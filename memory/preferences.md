@@ -11,3 +11,8 @@
 - 2026-12-18: Always launch built GUIs and web apps headlessly across desktop (`1280x800`) and mobile (`360x780`) in light and dark themes, inspect rendered screenshots, and fix clipped controls, overlaps, dark-mode white leaks, raw file inputs, fixed-bar scroll clipping, stub `'Connected'` dialogs, generic `'output'` filenames, raw TeX tokens (`\lambda`/`tau_0`), or Windows console flashes without being asked.
 - 2026-12-18: Optimize startup and hot paths proactively by deferring heavy ML/CAD/plotting imports off startup paths (`_load_*`), caching parsed static JSON (`OnceLock`/`@lru_cache`), indexing SQLite prefix bounds, shrinking release binaries (`lto`, `strip`), and keeping user manual edits and test strictness intact.
 - 2026-12-18: Exclude `corpus`, `portfolio`, `lastbook`, and `stabileo` from bulk repo sweeps unless explicitly asked. Batch all fixes into a single consolidated PR per repo, wait for green CI and CodeQL, and confirm every live Pages or release download URL returns HTTP 200.
+
+- 2026-12-25: Keep the configured Codex, Pi and T3 profiles fully featured by default with the shared skills, prompts, CLI helpers and MCP servers. Use a reduced setup only when explicitly requested.
+- 2026-12-25: Keep Pi enhancements in the Pi profile and launcher. Verify terminal features through their actual commands and compare coding agents with the same task and independent assertions.
+- 2026-12-25: Use headless terminal sessions for CLI checks and close any visible terminals opened for testing.
+- 2026-12-26: Complete every requested task, including research, without substituting a summary or related work. Track each outcome through verification and name any item still blocked.

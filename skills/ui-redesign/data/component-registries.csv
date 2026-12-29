@@ -1,0 +1,3 @@
+Name,Stack,Best For,Docs,Repository,License
+Componentry,React Tailwind shadcn TypeScript,Animated patterns such as magnetic docks and cursor-driven interaction; preview keyboard and reduced-motion behavior.,https://componentry.dev/,https://github.com/harshjdhv/componentry,MIT
+Space UI,React Tailwind Base UI Motion TypeScript,Animated primitives such as dialogs accordions and sliders; use when standard interaction semantics matter.,https://www.spaceui.one/docs,https://github.com/usespaceui/ui,MIT

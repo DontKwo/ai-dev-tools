@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from adt.context.plan_tool import COMPLETE_STATUSES, list_active_plans, parse_plan_text, query_next_step
 from adt.paths import get_report_dir
 
 import argparse
@@ -38,7 +39,8 @@ def collect_recovery_state(target: Path, plan_summary: str = "") -> dict[str, An
         report_candidates.extend((root / "scripts").glob("lint_report_*.txt"))
     report_candidates.extend(root.glob("lint_report_*.txt"))
     report_candidates.extend(get_report_dir().glob(f"lint_report_{root.name}.txt"))
-    report_files = sorted({p.relative_to(root).as_posix() for p in report_candidates if p.is_file()})
+    report_files = sorted({(p.relative_to(root) if p.is_relative_to(root) else p).as_posix()
+                           for p in report_candidates if p.is_file()})
 
     checkpoint_dir = root / ".ai_checkpoints"
     checkpoints: list[str] = []
@@ -61,11 +63,25 @@ def collect_recovery_state(target: Path, plan_summary: str = "") -> dict[str, An
         except OSError:
             recent_events = []
 
+    active_plans = list_active_plans(workspace=root)
+    active_plan_info: dict[str, Any] | None = None
+    if active_plans:
+        first_plan = active_plans[0]
+        plan_path = Path(first_plan["path"])
+        next_info = query_next_step(parse_plan_text(plan_path.read_text(encoding="utf-8", errors="replace")), include_context=False)
+        active_plan_info = {
+            "path": first_plan["path"],
+            "title": first_plan["title"],
+            "progress": f"{first_plan['completed_steps']}/{first_plan['total_steps']}",
+            "next_step": next_info.get("step"),
+        }
+
     return {
         "directive": RESUME_DIRECTIVE,
         "workspace": str(root),
         "branch": branch or "(non-git)",
         "plan_summary": plan_summary.strip(),
+        "active_plan": active_plan_info,
         "dirty_files": status_lines,
         "diff_stat": diff_stat,
         "pending_lint_reports": report_files,
@@ -85,6 +101,9 @@ def format_recovery_markdown(state: dict[str, Any]) -> str:
     ]
     if state["plan_summary"]:
         lines.append(f"- Plan context: {state['plan_summary']}")
+    if state.get("active_plan"):
+        ap = state["active_plan"]
+        lines.append(f"- Active sequential plan: `{ap['path']}` ({ap['progress']} complete) -> query next step via `adt plan next`")
 
     lines.extend(["", "## Current Git State"])
     if state["dirty_files"]:

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -18,6 +19,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from adt.context.plan_tool import create_plan_document
 from adt.tools.capture_screenshots import find_headless_browser
 from adt.tools.setup_gui import SetupGuiModel, SetupGuiServer
 from adt.linter.ui_config import load_ui_config
@@ -45,6 +47,26 @@ CONTROLS_TO_TAB: dict[str, str] = {
     "hooks.pre_commit_toggle": "main.tab_hooks",
     "hooks.pre_push_toggle": "main.tab_hooks",
     "hooks.cmd_input": "main.tab_hooks",
+    "instructions.tool_select": "main.tab_instructions",
+    "instructions.scope_select": "main.tab_instructions",
+    "instructions.file_select": "main.tab_instructions",
+    "instructions.refresh_btn": "main.tab_instructions",
+    "instructions.view_edit": "main.tab_instructions",
+    "instructions.view_diff": "main.tab_instructions",
+    "instructions.load_template_btn": "instructions.view_edit",
+    "instructions.restore_btn": "instructions.view_edit",
+    "instructions.save_btn": "instructions.view_edit",
+    "instructions.editor_textarea": "instructions.view_edit",
+    "instructions.diff_kind_select": "instructions.view_diff",
+    "instructions.run_diff_btn": "instructions.view_diff",
+    "instructions.compare_a_select": "instructions.diff_tool_compare",
+    "instructions.compare_b_select": "instructions.diff_tool_compare",
+    "instructions.rule_filter_input": "instructions.diff_profile_rules",
+    "explainer.refresh_btn": "main.tab_explainer",
+    "explainer.assistant_select": "main.tab_explainer",
+    "explainer.open_editor_btn": "main.tab_explainer",
+    "explainer.plan_select": "main.tab_explainer",
+    "explainer.delete_plan_btn": "main.tab_explainer",
     "more.copy_toml": "more.toggle",
     "more.bridge_url": "more.toggle",
     "more.connect_bridge": "more.toggle",
@@ -210,12 +232,57 @@ def _ensure_tab_for_control(browser: CdpBrowser, control_id: str) -> None:
             )
             time.sleep(0.22)
         return
+    if tab_id == "instructions.view_edit":
+        browser.mouse_click('[data-testid="main.tab_instructions"]')
+        browser.wait_until(
+            lambda: not browser.eval_js("document.querySelector('[data-testid=\"main.preview_btn\"]').disabled"),
+            timeout=10.0,
+        )
+        browser.mouse_click('[data-testid="instructions.view_edit"]')
+        browser.wait_until(
+            lambda: bool(browser.eval_js("Boolean(document.querySelector('[data-testid=\"instructions.editor_textarea\"]'))")),
+            timeout=10.0,
+        )
+        return
+    if tab_id == "instructions.view_diff":
+        browser.mouse_click('[data-testid="main.tab_instructions"]')
+        browser.wait_until(
+            lambda: not browser.eval_js("document.querySelector('[data-testid=\"main.preview_btn\"]').disabled"),
+            timeout=10.0,
+        )
+        browser.mouse_click('[data-testid="instructions.view_diff"]')
+        browser.wait_until(
+            lambda: not browser.eval_js("document.querySelector('[data-testid=\"main.preview_btn\"]').disabled"),
+            timeout=10.0,
+        )
+        return
+    if tab_id == "instructions.diff_tool_compare":
+        _ensure_tab_for_control(browser, "instructions.diff_kind_select")
+        browser.select_value('[data-testid="instructions.diff_kind_select"]', "tool_compare")
+        browser.wait_until(
+            lambda: bool(browser.eval_js("Boolean(document.querySelector('[data-testid=\"instructions.compare_a_select\"]'))")),
+            timeout=10.0,
+        )
+        return
+    if tab_id == "instructions.diff_profile_rules":
+        _ensure_tab_for_control(browser, "instructions.diff_kind_select")
+        browser.select_value('[data-testid="instructions.diff_kind_select"]', "profile_rules")
+        browser.wait_until(
+            lambda: bool(browser.eval_js("Boolean(document.querySelector('[data-testid=\"instructions.rule_filter_input\"]'))")),
+            timeout=10.0,
+        )
+        return
     if tab_id == "main.open_catalog":
         is_open = browser.eval_js("Boolean(document.querySelector('[data-testid=\"dialog.surface\"]'))")
         if not is_open:
             browser.mouse_click('[data-testid="main.open_catalog"]')
         return
     browser.mouse_click(f'[data-testid="{tab_id}"]')
+    if tab_id in ("main.tab_instructions", "main.tab_explainer"):
+        browser.wait_until(
+            lambda: not browser.eval_js("document.querySelector('[data-testid=\"main.preview_btn\"]').disabled"),
+            timeout=10.0,
+        )
 
 
 _DYN_DOM_MAP: dict[str, str] = {
@@ -248,11 +315,13 @@ def _trigger_control(browser: CdpBrowser, control_id: str) -> None:
         f"""(() => {{
             const el = document.querySelector({json.dumps(sel)});
             if (!el) return null;
-            return {{ tag: el.tagName.toLowerCase(), type: (el.type || '').toLowerCase() }};
+            return {{ tag: el.tagName.toLowerCase(), type: (el.type || '').toLowerCase(), disabled: Boolean(el.disabled) }};
         }})()"""
     )
     if not tag_info:
         raise AssertionError(f"Control not found: {control_id}")
+    if tag_info["disabled"]:
+        return
     if tag_info["tag"] == "select":
         browser.mouse_click(sel)
         browser.key_press("Escape", "Escape", 27)
@@ -271,6 +340,9 @@ def capture_live_ui_evidence(output_path: Path = EVIDENCE_PATH) -> dict[str, Any
     ui_sources = [
         REPO_ROOT / "frontend" / "src" / "App.tsx",
         REPO_ROOT / "frontend" / "src" / "Panels.tsx",
+        REPO_ROOT / "frontend" / "src" / "InstructionsPanel.tsx",
+        REPO_ROOT / "frontend" / "src" / "ExplainerPanel.tsx",
+        REPO_ROOT / "frontend" / "src" / "MarkdownPreview.tsx",
         REPO_ROOT / "frontend" / "src" / "CatalogDialog.tsx",
         REPO_ROOT / "packages" / "astryx-ui" / "src" / "ThemeToggle.tsx",
         REPO_ROOT / "packages" / "astryx-ui" / "src" / "MotionPrimitives.tsx",
@@ -280,9 +352,19 @@ def capture_live_ui_evidence(output_path: Path = EVIDENCE_PATH) -> dict[str, Any
 
     with tempfile.TemporaryDirectory(prefix="adt-live-evidence-") as tmp_dir:
         ws_dir = Path(tmp_dir) / "workspace"
+        home_dir = Path(tmp_dir) / "home"
+        plan_dir = Path(tmp_dir) / "plans"
         ws_dir.mkdir(parents=True, exist_ok=True)
+        home_dir.mkdir(parents=True, exist_ok=True)
+        plan_dir.mkdir(parents=True, exist_ok=True)
         subprocess.run(["git", "init"], cwd=str(ws_dir), capture_output=True, check=True)
         (ws_dir / ".cursor").mkdir()
+        (ws_dir / "CLAUDE.md").write_text("# Sample Rules\n- Plan sequentially.\n", encoding="utf-8")
+        (ws_dir / "CLAUDE.md.bak").write_text("# Backup Rules\n- Original.\n", encoding="utf-8")
+        (ws_dir / "AGENTS.md").write_text("# Agent Rules\n- Plan sequentially.\n", encoding="utf-8")
+        orig_plan_env = os.environ.get("ADT_PLAN_DIR")
+        os.environ["ADT_PLAN_DIR"] = str(plan_dir)
+        create_plan_document("Evidence Demo Plan", workspace=ws_dir)
 
         model = SetupGuiModel(workspace=str(ws_dir))
         srv = SetupGuiServer(model)
@@ -315,8 +397,14 @@ def capture_live_ui_evidence(output_path: Path = EVIDENCE_PATH) -> dict[str, Any
         srv.start()
         p_picker = patch("adt.tools.setup_gui._is_native_picker_available", return_value=True)
         p_dialog = patch("adt.tools.setup_gui._choose_folder_dialog", return_value=str(ws_dir))
-        p_picker.start()
-        p_dialog.start()
+        p_home_insp = patch("adt.tools.instruction_inspector.get_user_home", return_value=home_dir)
+        p_home_reg = patch("adt.sync.configure_registry.get_user_home", return_value=home_dir)
+        p_home_cfg = patch("adt.sync.configure.get_user_home", return_value=home_dir)
+        p_home_mcp = patch("adt.sync.mcp_registry.get_user_home", return_value=home_dir)
+        p_home_skl = patch("adt.sync.skills_manager.get_user_home", return_value=home_dir)
+        p_home_app = patch("adt.sync.apply_config.get_user_home", return_value=home_dir)
+        for p_item in (p_picker, p_dialog, p_home_insp, p_home_reg, p_home_cfg, p_home_mcp, p_home_skl, p_home_app):
+            p_item.start()
         try:
             with CdpBrowser(width=1280, height=800) as browser:
                 browser.dialog_auto_accept = True
@@ -407,6 +495,40 @@ def capture_live_ui_evidence(output_path: Path = EVIDENCE_PATH) -> dict[str, Any
                     elif dom_cid == "main.workspace_input":
                         browser.type_text(f'[data-testid="{dom_cid}"]', str(ws_dir))
                         kind = "keyboard"
+                    elif dom_cid == "instructions.editor_textarea":
+                        browser.type_text(f'[data-testid="{dom_cid}"]', "# Updated Rules\n- Plan first.\n")
+                        kind = "keyboard"
+                    elif dom_cid == "instructions.rule_filter_input":
+                        browser.type_text(f'[data-testid="{dom_cid}"]', "Rule")
+                        kind = "keyboard"
+                    elif dom_cid == "instructions.tool_select":
+                        browser.select_value(f'[data-testid="{dom_cid}"]', "all")
+                        kind = "keyboard"
+                    elif dom_cid == "instructions.scope_select":
+                        browser.select_value(f'[data-testid="{dom_cid}"]', "all")
+                        kind = "keyboard"
+                    elif dom_cid == "instructions.file_select":
+                        selected_file = browser.eval_js("document.querySelector('[data-testid=\"instructions.file_select\"]')?.value || ''")
+                        if selected_file:
+                            browser.select_value(f'[data-testid="{dom_cid}"]', selected_file)
+                        kind = "keyboard"
+                    elif dom_cid == "instructions.diff_kind_select":
+                        browser.select_value(f'[data-testid="{dom_cid}"]', "template")
+                        kind = "keyboard"
+                    elif dom_cid == "instructions.compare_a_select":
+                        browser.select_value(f'[data-testid="{dom_cid}"]', "claude")
+                        kind = "keyboard"
+                    elif dom_cid == "instructions.compare_b_select":
+                        browser.select_value(f'[data-testid="{dom_cid}"]', "antigravity")
+                        kind = "keyboard"
+                    elif dom_cid == "explainer.assistant_select":
+                        browser.select_value(f'[data-testid="{dom_cid}"]', "claude")
+                        kind = "keyboard"
+                    elif dom_cid == "explainer.plan_select":
+                        selected_plan = browser.eval_js("document.querySelector('[data-testid=\"explainer.plan_select\"]')?.value || ''")
+                        if selected_plan:
+                            browser.select_value(f'[data-testid="{dom_cid}"]', selected_plan)
+                        kind = "keyboard"
                     elif dom_cid == "profile.scope_select":
                         browser.select_value(f'[data-testid="{dom_cid}"]', "workspace")
                         kind = "keyboard"
@@ -430,10 +552,28 @@ def capture_live_ui_evidence(output_path: Path = EVIDENCE_PATH) -> dict[str, Any
                         else:
                             browser.mouse_click(f'[data-testid="{dom_cid}"]')
                         kind = "mouse"
-                        if dom_cid in ("main.auto_detect", "main.browse_workspace", "main.preview_btn", "main.apply_btn", "main.uninstall_btn", "more.connect_bridge") or dom_cid.startswith("main.preset_"):
+                        if dom_cid in ("main.auto_detect", "main.browse_workspace", "main.preview_btn", "main.apply_btn", "main.uninstall_btn", "more.connect_bridge", "instructions.refresh_btn", "instructions.view_diff", "instructions.save_btn", "instructions.restore_btn", "instructions.run_diff_btn", "explainer.refresh_btn", "explainer.open_editor_btn", "explainer.delete_plan_btn") or dom_cid.startswith("main.preset_"):
                             browser.wait_until(
                                 lambda: not browser.eval_js("document.querySelector('[data-testid=\"main.preview_btn\"]').disabled"),
                                 timeout=25.0,
+                            )
+                        if dom_cid == "more.connect_bridge":
+                            browser.type_text('[data-testid="more.bridge_url"]', "")
+                            browser.wait_until(
+                                lambda: not browser.eval_js("document.querySelector('[data-testid=\"main.preview_btn\"]').disabled"),
+                                timeout=10.0,
+                            )
+                            browser.mouse_click('[data-testid="more.toggle"]')
+                        if dom_cid == "main.uninstall_btn":
+                            (ws_dir / "CLAUDE.md").write_text("# Sample Rules\n- Plan sequentially.\n", encoding="utf-8")
+                            (ws_dir / "CLAUDE.md.bak").write_text("# Backup Rules\n- Original.\n", encoding="utf-8")
+                            (ws_dir / "AGENTS.md").write_text("# Agent Rules\n- Plan sequentially.\n", encoding="utf-8")
+                        if dom_cid == "explainer.delete_plan_btn":
+                            create_plan_document("Evidence Demo Plan", workspace=ws_dir, force=True)
+                            browser.mouse_click('[data-testid="explainer.refresh_btn"]')
+                            browser.wait_until(
+                                lambda: not browser.eval_js("document.querySelector('[data-testid=\"main.preview_btn\"]').disabled"),
+                                timeout=10.0,
                             )
                         if dom_cid == "main.open_catalog":
                             browser.type_text('[data-testid="catalog.filter_input"]', "Fitts")
@@ -466,24 +606,31 @@ def capture_live_ui_evidence(output_path: Path = EVIDENCE_PATH) -> dict[str, Any
                             }
                         )
 
-                # 4. Trigger an in-flight busy request to verify & record real disabled state on all controls
-                browser.mouse_click('[data-testid="main.tab_tools"]')
+                # 4. Trigger in-flight busy requests across tabs to verify & record real disabled state on all controls
+                all_disabled_ids: set[str] = set()
                 inject_delay_event.set()
                 try:
-                    browser.mouse_click('[data-testid="main.preview_btn"]')
-                    disabled_ids = browser.wait_until(
-                        lambda: browser.eval_js(
-                            """(() => {
-                                const els = Array.from(document.querySelectorAll('[data-testid]'));
-                                const disabled = els.filter((e) => e.disabled).map((e) => e.getAttribute('data-testid'));
-                                return disabled.length >= 28 ? disabled : null;
-                            })()"""
-                        ),
-                        timeout=3.0,
-                        interval=0.02,
-                    )
+                    for view_probe in ("main.tab_tools", "instructions.editor_textarea", "instructions.compare_a_select", "explainer.refresh_btn"):
+                        _ensure_tab_for_control(browser, view_probe)
+                        browser.mouse_click('[data-testid="main.preview_btn"]')
+                        disabled_ids = browser.wait_until(
+                            lambda: browser.eval_js(
+                                """(() => {
+                                    const els = Array.from(document.querySelectorAll('[data-testid]'));
+                                    const disabled = els.filter((e) => e.disabled).map((e) => e.getAttribute('data-testid'));
+                                    return disabled.length >= 25 ? disabled : null;
+                                })()"""
+                            ),
+                            timeout=3.0,
+                            interval=0.02,
+                        )
+                        all_disabled_ids.update(disabled_ids)
+                        browser.wait_until(
+                            lambda: not browser.eval_js("document.querySelector('[data-testid=\"main.preview_btn\"]').disabled"),
+                            timeout=5.0,
+                        )
                     for ctrl in manifest.controls:
-                        if ctrl.can_disable and _resolve_dom_control_id(ctrl.id) in disabled_ids:
+                        if ctrl.can_disable and _resolve_dom_control_id(ctrl.id) in all_disabled_ids:
                             seq += 1
                             interactions.append(
                                 {
@@ -573,8 +720,12 @@ def capture_live_ui_evidence(output_path: Path = EVIDENCE_PATH) -> dict[str, Any
                 output_path.write_text(json.dumps(evidence_data, indent=2) + "\n", encoding="utf-8")
                 return evidence_data
         finally:
-            p_dialog.stop()
-            p_picker.stop()
+            if orig_plan_env is None:
+                os.environ.pop("ADT_PLAN_DIR", None)
+            else:
+                os.environ["ADT_PLAN_DIR"] = orig_plan_env
+            for p_item in (p_home_app, p_home_skl, p_home_mcp, p_home_cfg, p_home_reg, p_home_insp, p_dialog, p_picker):
+                p_item.stop()
             srv.stop()
 
 
@@ -586,7 +737,23 @@ class TestSetupGuiE2E(unittest.TestCase):
             self.skipTest("Headless Chrome/Edge binary not available")
         self.tmp_dir = tempfile.TemporaryDirectory(prefix="adt-gui-e2e-")
         self.ws_dir = Path(self.tmp_dir.name) / "workspace"
+        self.home_dir = Path(self.tmp_dir.name) / "home"
+        self.plan_dir = Path(self.tmp_dir.name) / "plans"
         self.ws_dir.mkdir(parents=True, exist_ok=True)
+        self.home_dir.mkdir(parents=True, exist_ok=True)
+        self.plan_dir.mkdir(parents=True, exist_ok=True)
+        self._orig_plan_env = os.environ.get("ADT_PLAN_DIR")
+        os.environ["ADT_PLAN_DIR"] = str(self.plan_dir)
+        self._home_patches = [
+            patch("adt.tools.instruction_inspector.get_user_home", return_value=self.home_dir),
+            patch("adt.sync.configure_registry.get_user_home", return_value=self.home_dir),
+            patch("adt.sync.configure.get_user_home", return_value=self.home_dir),
+            patch("adt.sync.mcp_registry.get_user_home", return_value=self.home_dir),
+            patch("adt.sync.skills_manager.get_user_home", return_value=self.home_dir),
+            patch("adt.sync.apply_config.get_user_home", return_value=self.home_dir),
+        ]
+        for p_item in self._home_patches:
+            p_item.start()
         subprocess.run(["git", "init"], cwd=str(self.ws_dir), capture_output=True, check=True)
         (self.ws_dir / ".cursor").mkdir()
         self.srv = SetupGuiServer(SetupGuiModel(workspace=str(self.ws_dir)))
@@ -595,6 +762,12 @@ class TestSetupGuiE2E(unittest.TestCase):
     def tearDown(self) -> None:
         if hasattr(self, "srv"):
             self.srv.stop()
+        for p_item in reversed(getattr(self, "_home_patches", [])):
+            p_item.stop()
+        if getattr(self, "_orig_plan_env", None) is None:
+            os.environ.pop("ADT_PLAN_DIR", None)
+        else:
+            os.environ["ADT_PLAN_DIR"] = self._orig_plan_env
         if hasattr(self, "tmp_dir"):
             self.tmp_dir.cleanup()
 
@@ -841,6 +1014,9 @@ class TestSetupGuiE2E(unittest.TestCase):
         ui_sources = [
             REPO_ROOT / "frontend" / "src" / "App.tsx",
             REPO_ROOT / "frontend" / "src" / "Panels.tsx",
+            REPO_ROOT / "frontend" / "src" / "InstructionsPanel.tsx",
+            REPO_ROOT / "frontend" / "src" / "ExplainerPanel.tsx",
+            REPO_ROOT / "frontend" / "src" / "MarkdownPreview.tsx",
             REPO_ROOT / "frontend" / "src" / "CatalogDialog.tsx",
             REPO_ROOT / "packages" / "astryx-ui" / "src" / "ThemeToggle.tsx",
             REPO_ROOT / "packages" / "astryx-ui" / "src" / "MotionPrimitives.tsx",
@@ -850,6 +1026,44 @@ class TestSetupGuiE2E(unittest.TestCase):
         self.assertIsNotNone(evidence)
         violations = evaluate_evidence_rules(REPO_ROOT, manifest, evidence, cfg)
         self.assertEqual(violations, [], f"Evidence rule violations: {violations}")
+
+    def test_instructions_editor_diff_and_explainer_e2e(self) -> None:
+        """Verify Instructions & Diff editor/preview/diff and How AIs Work plain-English tab."""
+        claude_md = self.ws_dir / "CLAUDE.md"
+        claude_md.write_text("# Old Claude Heading\n- Keep things simple.\n", encoding="utf-8")
+        with CdpBrowser(width=1280, height=800) as browser:
+            self._wait_ready(browser)
+            browser.mouse_click('[data-testid="main.tab_instructions"]')
+            self._wait_idle(browser)
+            browser.select_value('[data-testid="instructions.tool_select"]', "claude")
+            self._wait_idle(browser)
+
+            # Live preview updates immediately when editing markdown
+            browser.type_text('[data-testid="instructions.editor_textarea"]', "# Live Edited Heading\n- Plan first.\n")
+            preview_html = browser.eval_js("document.getElementById('instructionLivePreview')?.textContent || ''")
+            self.assertIn("Live Edited Heading", preview_html)
+
+            # Save edited file with confirm dialog
+            browser.dialog_auto_accept = True
+            browser.mouse_click('[data-testid="instructions.save_btn"]')
+            self._wait_idle(browser)
+            self.assertIn("Live Edited Heading", claude_md.read_text(encoding="utf-8"))
+
+            # Switch to Compare & Diff and diff active profile rules
+            browser.mouse_click('[data-testid="instructions.view_diff"]')
+            self._wait_idle(browser)
+            browser.select_value('[data-testid="instructions.diff_kind_select"]', "profile_rules")
+            self._wait_idle(browser)
+            diff_text = browser.eval_js("document.getElementById('panel-instructions')?.textContent || ''")
+            self.assertIn("Linter Rules Status", diff_text)
+
+            # Open How AIs Work tab
+            browser.mouse_click('[data-testid="main.tab_explainer"]')
+            self._wait_idle(browser)
+            explainer_text = browser.eval_js("document.getElementById('panel-explainer')?.textContent || ''")
+            self.assertIn("How Your AIs Work Right Now", explainer_text)
+            self.assertIn("How Your AIs Plan", explainer_text)
+            self.assertEqual(browser.exceptions, [])
 
 
 def main() -> int:

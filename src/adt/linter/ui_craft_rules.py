@@ -46,7 +46,7 @@ FOCUS_DIM_TOKEN_RE = re.compile(
     r"(?:ui-focus-scrim|backdrop-dim|modal-scrim|scrimColor|::backdrop|\binert\b)"
 )
 SLOW_FREQ_CSS_RE = re.compile(
-    r"(?:button|input|\.tab\b|\.nav-item\b|\.chip\b)[^{]{0,60}\{[^}]*transition[^;]*\b(?:3[5-9]\d|[4-9]\d\d|0\.[3-9]\d*)m?s",
+    r"(?:(?:button|input|\.tab\b|\.nav-item\b|\.chip\b)[^{]{0,60}\{[^}]*transition[^;]*\b(?:3[5-9]\d|[4-9]\d\d|0\.[3-9]\d*)m?s|\btransition\s*:\s*all\b|\btransition-all\b)",
     re.DOTALL | re.IGNORECASE,
 )
 FREQ_TIER_TOKEN_RE = re.compile(r"(?:data-frequency|--motion-frequent|--motion-tier|motion-tier|motionFrequency)")
@@ -114,7 +114,7 @@ PILL_ABOVE_H1_RE = re.compile(
 )
 REAL_HYPE_COPY_RE = re.compile(r">\s*[^<{]*\breal\b[^<}]*<|\bText\s*\(\s*\"[^\"]*\breal\b[^\"]*\"", re.IGNORECASE)
 MADE_UP_STATS_RE = re.compile(
-    r"(?:\b(?:99\.9\d*%|10x\s+faster\b|100x\b|10,000\+|50k\+|100k\+)|\b(?:hero-stats|vanity-stat)\b)",
+    r"(?:\b(?:99\.9\d*%|10x\s+faster\b|100x\b|(?:Lorem\s+ipsum|Acme\s+Inc|John\s+Doe)\b)|10,000\+|50k\+|100k\+|\$123,456\b|\b(?:hero-stats|vanity-stat)\b)",
     re.IGNORECASE,
 )
 TWO_WORD_SENTENCE_RE = re.compile(r"\b[A-Z][a-z]{1,12}\s+[a-z]{2,12}\.\s+[A-Z][a-z]{1,12}\s+[a-z]{2,12}\.")

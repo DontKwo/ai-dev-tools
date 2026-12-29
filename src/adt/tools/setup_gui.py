@@ -21,6 +21,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
+from adt.context.plan_tool import finish_plan, get_plan_dir  # noqa: 12
 from adt.sync.apply_config import (  # noqa: 12
     ConfigExecutionPlan,
     build_plan_from_config,
@@ -30,6 +31,14 @@ from adt.sync.apply_config import (  # noqa: 12
     uninstall_configuration,
 )
 from adt.tools.capture_screenshots import capture_with_browser, find_headless_browser  # noqa: 12
+from adt.tools.instruction_inspector import (  # noqa: 12
+    compute_diff_payload,
+    discover_instruction_files,
+    explain_ai_setup,
+    read_instruction_file,
+    restore_instruction_backup,
+    save_instruction_file,
+)
 from adt.sync.install_hooks import install_hook, uninstall_hook  # noqa: 12
 from adt.paths import get_frontend_dist_path, get_package_root, get_resource_path  # noqa: 12
 from adt.yaml_utils import load_yaml_file  # noqa: 12
@@ -392,7 +401,9 @@ class SetupGuiServer:
                 try:
                     if not self._check_local_request(is_post=False):
                         return
-                    route = urllib.parse.urlsplit(self.path).path
+                    parsed_url = urllib.parse.urlsplit(self.path)
+                    route = parsed_url.path
+                    query_params = urllib.parse.parse_qs(parsed_url.query)
                     assets_dir = get_resource_path("assets")
                     if route in ("/", "/index.html"):
                         html_file = get_frontend_dist_path()
@@ -416,6 +427,28 @@ class SetupGuiServer:
                                 "browse_available": _is_native_picker_available(),
                             },
                         )
+                        return
+                    if route == "/api/instructions":
+                        with parent._lock:
+                            ws_raw = (query_params.get("workspace", [parent.model.workspace])[0] or "").strip()
+                            ws_path = _validate_workspace_path(ws_raw, parent.allowed_workspaces)
+                        if ws_path is None:
+                            self._send_json(400, {"ok": False, "error": f"Workspace does not exist: {ws_raw or '(empty)'}"})
+                            return
+                        tool_filter = (query_params.get("tool", [""])[0] or "").strip()
+                        existing_only = (query_params.get("existing_only", ["0"])[0] or "") in ("1", "true", "yes")
+                        files = discover_instruction_files(ws_path, tool_filter=tool_filter, existing_only=existing_only)
+                        self._send_json(200, {"ok": True, "workspace": str(ws_path), "files": files})
+                        return
+                    if route == "/api/explain":
+                        with parent._lock:
+                            ws_raw = (query_params.get("workspace", [parent.model.workspace])[0] or "").strip()
+                            ws_path = _validate_workspace_path(ws_raw, parent.allowed_workspaces)
+                        if ws_path is None:
+                            self._send_json(400, {"ok": False, "error": f"Workspace does not exist: {ws_raw or '(empty)'}"})
+                            return
+                        explanation = explain_ai_setup(ws_path)
+                        self._send_json(200, {"ok": True, "explanation": explanation})
                         return
                     self._send_json(404, {"ok": False, "error": "Not found"})
                 except Exception as err:
@@ -507,7 +540,48 @@ class SetupGuiServer:
                                 uninstall_hook(ws_path, hook_type="pre-push")
                                 self._send_json(200, {"ok": errors == 0, "message": f"Uninstalled {successes} item(s), {errors} error(s)."})
                                 return
-                        except (OSError, ValueError, RuntimeError) as err:
+                            if route == "/api/instructions/read":
+                                target_raw = str(data.get("path", "")).strip()
+                                payload = read_instruction_file(target_raw, ws_path)
+                                self._send_json(200, {"ok": True, **payload})
+                                return
+                            if route == "/api/instructions/save":
+                                target_raw = str(data.get("path", "")).strip()
+                                new_content = str(data.get("content", ""))
+                                payload = save_instruction_file(target_raw, new_content, ws_path)
+                                self._send_json(200, payload)
+                                return
+                            if route == "/api/instructions/restore":
+                                target_raw = str(data.get("path", "")).strip()
+                                payload = restore_instruction_backup(target_raw, ws_path)
+                                self._send_json(200, payload)
+                                return
+                            if route == "/api/diff":
+                                diff_kind = str(data.get("kind", "template")).strip()
+                                diff_payload = compute_diff_payload(
+                                    ws_path,
+                                    diff_kind,
+                                    target_path=str(data.get("path", "")).strip(),
+                                    tool_a=str(data.get("tool_a", "claude")).strip(),
+                                    tool_b=str(data.get("tool_b", "antigravity")).strip(),
+                                    profile_name=str(data.get("profile", "")).strip(),
+                                )
+                                self._send_json(200, {"ok": True, "diff": diff_payload})
+                                return
+                            if route == "/api/plans/delete":
+                                raw_plan = str(data.get("path", "")).strip()
+                                if not raw_plan:
+                                    raise ValueError("Missing plan path")
+                                plan_file = Path(os.path.expanduser(raw_plan)).resolve()
+                                plan_root = get_plan_dir().resolve()
+                                try:
+                                    plan_file.relative_to(plan_root)
+                                except ValueError as path_err:
+                                    raise ValueError("Plan path outside plan store") from path_err
+                                incomplete = finish_plan(plan_file, force=bool(data.get("force", True)))
+                                self._send_json(200, {"ok": len(incomplete) == 0, "deleted": str(plan_file)})
+                                return
+                        except (OSError, ValueError, RuntimeError, FileNotFoundError) as err:
                             self._send_json(400, {"ok": False, "error": f"Operation failed: {err}"})
                             return
                     self._send_json(404, {"ok": False, "error": "Unknown API endpoint"})
@@ -578,17 +652,156 @@ def capture_gui_screenshot(out_png: Path) -> int:
         srv.stop()
 
 
+def _default_binary_install_dirs(app_name: str) -> list[Path]:
+    home = Path.home()
+    if sys.platform == "win32":
+        bases = [os.environ.get("LOCALAPPDATA", ""), os.environ.get("ProgramFiles", ""), os.environ.get("ProgramFiles(x86)", "")]
+        dirs = [Path(base) / sub for base in bases if base for sub in (app_name, str(Path("Programs") / app_name))]
+        dirs.append(home / ".local" / "bin")
+        return dirs
+    return [home / ".local" / "opt" / app_name, home / ".local" / "bin", Path("/opt") / app_name, Path("/usr/local/bin")]
+
+
+def find_existing_app_install(
+    app_name: str,
+    binary_names: tuple[str, ...],
+    existing_path: Path | None = None,
+    search_dir: Path | None = None,
+    self_path: Path | None = None,
+) -> Path | None:
+    """Locate an existing binary installation via standard paths, PATH, or user-specified search."""
+    resolved_self = self_path.resolve() if self_path else (Path(sys.executable).resolve() if getattr(sys, "frozen", False) else None)
+
+    def _valid_candidate(cand: Path) -> Path | None:
+        if cand.is_file() and cand.name in binary_names:
+            resolved = cand.resolve()
+            if resolved_self is None or resolved != resolved_self:
+                return resolved.parent
+        if cand.is_dir():
+            for bin_name in binary_names:
+                probe = cand / bin_name
+                if probe.is_file():
+                    resolved = probe.resolve()
+                    if resolved_self is None or resolved != resolved_self:
+                        return resolved.parent
+        return None
+
+    if existing_path is not None:
+        return _valid_candidate(existing_path.expanduser())
+    if search_dir is not None:
+        root = search_dir.expanduser()
+        if root.is_file():
+            return _valid_candidate(root)
+        if root.is_dir():
+            for dir_path, dirs, files in os.walk(root):
+                rel_depth = len(Path(dir_path).relative_to(root).parts)
+                if rel_depth >= 5:
+                    dirs[:] = []
+                    continue
+                for bin_name in binary_names:
+                    if bin_name in files:
+                        found = _valid_candidate(Path(dir_path) / bin_name)
+                        if found is not None:
+                            return found
+        return None
+
+    for bin_name in binary_names:
+        on_path = shutil.which(bin_name)
+        if on_path:
+            found = _valid_candidate(Path(on_path))
+            if found is not None:
+                return found
+    for std_dir in _default_binary_install_dirs(app_name):
+        found = _valid_candidate(std_dir)
+        if found is not None:
+            return found
+    return None
+
+
+def apply_inplace_binary_update(
+    source_binary: Path,
+    target_dir: Path,
+    binary_name: str | None = None,
+) -> Path:
+    """Update or install source_binary into target_dir in place without deleting existing files."""
+    if not source_binary.is_file():
+        raise FileNotFoundError(f"Source binary not found: {source_binary}")
+    target_dir.mkdir(parents=True, exist_ok=True)
+    dest = target_dir / (binary_name or source_binary.name)
+    staged = target_dir / f".{dest.name}.tmp.{os.getpid()}"
+    try:
+        shutil.copy2(source_binary, staged)
+        if sys.platform != "win32":
+            staged.chmod(0o755)
+        staged.replace(dest)
+    finally:
+        staged.unlink(missing_ok=True)
+    return dest
+
+
+def run_self_install_or_update(
+    existing_path: Path | None = None,
+    search_dir: Path | None = None,
+    update_only: bool = False,
+) -> int:
+    """Install or update the compiled executable in place, preserving existing settings."""
+    if not getattr(sys, "frozen", False):
+        sys.stderr.write("Self-install/update applies to the compiled ai-dev-tools executable.\n")
+        return 1
+    source_exe = Path(sys.executable).resolve()
+    bin_names = ("ai-dev-tools-Windows.exe", "ai-dev-tools.exe") if sys.platform == "win32" else ("ai-dev-tools",)
+    detected = find_existing_app_install(
+        "ai-dev-tools",
+        bin_names,
+        existing_path=existing_path,
+        search_dir=search_dir,
+        self_path=source_exe,
+    )
+    if detected is None and (existing_path is not None or search_dir is not None or update_only):
+        sys.stderr.write("No existing ai-dev-tools installation found at the specified location.\n")
+        return 1
+    if detected is None and sys.stdin.isatty():
+        reply = input("No existing install detected. Enter file path or folder to search (blank = fresh install): ").strip()
+        if reply:
+            candidate = Path(reply)
+            detected = find_existing_app_install(
+                "ai-dev-tools",
+                bin_names,
+                existing_path=candidate if candidate.is_file() else None,
+                search_dir=candidate if candidate.is_dir() else None,
+                self_path=source_exe,
+            )
+            if detected is None:
+                sys.stderr.write(f"No existing ai-dev-tools executable found in {reply}.\n")
+                return 1
+    target_dir = detected or (
+        Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "Programs" / "ai-dev-tools"
+        if sys.platform == "win32"
+        else Path.home() / ".local" / "opt" / "ai-dev-tools"
+    )
+    updated = apply_inplace_binary_update(source_exe, target_dir)
+    mode_label = "Updated existing installation in place" if detected else "Installed"
+    sys.stdout.write(f"{mode_label}: {updated}\n")
+    return 0
+
+
 def main() -> int:
     _install_exception_hook()
     parser = argparse.ArgumentParser(description="Launch unified WebView AI-Dev-Tools Setup Assistant.")
     parser.add_argument("--self-test", action="store_true", help="Run headless self-test and exit")
     parser.add_argument("--screenshot", type=Path, default=None, help="Capture GUI PNG screenshot to path and exit")
+    parser.add_argument("--install", action="store_true", help="Install or update this executable in place")
+    parser.add_argument("--update", action="store_true", help="Update an existing installation in place")
+    parser.add_argument("--existing", type=Path, default=None, help="Existing executable path or install folder")
+    parser.add_argument("--search", type=Path, default=None, help="Folder to search for an existing installation")
     args = parser.parse_args()
 
     if args.self_test:
         return run_self_test()
     if args.screenshot is not None:
         return capture_gui_screenshot(args.screenshot)
+    if args.install or args.update:
+        return run_self_install_or_update(existing_path=args.existing, search_dir=args.search, update_only=args.update)
 
     srv = SetupGuiServer()
     srv.start()

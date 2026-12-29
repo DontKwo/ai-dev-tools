@@ -24,6 +24,7 @@ Extract documentation, technical articles, and tabular data from web pages into 
 4. **Safety & Policy Boundary**:
    - This skill applies strictly to legitimate documentation and public data extraction.
    - Do not attempt to bypass access controls, solve CAPTCHAs, or spoof bot-detection headers.
+   - An HTTP 200 response can contain a custom JS or click-to-enter access gate. Inspect the extracted text or screenshot for the gate and stop when you find it.
 
 ## Invocation Patterns
 

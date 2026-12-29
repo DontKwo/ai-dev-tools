@@ -108,7 +108,14 @@ def save_ledger(root: Path, ledger: dict[str, Any]) -> None:
     payload = json.dumps(ledger, indent=2, ensure_ascii=False) + "\n"
     with open(tmp_path, "w", encoding="utf-8", newline="\n") as handle:
         handle.write(payload)
-    os.replace(tmp_path, ledger_path)
+    for attempt in range(5):
+        try:
+            os.replace(tmp_path, ledger_path)
+            break
+        except PermissionError:
+            if attempt == 4:
+                raise
+            time.sleep(0.02 * (attempt + 1))
 
 
 def _next_id(items: list[dict[str, Any]], prefix: str) -> str:

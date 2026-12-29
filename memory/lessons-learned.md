@@ -8,3 +8,5 @@
 - 2026-12-18: Chromium subpixel rounding on 44px controls triggers intermittent <44px touch-target test flakes, so size interactive targets to at least 46px in CSS (`--ctl-min: 46px`).
 - 2026-12-18: `actions/configure-pages@v5` requires `enablement: true` or first-time GitHub Pages deployments fail with 404.
 - 2026-12-18: Release jobs conditioned solely on tag refs leave `/releases/latest` stale after `main` merges, and PyInstaller Windows GUIs require `--windowed`, `--icon`, and `CREATE_NO_WINDOW` on child CLI calls to prevent console window flashes.
+- 2026-12-24: Full-page (`fullPage: true`) headless screenshots of long articles at 2x DPR can exceed the 32,768 px PNG viewer dimension limit; capture viewport screenshots or 1x DPR for visual inspection, and use `puppeteer-core` in a scratch directory with the system Chrome/Edge binary when Puppeteer is requested without adding project `node_modules`.
+- 2026-12-24: Custom access-control gates can return HTTP 200 with a short interstitial (e.g., "Click above to enter") that misses standard Cloudflare/CAPTCHA regexes; inspect captured output and stop without clicking through, waiting out, or bypassing the gate.

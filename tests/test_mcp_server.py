@@ -29,6 +29,23 @@ class TestMCPServer(unittest.TestCase):
             res = run_command_tool(["echo", "test"])
             self.assertEqual(res, "success")
 
+    @unittest.skipUnless(sys.platform == "win32", "Windows console allocation")
+    def test_mcp_command_does_not_allocate_a_console(self) -> None:
+        probe = "__import__('ctypes').windll.kernel32.GetConsoleWindow()"
+        child_script = f"print(bool({probe}))"
+        script = (
+            f"import sys; sys.path.insert(0, {str(Path(__file__).resolve().parents[1] / 'src')!r}); "
+            "from adt.mcp.transport import run_command_tool; "
+            f"assert not ({probe}), 'MCP parent has a console'; "
+            f"print(run_command_tool([sys._base_executable, '-c', {child_script!r}]).strip())"
+        )
+        result = subprocess.run(
+            [sys._base_executable, "-c", script], creationflags=subprocess.DETACHED_PROCESS,
+            check=False, capture_output=True, text=True, timeout=15,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), "False")
+
     def test_run_command_tool_exception(self) -> None:
         """Test command execution error handling."""
         with patch("subprocess.run") as mock_run:
@@ -67,8 +84,8 @@ class TestMCPServer(unittest.TestCase):
         self.assertIn("lint ok", res[0].get("text", ""))
 
     def test_tools_list_count(self) -> None:
-        """Verify all 44 tools are defined."""
-        self.assertEqual(len(TOOLS), 44)
+        """Verify all 45 tools are defined."""
+        self.assertEqual(len(TOOLS), 45)
         for tool_def in TOOLS:
             self.assertIn("name", tool_def)
             self.assertIn("description", tool_def)
@@ -226,10 +243,11 @@ class TestMCPServer(unittest.TestCase):
         r1 = handle_tool_call("compress_command_output", {"command": "pytest", "raw_output": "1 passed in 0.1s\n"})
         self.assertIn("RTK-Filter", r1[0]["text"])
         handle_tool_call("ctx_execute", {"command_args": ["echo", "hi"]})
+        handle_tool_call("ctx_execute", {"language": "python", "code": "print('code-mode')"})
         handle_tool_call("ctx_search_index", {"query": "linter"})
         handle_tool_call("ctx_session_summary", {"action": "summary"})
         handle_tool_call("analyze_blast_radius", {"target": "scripts/cli.py"})
-        self.assertEqual(mock_run.call_count, 4)
+        self.assertEqual(mock_run.call_count, 5)
 
     @patch("adt.mcp.server.run_command_tool")
     def test_extended_tool_handlers(self, mock_run: MagicMock) -> None:

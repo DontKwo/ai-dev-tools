@@ -12,6 +12,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
+from adt.context.plan_tool import create_plan_document
 from adt.linter.ui_adapters import detect_adapters  # noqa: 12
 
 SKIP_DIRS = {
@@ -200,6 +201,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--topic", default="", help="Topic or objective for the deep-dive document")
     parser.add_argument("--json", action="store_true", help="Emit structured JSON output")
     parser.add_argument("--scaffold", action="store_true", help="Include full design document template sections")
+    parser.add_argument("--to-plan", action="store_true", help="Create a temporary sequential plan in the external plan store")
+    parser.add_argument("--force", action="store_true", help="Overwrite existing temporary plan when --to-plan is used")
     parser.add_argument("-o", "--output", type=Path, default=None, help="Optional output file path")
     args = parser.parse_args(argv)
 
@@ -219,6 +222,33 @@ def main(argv: list[str] | None = None) -> int:
         output_text = json.dumps(data, indent=2) + "\n"
     else:
         output_text = format_markdown_report(data, include_scaffold=(args.scaffold or mode == "scaffold"))
+
+    if args.to_plan:
+        plan_root = target_path if target_path.is_dir() else target_path.parent
+        ctx_summary = (
+            f"Files: {data['total_files']} ({data['source_code_files']} source, {data['test_files']} tests); "
+            f"UI stacks: {', '.join(data['ui_frameworks']) or 'None'}; "
+            f"Monoliths: {len(data['monoliths_over_400_lines'])}; "
+            f"Error hotspots: {len(data['error_handling_hotspots'])}."
+        )
+        plan_steps = [
+            {"title": "Review survey findings and lock acceptance criteria", "verify": "Confirm entrypoints, tests, and constraints."},
+            {"title": "Implement core changes sequentially", "verify": "Run targeted unit tests after each edit."},
+            {"title": "Run full test suite, UI checks, and strict linter", "verify": "All tests pass and ai_linter reports None. Lint clean."},
+        ]
+        try:
+            created = create_plan_document(
+                topic=data["topic"],
+                workspace=plan_root,
+                context=ctx_summary,
+                steps=plan_steps,
+                force=args.force,
+            )
+            sys.stdout.write(f"[OK] Temporary sequential plan created: {created}\n")
+        except (OSError, FileExistsError) as err:
+            sys.stderr.write(f"Error creating temporary plan: {err}\n")
+            return 1
+        return 0
 
     if args.output is not None:
         try:

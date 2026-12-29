@@ -26,15 +26,15 @@
 
 ## Why
 
-AI coding agents read different instruction files, drift from rules mid-task, and leave behind untyped functions, swallowed exceptions, dead code, shims, and filler prose. `adt` writes one rule set to every agent you use, enforces it with a deterministic 155-rule linter, exposes 44 MCP tools plus 29 agent skills across 42 launchers, and ends open-ended audits through Repo Triage.
+AI coding agents read different instruction files, drift from rules mid-task, and leave behind untyped functions, swallowed exceptions, dead code, shims, and filler prose. `adt` writes one rule set to every agent you use, enforces it with a deterministic 155-rule linter, exposes 45 MCP tools plus 31 agent skills across 44 launchers, and ends open-ended audits through Repo Triage.
 
 | Area | What `adt` ships |
 | :--- | :--- |
-| Multi-agent sync | Syncs one rule source and 29 agent skills to 11 tools (Claude Code, Cursor, Codex, Copilot, Gemini CLI, Cline, Windsurf, Aider, Zed, Kiro, Antigravity) |
+| Multi-agent sync | Syncs one rule source and 31 agent skills to 11 tools (Claude Code, Cursor, Codex, Copilot, Gemini CLI, Cline, Windsurf, Aider, Zed, Kiro, Antigravity) |
 | Deterministic lint | 155-rule AST, UI craft/visual, startup perf, secret, and prose linter runnable from CLI, hooks, or `--format sarif` |
 | Repo Triage | Tracks findings ledger and stopping estimate to return one verdict (`CONTINUE`, `TARGETED`, `DIMINISHING`, `DONE`) |
-| Context tools | 44 MCP tools (`--profile core` 12 tools / ~1,305 tokens, `--profile context` 12 tools / ~1,450 tokens, `--profile all` ~4,977 tokens) |
-| Windows parity | `.cmd` twins for all 42 launchers and cross-platform scripts verified across Windows, macOS, and Linux |
+| Context tools | 45 MCP tools (`--profile core` 13 tools / ~1,450 tokens, `--profile context` 13 tools / ~1,600 tokens, `--profile all` ~5,150 tokens) |
+| Windows parity | `.cmd` twins for all 44 launchers and cross-platform scripts verified across Windows, macOS, and Linux |
 
 ## Download
 
@@ -71,7 +71,7 @@ Existing rule files keep `.bak` backups on overwrite and restore cleanly via `ad
 
 | Tool | Multi-agent sync | Deterministic lint + AI-slop rules | Context MCP tools | Audit convergence (`Repo Triage`) |
 | :--- | :--- | :--- | :--- | :--- |
-| **`ai-dev-tools` (`adt`)** | 11 agents from 1 template | 155 rules across code, UI craft, prose | 44 tools (`core`/`context` profiles) | Ledger + stopping heuristic |
+| **`ai-dev-tools` (`adt`)** | 11 agents from 1 template | 155 rules across code, UI craft, prose | 45 tools (`core`/`context` profiles) | Ledger + stopping heuristic |
 | Raw `ruff` / `eslint` | None | Code syntax/style only | None | None |
 | Hand-maintained `.cursorrules` | Manual copy per tool | None | None | None |
 
@@ -80,6 +80,8 @@ Architecture updates shipped in v0.5.0: [PyPI `adt-cli` namespace (#14)](https:/
 Everything I build here is vibe-coded with AI coding agents, and I test that it all works.
 
 ## Documentation
+
+- [Pi setup and benchmark](docs/PI_WORKFLOW.md)
 
 ### User Documentation
 - [User Guide](docs/USER_GUIDE.md) · [Installation](docs/INSTALLATION.md) · [Android APK Guide](docs/APK_INSTALLATION.md) · [uv Guide](docs/UV_INSTALLATION.md) · [Skills Guide](docs/SKILLS_GUIDE.md) · [Linter Rules](docs/LINTER_RULES.md) · [Rule Files](docs/RULE_FILES.md)
