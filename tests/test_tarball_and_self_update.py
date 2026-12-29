@@ -47,7 +47,7 @@ class TestTarballAndSelfUpdate(unittest.TestCase):
                 search_dir=search_root,
                 self_path=new_exe,
             )
-            self.assertEqual(found_by_search, existing_dir)
+            self.assertEqual(found_by_search, existing_dir.resolve())
 
             found_by_file = find_existing_app_install(
                 "ai-dev-tools",
@@ -55,11 +55,11 @@ class TestTarballAndSelfUpdate(unittest.TestCase):
                 existing_path=old_exe,
                 self_path=new_exe,
             )
-            self.assertEqual(found_by_file, existing_dir)
+            self.assertEqual(found_by_file, existing_dir.resolve())
 
             assert found_by_search is not None
             updated = apply_inplace_binary_update(new_exe, found_by_search)
-            self.assertEqual(updated, old_exe)
+            self.assertEqual(updated.resolve(), old_exe.resolve())
             self.assertEqual(old_exe.read_bytes(), b"new-binary-v2")
             self.assertEqual(user_config.read_text(encoding="utf-8"), '{"keep": true}')
 
