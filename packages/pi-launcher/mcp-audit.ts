@@ -34,13 +34,6 @@ export type DoctorReport = {
   totalMcpTokens: number;
 };
 
-function resolveSpawnInvocation(command: string, args: string[]): { file: string; argv: string[] } {
-  if (process.platform === 'win32' && /\.(cmd|bat)$/i.test(command)) {
-    return { file: 'cmd.exe', argv: ['/d', '/c', command, ...args] };
-  }
-  return { file: command, argv: args };
-}
-
 /** Measure exact tool count and JSON schema byte cost exposed by a stdio MCP server (Ocean `mcp-schema-cost`). */
 export function probeMcpServerSchema(
   name: string,
@@ -50,11 +43,10 @@ export function probeMcpServerSchema(
   if (!entry.command) {
     return Promise.resolve({ name, status: 'error', tools: 0, bytes: 0, estimatedTokens: 0, detail: 'Missing command' });
   }
-  const { file, argv } = resolveSpawnInvocation(entry.command, entry.args ?? []);
   return new Promise((resolve) => {
     let child: ReturnType<typeof spawn>;
     try {
-      child = spawn(file, argv, {
+      child = spawn(entry.command, entry.args ?? [], {
         env: { ...process.env, ...(entry.env ?? {}) },
         stdio: ['pipe', 'pipe', 'ignore'],
         windowsHide: true,

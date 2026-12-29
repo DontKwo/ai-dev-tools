@@ -221,10 +221,13 @@ def _allowed_instruction_paths(workspace: Path) -> set[Path]:
 def _validate_target_path(raw_path: str, workspace: Path) -> Path:
     if not raw_path or any(ord(ch) < 32 for ch in raw_path):
         raise ValueError("Invalid instruction file path.")
-    candidate = Path(os.path.expanduser(raw_path)).resolve()
+    cleaned = raw_path.strip()
+    if cleaned.startswith("~") and (len(cleaned) == 1 or cleaned[1] in ("/", "\\")):
+        cleaned = f"{get_user_home()}{cleaned[1:]}"
+    norm_raw = os.path.normcase(os.path.normpath(cleaned))
     allowed_paths = _allowed_instruction_paths(workspace)
     for allowed_path in allowed_paths:
-        if allowed_path == candidate:
+        if os.path.normcase(str(allowed_path)) == norm_raw:
             return allowed_path
     raise ValueError(f"Path '{raw_path}' is outside known AI instruction file locations.")
 

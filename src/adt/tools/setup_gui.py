@@ -572,10 +572,16 @@ class SetupGuiServer:
                                 raw_plan = str(data.get("path", "")).strip()
                                 if not raw_plan:
                                     raise ValueError("Missing plan path")
-                                requested = Path(os.path.expanduser(raw_plan)).resolve()
+                                if raw_plan.startswith("~") and (len(raw_plan) == 1 or raw_plan[1] in ("/", "\\")):
+                                    raw_plan = f"{Path.home()}{raw_plan[1:]}"
+                                norm_raw = os.path.normcase(os.path.normpath(raw_plan))
                                 plan_root = get_plan_dir().resolve()
                                 plan_file = next(
-                                    (cand for cand in plan_root.glob("*.md") if cand.resolve() == requested),
+                                    (
+                                        cand
+                                        for cand in plan_root.glob("*.md")
+                                        if os.path.normcase(str(cand.resolve())) == norm_raw
+                                    ),
                                     None,
                                 )
                                 if plan_file is None:
