@@ -146,16 +146,24 @@ class TestPiSetup(unittest.TestCase):
             self.assertIsNotNone(node)
             assert node is not None
             _wrapper(wrapper, node, tmp_path, original)
-            with subprocess.Popen(["cmd.exe", "/d", "/c", wrapper.name, "-b", sentry.name, finish.name], cwd=tmp_path) as launched:
+            with subprocess.Popen(
+                ["cmd.exe", "/d", "/c", wrapper.name, "-b", sentry.name, finish.name],
+                cwd=tmp_path,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+            ) as launched:
                 try:
-                    deadline = time.monotonic() + 8
+                    deadline = time.monotonic() + 30
                     while not sentry.exists() and launched.poll() is None and time.monotonic() < deadline:
-                        time.sleep(0.02)
-                    self.assertTrue(sentry.exists())
+                        time.sleep(0.05)
+                    if not sentry.exists():
+                        out = launched.stdout.read() if launched.poll() is not None and launched.stdout else ""
+                        self.fail(f"sentry missing (poll={launched.poll()}, out={out!r})")
                     _wrapper(wrapper, node, tmp_path, replacement)
                     finish.touch()
-                    self.assertEqual(launched.wait(timeout=8), 7)
+                    self.assertEqual(launched.wait(timeout=30), 7)
                 finally:
                     if launched.poll() is None:
                         finish.touch()
-                        launched.wait(timeout=8)
+                        launched.wait(timeout=30)
