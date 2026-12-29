@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import ctypes
 import difflib
 import json
 import os
@@ -218,6 +219,36 @@ def _allowed_instruction_paths(workspace: Path) -> set[Path]:
     return allowed
 
 
+def _win_short_path(path_text: str) -> str | None:
+    if sys.platform != "win32":
+        return None
+    kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined]
+    needed = kernel32.GetShortPathNameW(path_text, None, 0)
+    if needed <= 0:
+        return None
+    buf = ctypes.create_unicode_buffer(needed)
+    written = kernel32.GetShortPathNameW(path_text, buf, needed)
+    return buf.value if written > 0 else None
+
+
+def allowed_path_variants(allowed_path: Path) -> set[str]:
+    """Return normalized path strings including Windows 8.3 short-path aliases."""
+    variants = {os.path.normcase(os.path.normpath(str(allowed_path)))}
+    if sys.platform != "win32":
+        return variants
+    parts = allowed_path.parts
+    for split_idx in range(1, len(parts) + 1):
+        prefix = Path(*parts[:split_idx])
+        if not prefix.exists():
+            break
+        short_prefix = _win_short_path(str(prefix))
+        if short_prefix:
+            rel_parts = parts[split_idx:]
+            cand = os.path.join(short_prefix, *rel_parts) if rel_parts else short_prefix
+            variants.add(os.path.normcase(os.path.normpath(cand)))
+    return variants
+
+
 def _validate_target_path(raw_path: str, workspace: Path) -> Path:
     if not raw_path or any(ord(ch) < 32 for ch in raw_path):
         raise ValueError("Invalid instruction file path.")
@@ -227,7 +258,7 @@ def _validate_target_path(raw_path: str, workspace: Path) -> Path:
     norm_raw = os.path.normcase(os.path.normpath(cleaned))
     allowed_paths = _allowed_instruction_paths(workspace)
     for allowed_path in allowed_paths:
-        if os.path.normcase(str(allowed_path)) == norm_raw:
+        if norm_raw in allowed_path_variants(allowed_path):
             return allowed_path
     raise ValueError(f"Path '{raw_path}' is outside known AI instruction file locations.")
 

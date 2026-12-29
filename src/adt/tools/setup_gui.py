@@ -32,6 +32,7 @@ from adt.sync.apply_config import (  # noqa: 12
 )
 from adt.tools.capture_screenshots import capture_with_browser, find_headless_browser  # noqa: 12
 from adt.tools.instruction_inspector import (  # noqa: 12
+    allowed_path_variants,
     compute_diff_payload,
     discover_instruction_files,
     explain_ai_setup,
@@ -580,7 +581,7 @@ class SetupGuiServer:
                                     (
                                         cand
                                         for cand in plan_root.glob("*.md")
-                                        if os.path.normcase(str(cand.resolve())) == norm_raw
+                                        if norm_raw in allowed_path_variants(cand.resolve())
                                     ),
                                     None,
                                 )
