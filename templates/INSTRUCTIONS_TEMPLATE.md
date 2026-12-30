@@ -36,6 +36,7 @@
 - Verify 360px-1920px viewports, light/dark themes, >=4.5:1 WCAG AA contrast, keyboard focus order, wheel-safe numeric inputs, central tokens, empty/loading/error states, and confirm/undo on destructive actions.
 - Launch built web/desktop/mobile UIs headlessly across desktop (`1280x800`) and mobile (`360x780`) in light and dark themes, inspect screenshots visually, and fix clipped controls, overlapping targets, dark-mode white leaks, raw `<input type="file">`, fixed-bar scroll clipping, inline setup walls, raw LaTeX tokens (`\lambda`/`tau_0`), fake `"Connected"` stubs, or generic `"converted"` filenames (Rules 149-151, 154).
 - Suppress console window flashes (`windows_subsystem`, `--windowed`, `CREATE_NO_WINDOW`) and bind native app icons across EXE, taskbar, and Explorer on Windows desktop apps (Rule 152).
+- For Tauri v2 desktop releases, keep `default = ["custom-protocol"]` enabled so release binaries embed `frontendDist`, assert `!tauri::is_dev()` and embedded assets in `--self-test`, verify the compiled executable interactively against its live WebView (`http://tauri.localhost`), and use `File::try_lock()` for single-instance guards.
 
 # Interaction
 - Ask via `grill-user` frontier rounds only when an answer changes an irreversible outcome and is absent from repo/`memory/`; otherwise state assumptions and act.

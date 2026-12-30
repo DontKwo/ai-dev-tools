@@ -2,8 +2,8 @@
 
 use std::env;
 use std::fmt;
-use std::fs::{File, OpenOptions};
-use std::io;
+use std::fs::{self, File, OpenOptions};
+use std::io::{self, Write};
 use std::net::TcpListener;
 use std::path::PathBuf;
 
@@ -120,36 +120,52 @@ pub fn bind_loopback_port(preferred: Option<u16>) -> Result<TcpListener, HostErr
     TcpListener::bind(("127.0.0.1", port)).map_err(HostError::Io)
 }
 
-/// File-backed single-instance lock releasing automatically when dropped.
+/// Kernel-backed single-instance lock releasing automatically on process exit.
 pub struct InstanceGuard {
-    path: PathBuf,
     _file: File,
 }
 
-impl Drop for InstanceGuard {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_file(&self.path);
+fn instance_lock_dir() -> PathBuf {
+    for key in ["LOCALAPPDATA", "XDG_RUNTIME_DIR", "HOME"] {
+        if let Some(val) = env::var_os(key).filter(|v| !v.is_empty()) {
+            return PathBuf::from(val);
+        }
     }
+    env::temp_dir()
 }
 
-/// Acquire a single-instance lock file for `app_id` inside the OS temp directory.
+/// Acquire a single-instance kernel lock for `app_id`.
 pub fn acquire_single_instance(app_id: &str) -> Result<InstanceGuard, HostError> {
     let sanitized: String = app_id
         .chars()
         .map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else { '_' })
         .collect();
-    let lock_path = env::temp_dir().join(format!("{sanitized}.instance.lock"));
-    let file = match OpenOptions::new().write(true).create_new(true).open(&lock_path) {
-        Ok(handle) => handle,
-        Err(err) if err.kind() == io::ErrorKind::AlreadyExists => {
-            return Err(HostError::AlreadyRunning(sanitized));
+    let lock_path = instance_lock_dir().join(format!("{sanitized}.instance.lock"));
+    if let Ok(meta) = fs::symlink_metadata(&lock_path) {
+        if meta.file_type().is_symlink() {
+            return Err(HostError::Io(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "single-instance lock path cannot be a symlink",
+            )));
         }
-        Err(err) => return Err(HostError::Io(err)),
-    };
-    Ok(InstanceGuard {
-        path: lock_path,
-        _file: file,
-    })
+    }
+    let mut file = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(&lock_path)
+        .map_err(HostError::Io)?;
+    match file.try_lock() {
+        Ok(()) => {
+            let _ = file.set_len(0);
+            let _ = writeln!(file, "{}", std::process::id());
+            let _ = file.flush();
+            Ok(InstanceGuard { _file: file })
+        }
+        Err(fs::TryLockError::WouldBlock) => Err(HostError::AlreadyRunning(sanitized)),
+        Err(fs::TryLockError::Error(err)) => Err(HostError::Io(err)),
+    }
 }
 
 #[cfg(test)]
@@ -183,10 +199,13 @@ mod tests {
     #[test]
     fn single_instance_blocks_second_acquire_until_dropped() {
         let unique = format!("adt_test_lock_{}", std::process::id());
-        let guard = acquire_single_instance(&unique).expect("first acquire succeeds");
+        let stale_path = instance_lock_dir().join(format!("{unique}.instance.lock"));
+        fs::write(&stale_path, b"999999\n").expect("seed stale lock file");
+        let guard = acquire_single_instance(&unique).expect("stale lock file must not block acquire");
         assert!(acquire_single_instance(&unique).is_err());
         drop(guard);
         let reacquired = acquire_single_instance(&unique).expect("reacquire after drop succeeds");
         drop(reacquired);
+        let _ = fs::remove_file(&stale_path);
     }
 }

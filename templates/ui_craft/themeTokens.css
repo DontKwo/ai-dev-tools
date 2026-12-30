@@ -90,6 +90,8 @@ select {
   font-size: 14px;
   border-radius: var(--ui-radius);
   transition:
+    color var(--motion-frequent) ease,
+    background-color var(--motion-frequent) ease,
     border-color var(--motion-frequent) ease,
     transform var(--motion-frequent) var(--motion-spring);
 }
