@@ -57,7 +57,7 @@ Never ship any of these tells across JSX, HTML, CSS, Compose, or Android XML (ve
 
 Before coding a screen, write 4 brief lines derived from the app's own domain (`taste-skill` + `unslop` + `impeccable` + `awesome-design-md`):
 - World: Tangible domain reference (typography, neutral ramp tint, and material cues). Read project `DESIGN.md` if present, or emit a starter preset via `adt design --design-md <brand>` (`linear.app`, `stripe`, `vercel`, `raycast`, `supabase`, `claude`).
-- Primary focus: One rich domain centerpiece (chart, waveform, simulator canvas, or live recipe/flashcard view) surrounded by calm neutrals.
+- Primary focus: One rich domain centerpiece (chart, waveform, simulator canvas, or live recipe/flashcard view) surrounded by calm neutrals. Never open with a spreadsheet directory, equal-weight card wall, or empty void stage; design home hubs after top non-tool apps (featured intent hero + live preview + asymmetric shelves, scaled artifacts filling 60-70% of studio space, sculpted tonal elevation, and single-accent discipline; see the [Non-tool GUI reference](../../docs/NON_TOOL_GUI_PATTERNS.md)).
 - Tokens & layout: Use 4px spacing increments, tabular figures for telemetry/finance/aerospace numbers, light + dark themes with `>= 4.5:1` WCAG AA contrast, selectable instructional/status text, and wheel-safe numeric inputs.
 - Component registries: Run `adt design "<query>" -c components` or set `category: components` in MCP. Review the upstream source, dependencies, keyboard behavior, and reduced-motion support before adopting code.
 - Design lookup tools: Run `adt design "<query>"` or MCP `lookup_ui_ux_design` to pull palettes, fonts, `DESIGN.md` presets, and Impeccable steering verbs (`polish`, `bolder`, `quieter`, `typeset`).

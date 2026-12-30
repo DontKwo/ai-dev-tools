@@ -39,11 +39,23 @@ The UI validation pipeline operates across three tiers:
 | `latency_samples` | Array | `{ "control_id", "latency_ms" }` measured via `requestAnimationFrame` DOM settle delta (`< 100 ms` Rule 71, `< 400 ms` Rule 125) |
 
 
+## Non-tool craft and spatial hub standards
+
+Interfaces across desktop, web, and mobile must reject spreadsheet-style directories, equal-weight card grids, and empty dark void stages:
+
+| Principle | Requirement |
+| :--- | :--- |
+| Intent-first home hub | Lead with a focal active or drop hero stage and live preview paired with asymmetric priority shelves, avoiding undifferentiated text tables or uniform tile grids (see [Non-tool GUI reference](NON_TOOL_GUI_PATTERNS.md)). |
+| Zero dead viewport voids | Scale primary artifacts (canvases, sheets, 3D scenes, dossiers) to command 60-70% of the stage and fill viewports harmoniously across 1280x800 and 1920x1080. |
+| Sculpted tonal depth | Use deliberate surface elevation steps, confident typographic scale contrast, tactile press physics, and one restrained accent reserved for primary actions and active state. |
+| Independent visual critique | Review rendered dark and light screenshots across desktop, tablet, and mobile viewports before completion. |
+
 ---
 
 ## Related Documentation
 
 - [Project Overview](../README.md)
+- [Non-tool GUI reference](NON_TOOL_GUI_PATTERNS.md)
 - [115 Linter Rules Reference](LINTER_RULES.md)
 - [Developer Guide](DEVELOPMENT.md)
 - [Security Policy](../SECURITY.md)

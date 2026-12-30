@@ -42,6 +42,7 @@ Detailed rules catalogs and skill references:
 - [Skills Catalog Guide](SKILLS_GUIDE.md) - Autonomous agent skills reference (`.agent/skills/`, `.claude/skills/`).
 - [Rule Files Reference](RULE_FILES.md) - Formats and locations for assistant instruction files.
 - [UI Quality Rules](UI_RULES.md) - Visual and UX standards for frontend development.
+- [Non-tool GUI reference](NON_TOOL_GUI_PATTERNS.md) - Cross-domain GUI benchmarks and spatial craft standards.
 
 
 ---

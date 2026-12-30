@@ -32,6 +32,7 @@
 
 # UI/UX Standard
 - Always invoke `ui-redesign`: choose the best UI stack for the project, propose or execute full GUI rewrites (such as React 19 Astryx or Jetpack Compose) when upgrading older views, and target Live Web + Android + Windows/Linux Desktop for cross-platform apps cleanly without dead links or 404 URLs.
+- Apply non-tool GUI craft (NT-1 to NT-10): avoid spreadsheet directories, equal-weight card grids, and empty black voids; lead home hubs with an intent-first focal hero, live preview, and asymmetric shelves, scale artifacts to fill 60-70% of studio stages, and inspect renders with multi-model critique.
 - Implement all 10 motion/UX rules (pulse confirm, morph in place, blurred icon crossfade, rubber-band overscroll, mask reveals, focus dimming, frequency-scaled motion, Fitts 44px+ targets, Hick "More options" disclosure, <400ms Doherty latency) and ban all 20 AI-slop tells (Rules 116-145).
 - Verify 360px-1920px viewports, light/dark themes, >=4.5:1 WCAG AA contrast, keyboard focus order, wheel-safe numeric inputs, central tokens, empty/loading/error states, and confirm/undo on destructive actions.
 - Launch built web/desktop/mobile UIs headlessly across desktop (`1280x800`) and mobile (`360x780`) in light and dark themes, inspect screenshots visually, and fix clipped controls, overlapping targets, dark-mode white leaks, raw `<input type="file">`, fixed-bar scroll clipping, inline setup walls, raw LaTeX tokens (`\lambda`/`tau_0`), fake `"Connected"` stubs, or generic `"converted"` filenames (Rules 149-151, 154).
