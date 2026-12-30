@@ -23,7 +23,7 @@ from adt.tools.capture_screenshots import find_headless_browser
 class CdpWebSocket:
     """Minimal RFC 6455 WebSocket client over stdlib TCP socket."""
 
-    def __init__(self, ws_url: str, timeout: float = 15.0) -> None:
+    def __init__(self, ws_url: str, timeout: float = 45.0) -> None:
         if not ws_url.startswith("ws://"):
             raise ValueError(f"Unsupported WebSocket URL: {ws_url}")
         rest = ws_url[5:]
@@ -171,6 +171,9 @@ class CdpBrowser:
             "--no-sandbox",
             "--disable-dev-shm-usage",
             "--disable-background-networking",
+            "--disable-background-timer-throttling",
+            "--disable-renderer-backgrounding",
+            "--disable-extensions",
             "--no-first-run",
             "--no-default-browser-check",
             f"--user-data-dir={self._profile_dir}",
@@ -212,7 +215,7 @@ class CdpBrowser:
         if not ws_url:
             raise RuntimeError("Could not obtain CDP page WebSocket URL")
 
-        self._ws = CdpWebSocket(ws_url, timeout=15.0)
+        self._ws = CdpWebSocket(ws_url, timeout=45.0)
         self.cdp("Page.enable")
         self.cdp("Runtime.enable")
         self.cdp("DOM.enable")
