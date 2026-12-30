@@ -154,6 +154,15 @@ class TestPromptPatternRules(unittest.TestCase):
         self.assertIn(153, codes)
         self.assertGreaterEqual(len(violations), 4)
 
+    def test_rule_92_iframe_srcdoc_requires_empty_sandbox(self) -> None:
+        """<iframe srcDoc=...> without sandbox='' or with allow-scripts must trigger Rule 92."""
+        bad_tsx = '<iframe title="Preview" srcDoc={html} />\n'
+        unsafe_sandbox = '<iframe title="Preview" srcDoc={html} sandbox="allow-scripts" />\n'
+        safe_tsx = '<iframe title="Preview" srcDoc={html} sandbox="" />\n'
+        self.assertIn(92, self._scan_rel("ui/src/Preview.tsx", bad_tsx))
+        self.assertIn(92, self._scan_rel("ui/src/UnsafePreview.tsx", unsafe_sandbox))
+        self.assertNotIn(92, self._scan_rel("ui/src/SafePreview.tsx", safe_tsx))
+
 
 if __name__ == "__main__":
     unittest.main()

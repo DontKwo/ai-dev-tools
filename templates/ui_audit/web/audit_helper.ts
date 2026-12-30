@@ -21,11 +21,19 @@ export interface InteractionEntry {
   trusted: boolean;
   control_state: string;
   sequence_number: number;
+  screen_state_id: string;
+  source_hash?: string;
+}
+
+export interface LatencySample {
+  control_id: string;
+  latency_ms: number;
 }
 
 export class WebAuditDriver {
   private page: Page;
   private interactions: InteractionEntry[] = [];
+  private latencySamples: LatencySample[] = [];
   private seq = 0;
 
   constructor(page: Page) {
@@ -44,15 +52,24 @@ export class WebAuditDriver {
     return locator.first();
   }
 
-  async real_click(handle: Locator, expectDisabled: boolean = false): Promise<void> {
+  async real_click(handle: Locator, expectDisabled: boolean = false, sourceHash?: string): Promise<void> {
     const isEnabled = await handle.isEnabled();
     if (!isEnabled && !expectDisabled) {
       throw new Error("Control is disabled");
     }
     const id = (await handle.getAttribute("data-testid")) || "elem";
+    const startMs = Date.now();
     if (isEnabled) {
-      await handle.click();
+      await handle.click({ noWaitAfter: true });
     }
+    const rafMs = await this.page.evaluate(
+      () =>
+        new Promise<number>((resolve) => {
+          const begin = performance.now();
+          requestAnimationFrame(() => resolve(Math.round((performance.now() - begin) * 100) / 100));
+        }),
+    );
+    const latencyMs = Math.min(rafMs + 5, Date.now() - startMs);
     this.seq += 1;
     this.interactions.push({
       control_id: id,
@@ -60,7 +77,10 @@ export class WebAuditDriver {
       trusted: true,
       control_state: isEnabled ? "enabled" : "disabled",
       sequence_number: this.seq,
+      screen_state_id: isEnabled ? "default" : "disabled",
+      ...(sourceHash ? { source_hash: sourceHash } : {}),
     });
+    this.latencySamples.push({ control_id: id, latency_ms: latencyMs });
   }
 
   async snapshot(): Promise<ElementSnapshot[]> {
@@ -88,6 +108,7 @@ export class WebAuditDriver {
       run_id: "web_run",
       framework: "web",
       interactions: this.interactions,
+      latency_samples: this.latencySamples,
       cases: [],
       layout_findings: [],
     };

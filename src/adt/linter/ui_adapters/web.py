@@ -72,6 +72,13 @@ class WebAdapter:
                 )
             if not is_interactive:
                 continue
+            if tag_low == "input" and re.search(r'\btype\s*=\s*["\']hidden["\']', tag.attrs, re.IGNORECASE):
+                continue
+            if tag_low in ("textarea", "input") and (
+                re.search(r"\breadonly\b", tag.attrs, re.IGNORECASE)
+                or re.search(r'\baria-readonly\s*=\s*["\']true["\']', tag.attrs, re.IGNORECASE)
+            ):
+                continue
 
             id_match = TEST_ID_RE.search(tag.attrs)
             dyn_match = None if id_match else DYNAMIC_TEST_ID_RE.search(tag.attrs)

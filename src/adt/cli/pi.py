@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from adt.paths import get_package_dir, get_resource_path
+from adt.paths import get_package_dir, get_package_root, get_resource_path, is_repo_checkout
 from adt.utils import get_user_home
 
 _BEGIN = "<!-- BEGIN AI-DEV-TOOLS PI -->"
@@ -183,6 +183,10 @@ def install_pi(home: Path, agent: Path, *, profile_only: bool = False) -> None:
             _npm("ci", "--legacy-peer-deps", "--omit=dev", "--no-audit", "--no-fund", cwd=launcher)
         executable = home / ".local" / "bin" / ("pi.cmd" if os.name == "nt" else "pi")
         _wrapper(executable, node, pi_root, launcher / "launcher.ts")
+        if os.name == "nt" and is_repo_checkout():
+            adt_cmd = get_package_root() / "bin" / "adt.cmd"
+            if adt_cmd.is_file():
+                _write(home / ".local" / "bin" / "adt.cmd", f'@echo off\n"{adt_cmd}" %*\n')
 
     shutil.copytree(source, skills, dirs_exist_ok=True)
     _write(extension, (resources / extension.name).read_text(encoding="utf-8"))

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import piQuota, { findCodexSolModel, findHydrogenModel } from './pi-quota.ts';
+import piQuota, { findCodexSolModel, findHydrogenModel, shouldPreemptQuota } from './pi-quota.ts';
 
 type TestModel = { provider: string; id: string; name: string };
 
@@ -123,4 +123,8 @@ test('always selects Hydrogen High for Antigravity and Sol 6.2 High for Codex on
   }, { reason: 'startup', available: codexModels, initialModel: undefined, initialThinking: 'low' });
   assert.equal(crossResume.selectedModel?.id, 'gpt-6.2-sol');
   assert.equal(crossResume.thinkingLevel, 'high');
+
+  assert.equal(shouldPreemptQuota({ fiveHour: 85, weekly: 40 }), false);
+  assert.equal(shouldPreemptQuota({ fiveHour: 92, weekly: 40 }), true);
+  assert.equal(shouldPreemptQuota({ fiveHour: 10, weekly: 95 }), true);
 });

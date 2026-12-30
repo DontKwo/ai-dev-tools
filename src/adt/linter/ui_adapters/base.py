@@ -10,6 +10,7 @@ from adt.linter.ui_models import BypassPattern, Site, UiFileFacts
 DETECT_SKIP_DIRS = {
     ".git", ".venv", "venv", "node_modules", "__pycache__", ".pytest_cache",
     ".mypy_cache", ".ruff_cache", ".tox", ".nox", "dist", "build", "target", "vendor",
+    "wasm-pkg", ".wasm-pkg",
     ".agent", ".agents", ".claude", ".cline", ".codex", ".cursor", ".windsurf",
 }
 

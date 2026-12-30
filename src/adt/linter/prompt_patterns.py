@@ -86,6 +86,8 @@ _UNCONDITIONAL_SKIP_RE = re.compile(
 )
 _README_DL_ASSET_RE = re.compile(r"releases/latest/download/([A-Za-z0-9._-]+)")
 _CURL_CMD_RE = re.compile(r"\bcurl\s+([^\n|;&]+)")
+_IFRAME_SRCDOC_RE = re.compile(r"<iframe\b[^>]*\bsrcDoc\s*=", re.IGNORECASE | re.DOTALL)
+_IFRAME_SAFE_SANDBOX_RE = re.compile(r"""\bsandbox\s*=\s*(?:""|''|\{\s*["']{2}\s*\})""", re.IGNORECASE)
 
 
 def _is_test_file(path: Path) -> bool:
@@ -239,6 +241,11 @@ def scan_prompt_pattern_file(
 
     # 151: Fake connection stubs, hardcoded generic download names, inline setup instruction walls
     if suf in (".js", ".jsx", ".ts", ".tsx", ".html", ".htm"):
+        for match in _IFRAME_SRCDOC_RE.finditer(source):
+            tag_end = source.find(">", match.start())
+            tag_text = source[match.start() : (tag_end + 1 if tag_end != -1 else match.end() + 120)]
+            if not _IFRAME_SAFE_SANDBOX_RE.search(tag_text) or "allow-scripts" in tag_text.lower():
+                _emit(offset_to_lineno(offsets, match.start()), 92)
         for match in _API_NOT_AVAILABLE_RE.finditer(source):
             _emit(offset_to_lineno(offsets, match.start()), 151)
         for match in _GENERIC_DOWNLOAD_RE.finditer(source):

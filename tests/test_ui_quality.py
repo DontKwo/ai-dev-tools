@@ -606,6 +606,18 @@ class TestUiQuality(unittest.TestCase):
         codes = {item[2] for item in evaluate_static_rules(self.root, manifest, cfg, files=[css_file, py_async, bad_html])}
         self.assertTrue({55, 56, 57, 60, 62, 68, 75}.issubset(codes), f"Missing codes in {codes}")
 
+    def test_web_adapter_skips_readonly_and_hidden_inputs(self) -> None:
+        """Read-only textareas/inputs and hidden inputs must not require interactive evidence."""
+        adapter = WebAdapter()
+        html = (
+            '<input type="hidden" data-testid="form.token" />'
+            '<textarea readOnly data-testid="out.log" value="ok" />'
+            '<button type="button" data-testid="out.copy">Copy</button>'
+        )
+        facts = adapter.extract(self.root / "OutputView.tsx", html)
+        ids = [ctrl.id for ctrl in facts.controls]
+        self.assertEqual(ids, ["out.copy"])
+
 
 if __name__ == "__main__":
     unittest.main()

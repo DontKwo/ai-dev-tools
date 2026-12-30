@@ -144,6 +144,15 @@ class TestLinterCache(unittest.TestCase):
                 ai_linter.main()
                 mock_scan.assert_called_once_with(str(self.dummy_file))
 
+    def test_linter_hash_tracks_evidence_and_ui_configs(self) -> None:
+        """Changing ui_evidence.json or .uilint.toml changes get_linter_hash(target_root)."""
+        evidence = self.temp_path / "ui_evidence.json"
+        evidence.write_text('{"run_id":"one"}', encoding="utf-8")
+        h1 = ai_linter.get_linter_hash(target_root=self.temp_path)
+        evidence.write_text('{"run_id":"two"}', encoding="utf-8")
+        h2 = ai_linter.get_linter_hash(target_root=self.temp_path)
+        self.assertNotEqual(h1, h2)
+
 
 if __name__ == "__main__":
     unittest.main()

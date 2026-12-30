@@ -20,9 +20,23 @@ Covers static source analysis, runtime interaction evidence, and layout verifica
 
 The UI validation pipeline operates across three tiers:
 
-1. Static Layer: Toolkit adapters inspect source code and markup to extract declared controls, screens, tooltips, and layout hazards into ui_manifest.json.
+1. Static Layer: Toolkit adapters inspect source code and markup to extract declared controls, screens, tooltips, and layout hazards into ui_manifest.json. Read-only elements (`readOnly`, `aria-readonly="true"`, `type="hidden"`) are excluded from interactive control extraction.
 2. Runtime Layer: Framework-specific drivers execute real user inputs, record interaction traces with trusted flags, and output ui_evidence.json.
 3. Join Layer: The AI linter compares manifest expectations against runtime evidence, enforcing coverage, combination depth, and layout integrity.
+
+## Runtime Evidence Contract (`ui_evidence.json`)
+
+| Field | Scope | Requirement |
+| :--- | :--- | :--- |
+| `control_id` | Interaction | Exact static `data-testid` or prefix matching `.dyn_<line>` from `adt ui manifest` |
+| `input_kind` | Interaction | `"mouse"` or `"keyboard"` |
+| `trusted` | Interaction | `true` (synthesized via real Playwright/driver input, never `dispatchEvent`/`force: true`) |
+| `control_state` | Interaction | `"enabled"` or `"disabled"` (both required for controls with `can_disable: true`) |
+| `test_node_id` | Interaction | Fully qualified test identifier (`path::test_name`) |
+| `sequence_number` | Interaction | Monotonic integer sequence index |
+| `screen_state_id` | Interaction | State identifier (`"default"`, `"v2_dom"`, `"disabled"`) |
+| `source_hash` | Interaction | 16-char hash from `adt ui manifest` when defined for the control |
+| `latency_samples` | Array | `{ "control_id", "latency_ms" }` measured via `requestAnimationFrame` DOM settle delta (`< 100 ms` Rule 71, `< 400 ms` Rule 125) |
 
 
 ---

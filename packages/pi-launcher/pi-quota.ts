@@ -1,12 +1,41 @@
-import { writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent';
-import { classifyQuotaError, type Recovery } from './quota-recovery.ts';
+import { classifyQuotaError, type Recovery, type Windows } from './quota-recovery.ts';
 import { readRecoveryMode } from './launcher-preferences.ts';
 
 export const recoveryInput = 'Resume the Pi session interrupted by its account quota.';
 export const isThirdPartyGoogleModel = (model: string): boolean => /^(claude|gpt)[-_.]/i.test(model);
 const family = (model: string): string => model.toLowerCase().split(/[-_.]/)[0];
 const fastModel = (model: string): boolean => /flash|mini|lite|nano|low/i.test(model);
+const PROACTIVE_COMPACT_PERCENT = 78;
+const PREEMPTIVE_QUOTA_PERCENT = 92;
+const QUOTA_POLL_COOLDOWN_MS = 90_000;
+
+function activeWindowsFromCache(sharedDir: string | undefined, cacheKey: string | undefined, driver: string | undefined, modelId: string | undefined): Windows | undefined {
+  if (!sharedDir || !cacheKey) return undefined;
+  const cacheFile = join(sharedDir, 'launcher-usage', `${cacheKey}.json`);
+  if (!existsSync(cacheFile)) return undefined;
+  try {
+    const parsed = JSON.parse(readFileSync(cacheFile, 'utf8')) as {
+      checkedAt?: number;
+      quota?: { primary?: Windows; extra?: Array<{ label: string; windows: Windows }> };
+    };
+    if (!parsed.checkedAt || Date.now() - parsed.checkedAt > 5 * 60_000) return undefined;
+    if (driver === 'antigravity' && modelId && isThirdPartyGoogleModel(modelId)) {
+      return parsed.quota?.extra?.find((entry) => /claude|gpt/i.test(entry.label))?.windows ?? parsed.quota?.primary;
+    }
+    return parsed.quota?.primary;
+  } catch {
+    return undefined;
+  }
+}
+
+export function shouldPreemptQuota(windows: Windows | undefined, threshold: number = PREEMPTIVE_QUOTA_PERCENT): boolean {
+  if (!windows) return false;
+  return (typeof windows.fiveHour === 'number' && windows.fiveHour >= threshold)
+    || (typeof windows.weekly === 'number' && windows.weekly >= threshold);
+}
 
 /** Pick the Gemini Hydrogen model, preferring the high-capable tier. */
 export function findHydrogenModel<T extends { id: string; name?: string }>(models: readonly T[]): T | undefined {
@@ -31,9 +60,13 @@ export default function piQuota(pi: ExtensionAPI): void {
   const googleGroup = process.env.AGENT_LAUNCHER_PI_GOOGLE_GROUP;
   const directory = process.env.AGENT_LAUNCHER_SHARED_DIR;
   const overrideMode = process.env.AGENT_LAUNCHER_PI_ON_LIMIT;
+  const accountDriver = process.env.AGENT_LAUNCHER_ACCOUNT_DRIVER;
+  const accountCacheKey = process.env.AGENT_LAUNCHER_ACCOUNT_CACHE_KEY;
   let interruptedTask = process.env.AGENT_LAUNCHER_PI_TASK;
   let shouldResume = Boolean(interruptedTask);
   let failure: ReturnType<typeof classifyQuotaError>;
+  let lastProactiveCompactAt = 0;
+  let lastQuotaCheckAt = 0;
 
   pi.on('session_start', async (event, ctx) => {
     if (!provider) return;
@@ -63,7 +96,7 @@ export default function piQuota(pi: ExtensionAPI): void {
     if (candidate && (ctx.model?.provider !== provider || ctx.model.id !== candidate.id)) {
       if (await pi.setModel(candidate) && interruptedTask && ctx.hasUI) ctx.ui.notify(`Resuming with ${candidate.name}.`, 'info');
     }
-    if ((enforceAccountDefault || (switchedProvider && !interruptedTask)) && pi.getThinkingLevel() !== 'high') {
+    if ((enforceAccountDefault || switchedProvider) && pi.getThinkingLevel() !== 'high') {
       pi.setThinkingLevel('high');
     }
   });
@@ -87,8 +120,30 @@ export default function piQuota(pi: ExtensionAPI): void {
       ? classifyQuotaError(reply.errorMessage) : undefined;
   });
 
-  pi.on('agent_settled', (event, ctx) => {
-    if (!event.aborted && failure) handoff(ctx, failure);
+  pi.on('agent_settled', async (event, ctx) => {
+    if (!event.aborted && failure) {
+      handoff(ctx, failure);
+    } else if (!event.aborted) {
+      const now = Date.now();
+      const ctxUsage = typeof ctx.getContextUsage === 'function' ? ctx.getContextUsage() : undefined;
+      if (ctxUsage && typeof ctxUsage.percent === 'number' && ctxUsage.percent >= PROACTIVE_COMPACT_PERCENT && now - lastProactiveCompactAt > QUOTA_POLL_COOLDOWN_MS) {
+        lastProactiveCompactAt = now;
+        if (ctx.hasUI) ctx.ui.notify(`Context at ${Math.round(ctxUsage.percent)}%. Compacting proactively.`, 'info');
+        await new Promise<void>((done) => ctx.compact({
+          customInstructions: 'Preserve current objective, modified files, test results, and exact next steps.',
+          onComplete: () => done(),
+          onError: () => done(),
+        }));
+      }
+      if (directory && readRecoveryMode(directory, overrideMode) === 'auto' && process.env.AGENT_LAUNCHER_PREEMPTIVE_QUOTA !== '0' && now - lastQuotaCheckAt >= QUOTA_POLL_COOLDOWN_MS) {
+        lastQuotaCheckAt = now;
+        const windows = activeWindowsFromCache(directory, accountCacheKey, accountDriver, ctx.model?.id);
+        if (shouldPreemptQuota(windows)) {
+          if (ctx.hasUI) ctx.ui.notify('Quota threshold reached (>=92%). Switching to next account cleanly.', 'warning');
+          handoff(ctx, { kind: 'quota' });
+        }
+      }
+    }
     interruptedTask = undefined;
     failure = undefined;
   });

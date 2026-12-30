@@ -31,6 +31,11 @@ def _is_launcher_sandbox(path: Path) -> bool:
 
 
 def _real_home_fallback() -> Path | None:
+    explicit = os.environ.get("ADT_USER_HOME")
+    if explicit:
+        explicit_path = Path(explicit)
+        if not _is_launcher_sandbox(explicit_path):
+            return explicit_path
     shared = os.environ.get("AGENT_LAUNCHER_SHARED_DIR")
     if shared:
         shared_path = Path(shared)

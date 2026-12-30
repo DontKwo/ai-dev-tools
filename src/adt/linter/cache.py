@@ -44,6 +44,11 @@ def get_linter_hash(target_root: Path | None = None) -> str:
     package_dir = get_package_dir()
     source_files = sorted(package_dir.rglob("*.py"))
     source_files.extend(load_custom_linter_config(target_root=target_root).loaded_files)
+    if target_root is not None:
+        for cfg_name in (".aitools.toml", ".uilint.toml", "ui_evidence.json"):
+            cfg_path = target_root / cfg_name
+            if cfg_path.is_file():
+                source_files.append(cfg_path)
     hasher.update(os.environ.get("AI_DEV_TOOLS_CUSTOM_CONFIG", "").encode("utf-8", errors="ignore"))
     for source_file in source_files:
         try:

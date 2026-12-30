@@ -202,6 +202,7 @@ EXCLUDED_DIRS = {
     ".pytest_cache", ".mypy_cache", ".ruff_cache", ".tox", ".nox", ".eggs",
     "dist", "build", ".next", ".nuxt", ".cache", ".turbo", "out",
     "target", "vendor", "Pods", "obj", "coverage", "htmlcov",
+    "wasm-pkg", ".wasm-pkg",
     ".ai_checkpoints", "references", "reference", "frontend_dist", "gui_dist",
 }
 
